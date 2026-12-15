@@ -1,6 +1,7 @@
 #!/bin/sh
-# Inventory step: which SwiftUI / SwiftUICore symbols does a built program import?  (macOS only)
-# usage: swiftui-imports.sh <mach-o> > imports.txt ; counts go to stderr.
-# Only names the program itself imports are listed (they come from our own program); the list of everything Apple exports is never written down.
+# Inventory step: which SwiftUI symbols does a built Mach-O program import?  (works with nm on macOS, llvm-nm on Linux)
+# usage: swiftui-imports.sh <mach-o> > imports.txt
+# The list is made of names the program itself imports (our own program); Apple's complete export list is never written down.
 set -e
-dyld_info -imports "$1" | awk '/SwiftUI/ && /\$s/ {print $NF}' | sort -u > /dev/stdout
+NM=nm; command -v llvm-nm >/dev/null 2>&1 && NM=llvm-nm
+"$NM" -u "$1" | awk '$NF ~ /\$s7SwiftUI/ {print $NF}' | sort -u
