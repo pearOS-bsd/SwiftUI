@@ -15,6 +15,9 @@ print("IMPL OpenSwiftUI")
 print("IMPL Apple SwiftUI")
 #endif
 
+// The module that owns the types the program uses: OpenSwiftUICore.* (ours) or SwiftUI.* (Apple's).
+print("TYPE " + String(reflecting: Rectangle.self) + " " + String(reflecting: (any Layout).self))
+
 // Which images the process really loaded: proves which implementation answered.
 for i in 0..<_dyld_image_count() {
     if let n = _dyld_get_image_name(i) {

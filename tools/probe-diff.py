@@ -10,6 +10,7 @@ def load(path):
         line = line.rstrip("\n")
         if line.startswith("IMPL "): d["impl"] = line[5:]
         elif line.startswith("IMAGE "): d["images"].append(line[6:])
+        elif line.startswith("TYPE "): d["types"] = line[5:]
         elif line.startswith("SCENE "):
             cur = d["scenes"].setdefault(line[6:], {"layout": set(), "size": None, "rows": [], "result": None})
         elif cur is None: continue
@@ -43,6 +44,7 @@ def main():
     strict = "--strict" in sys.argv
     a, b = load(args[0]), load(args[1])
     print(f"A = {a['impl']}   B = {b['impl']}")
+    print("A types:", a.get("types"), "  B types:", b.get("types"))
     for tag, d in (("A", a), ("B", b)):
         print(f"{tag} loaded:", ", ".join(i.rsplit('/', 1)[-1] for i in d["images"]) or "(none of SwiftUI/AttributeGraph/RenderBox/Compute)")
     total = bad_scenes = 0
