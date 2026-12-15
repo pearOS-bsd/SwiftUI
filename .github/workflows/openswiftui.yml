@@ -1,0 +1,124 @@
+name: openswiftui
+# Same SwiftUI program against Apple's SwiftUI and against OpenSwiftUI (MIT), on a macOS runner; diff of the results.
+# Evidence and decisions: docs/OPENSWIFTUI.md
+on:
+  push:
+    branches: ['swiftui/**']
+    paths: ['tests/openswiftui/**', 'tools/probe-diff.py', 'tools/swiftui-*.sh', '.github/workflows/openswiftui.yml']
+  workflow_dispatch:
+    inputs:
+      coverage:
+        description: 'also build libOpenSwiftUI.dylib (about 30 min) and count the exports the probe needs'
+        type: boolean
+        default: false
+
+env:
+  # OpenSwiftUI commit under evaluation (see tests/openswiftui/PROVENANCE.md)
+  OPENSWIFTUI_REV: 28e7d6313b5c9795cf72c2081a740e491710f192
+  OPENSWIFTUI_WERROR: 0
+  OPENSWIFTUI_TARGET_RELEASE: 2024
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  apple:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select the newest Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$x"; swift --version
+      - name: Build and run against Apple SwiftUI
+        run: |
+          mkdir -p out
+          swiftc -O tests/openswiftui/Sources/Scene.swift tests/openswiftui/Sources/main.swift -o out/probe-apple
+          out/probe-apple | tee out/apple.txt | grep -v '^ROW'
+      - name: Inventory of the SwiftUI symbols the program imports
+        run: sh tools/swiftui-imports.sh out/probe-apple > out/imports.txt; wc -l out/imports.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apple
+          path: out
+
+  ours:
+    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [AttributeGraph, Compute]
+    env:
+      OPENSWIFTUI_OPENATTRIBUTESHIMS_ATTRIBUTEGRAPH: ${{ matrix.backend == 'AttributeGraph' && '1' || '0' }}
+      OPENSWIFTUI_OPENATTRIBUTESHIMS_COMPUTE: ${{ matrix.backend == 'Compute' && '1' || '0' }}
+      OPENSWIFTUI_OPENATTRIBUTESHIMS_COMPUTE_BINARY: 1
+      OPENSWIFTUI_OPENATTRIBUTESHIMS_COMPUTE_BINARY_REPO: OpenSwiftUIProject/Compute
+      OPENSWIFTUI_OPENATTRIBUTESHIMS_COMPUTE_BINARY_VERSION: 0.6.4-bugfix.2
+      OPENSWIFTUI_OPENATTRIBUTESHIMS_COMPUTE_BINARY_CHECKSUM: f7d7baf4e64345254227ff75dfeed59b1310e547bd066845e0477606c22d0bf9
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select the newest Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$x"; swift --version
+      - name: Fetch OpenSwiftUI (pinned) and its sibling dependencies
+        run: |
+          mkdir -p ../ext && cd ../ext
+          git clone https://github.com/OpenSwiftUIProject/OpenSwiftUI.git OpenSwiftUI
+          git -C OpenSwiftUI checkout --quiet "$OPENSWIFTUI_REV"
+          (cd OpenSwiftUI && Scripts/CI/darwin_setup_build.sh)
+      - name: Build the probe against OpenSwiftUI
+        run: |
+          cd tests/openswiftui/ours
+          OPENSWIFTUI_DIR="$PWD/../../../../ext/OpenSwiftUI" swift build -c release 2>&1 | tail -40
+      - name: Run it
+        run: |
+          mkdir -p out
+          tests/openswiftui/ours/.build/release/Probe | tee out/ours-${{ matrix.backend }}.txt | grep -v '^ROW'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ours-${{ matrix.backend }}
+          path: out
+
+  diff:
+    needs: [apple, ours]
+    if: always() && needs.apple.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+      - name: Diff Apple against ours
+        run: |
+          ls -R art | head -30
+          for f in art/ours-*/ours-*.txt; do
+            echo "=== $f"; python3 tools/probe-diff.py art/apple/apple.txt "$f" | tee -a "$GITHUB_STEP_SUMMARY" || true
+          done
+
+  coverage:
+    needs: apple
+    if: github.event_name == 'workflow_dispatch' && inputs.coverage
+    runs-on: macos-26
+    timeout-minutes: 120
+    env:
+      OPENSWIFTUI_LIBRARY_TYPE: dynamic
+      OPENSWIFTUI_OPENATTRIBUTESHIMS_ATTRIBUTEGRAPH: 1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select the newest Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$x"
+      - uses: actions/download-artifact@v4
+        with:
+          name: apple
+          path: art
+      - name: Build libOpenSwiftUI.dylib
+        run: |
+          mkdir -p ../ext && cd ../ext
+          git clone https://github.com/OpenSwiftUIProject/OpenSwiftUI.git OpenSwiftUI
+          git -C OpenSwiftUI checkout --quiet "$OPENSWIFTUI_REV"
+          cd OpenSwiftUI && Scripts/CI/darwin_setup_build.sh
+          swift build -c release --product OpenSwiftUI 2>&1 | tail -20
+          find .build -name 'libOpenSwiftUI*.dylib' -o -name 'libOpenSwiftUICore*.dylib' | head
+      - name: Count what the probe imports
+        run: |
+          cd ../ext/OpenSwiftUI/.build/release
+          sh "$GITHUB_WORKSPACE/tools/swiftui-exports-check.sh" "$GITHUB_WORKSPACE/art/imports.txt" libOpenSwiftUI.dylib $(ls libOpenSwiftUICore.dylib 2>/dev/null) | tee -a "$GITHUB_STEP_SUMMARY"
