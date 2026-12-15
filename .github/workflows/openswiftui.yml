@@ -121,8 +121,10 @@ jobs:
           find .build -name 'libOpenSwiftUI*.dylib' -o -name 'libOpenSwiftUICore*.dylib' | head
       - name: Count what the probe imports, and the whole framework by name
         run: |
-          cd ../ext/OpenSwiftUI/.build/release
-          libs="libOpenSwiftUI.dylib $(ls libOpenSwiftUICore.dylib 2>/dev/null)"
-          ls *.dylib | head -20
+          set -x
+          cd ../ext/OpenSwiftUI/.build/arm64-apple-macosx/release
+          libs="libOpenSwiftUI.dylib $(ls libOpenSwiftUICore.dylib 2>/dev/null || true)"
+          ls *.dylib | head -20 || true
+          wc -l "$GITHUB_WORKSPACE/art/imports.txt"; which dyld_info
           { sh "$GITHUB_WORKSPACE/tools/swiftui-exports-check.sh" "$GITHUB_WORKSPACE/art/imports.txt" $libs
             sh "$GITHUB_WORKSPACE/tools/swiftui-exports-total.sh" $libs; } | tee -a "$GITHUB_STEP_SUMMARY"
