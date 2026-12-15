@@ -41,11 +41,17 @@ jobs:
 
   ours:
     runs-on: macos-26
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        backend: [AttributeGraph, Compute]
+        include:
+          - { backend: AttributeGraph, renderbox: system }
+          - { backend: Compute, renderbox: system }
+          # no Apple RenderBox: OpenSwiftUI's own OpenRenderBox (the part that would not need Metal on pearOS)
+          - { backend: Compute, renderbox: open }
     env:
+      OPENSWIFTUI_RENDERBOX: ${{ matrix.renderbox == 'system' && '1' || '0' }}
       OPENSWIFTUI_OPENATTRIBUTESHIMS_ATTRIBUTEGRAPH: ${{ matrix.backend == 'AttributeGraph' && '1' || '0' }}
       OPENSWIFTUI_OPENATTRIBUTESHIMS_COMPUTE: ${{ matrix.backend == 'Compute' && '1' || '0' }}
       OPENSWIFTUI_OPENATTRIBUTESHIMS_COMPUTE_BINARY: 1
@@ -70,11 +76,11 @@ jobs:
       - name: Run it
         run: |
           mkdir -p out
-          tests/openswiftui/ours/.build/release/Probe | tee out/ours-${{ matrix.backend }}.txt | grep -v '^ROW'
+          tests/openswiftui/ours/.build/release/Probe | tee out/ours-${{ matrix.backend }}-${{ matrix.renderbox }}.txt | grep -v '^ROW'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ours-${{ matrix.backend }}
+          name: ours-${{ matrix.backend }}-${{ matrix.renderbox }}
           path: out
 
   diff:
