@@ -51,6 +51,8 @@ MainActor.assumeIsolated {
     let r2 = ImageRenderer(content: Bars(model: model)); r2.scale = 1
     dump("state-before", r2)
     model.count = 5
+    // the renderer re-renders after the observed object published and the main run loop turned
+    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
     dump("state-after", r2)
 
     let r3 = ImageRenderer(content: Geometry()); r3.scale = 1
