@@ -47,7 +47,12 @@ What this does and does not prove (stated honestly):
 `tools/swiftui-imports.sh <mach-o>` lists the SwiftUI symbols a built program imports (`nm -u`).  The probe imports **113**
 `$s7SwiftUI` symbols.  `tools/swiftui-exports-check.sh` counts how many a built `libOpenSwiftUI.dylib` exports under the normalised module name,
 `tools/swiftui-exports-total.sh` counts the whole framework by name.  Both run in the `coverage` job (commit message contains `[coverage]`):
-COVERAGE_RESULT
+(CI run 49498029656, `libOpenSwiftUI.dylib` built on the runner, arm64):
+* The probe imports 114 SwiftUI symbols; the build exports **76 of them (67 %)** by name.  The 38 missing are mostly requirement / witness entries of `Layout`,
+  `View`, `Animatable` (`...LP11updateCache...Tq`, `...4ViewP05_makeC04view6inputs...`), `ImageRenderer.cgImage` getter, `LinearGradient.init(gradient:startPoint:endPoint:)`,
+  `ModifiedContent` / `TupleView` conformance descriptors.  Part of this is an artefact of the comparison: Swift mangling uses substitutions (`AA` = the module) and
+  the module name `OpenSwiftUI` has a different length, so a name that exists can still look absent.  The probe nevertheless used `Layout` and `ImageRenderer` correctly: by-name matching is a lower bound.
+* Whole framework: the system SwiftUI + SwiftUICore export 65,522 names; OpenSwiftUI exports **24,342 (37 %)** of them after normalising the module name (34 % on 2026-11-20, 0.2x then).
 
 ## 4. Decision
 
@@ -70,4 +75,4 @@ COVERAGE_RESULT
 
 ## 6. Fraction really implemented
 
-By symbol name (whole framework): see section 3.  By behaviour: 5 probe scenes of OpenSwiftUI match Apple's exactly; reef-src and ours-on-pearOS have **no probe result yet**.
+By symbol name: 24,342 of 65,522 (37 %, lower bound), 76 of the 114 symbols the probe imports (67 %).  By behaviour: 5 probe scenes of OpenSwiftUI match Apple's exactly; reef-src and ours-on-pearOS have **no probe result yet**.
