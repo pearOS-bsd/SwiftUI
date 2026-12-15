@@ -52,3 +52,41 @@ struct Probe: View {
         .background(rgb(1, 1, 1))
     }
 }
+
+/// State that changes between two renders: the view observes it through ObservedObject.
+final class Counter: ObservableObject {
+    @Published var count = 2
+}
+
+struct Bars: View {
+    @ObservedObject var model: Counter
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(0..<model.count, id: \.self) { i in
+                rgb(Double(i) / 8, 0.2, 0.6).frame(width: 10, height: CGFloat(10 + 2 * i))
+            }
+        }.padding(3).background(rgb(1, 1, 1))
+    }
+}
+
+/// Proposal from outside (100x60), GeometryReader, ZStack alignment, offset, opacity.
+struct Geometry: View {
+    var body: some View {
+        GeometryReader { p in
+            let _ = layoutLog.append("geometry \(sz(p.size))")
+            ZStack(alignment: .bottomTrailing) {
+                rgb(0.2, 0.4, 0.8)
+                rgb(1, 1, 0).frame(width: 20, height: 20).offset(x: -4, y: -4).opacity(0.5)
+            }
+        }
+    }
+}
+
+struct Gradients: View {
+    var body: some View {
+        VStack(spacing: 4) {
+            Rectangle().fill(LinearGradient(colors: [rgb(1, 0, 0), rgb(0, 0, 1)], startPoint: .leading, endPoint: .trailing)).frame(width: 40, height: 10)
+            RoundedRectangle(cornerRadius: 5).stroke(rgb(0, 0.6, 0), lineWidth: 3).frame(width: 40, height: 16)
+        }.padding(4).background(rgb(1, 1, 1))
+    }
+}
