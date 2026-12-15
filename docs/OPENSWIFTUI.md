@@ -52,7 +52,7 @@ What this does and does not prove (stated honestly):
   `View`, `Animatable` (`...LP11updateCache...Tq`, `...4ViewP05_makeC04view6inputs...`), `ImageRenderer.cgImage` getter, `LinearGradient.init(gradient:startPoint:endPoint:)`,
   `ModifiedContent` / `TupleView` conformance descriptors.  Part of this is an artefact of the comparison: Swift mangling uses substitutions (`AA` = the module) and
   the module name `OpenSwiftUI` has a different length, so a name that exists can still look absent.  The probe nevertheless used `Layout` and `ImageRenderer` correctly: by-name matching is a lower bound.
-* Whole framework: the system SwiftUI + SwiftUICore export 65,522 names; OpenSwiftUI exports **24,342 (37 %)** of them after normalising the module name (34 % on 2026-11-20, 0.2x then).
+* Whole framework: the system SwiftUI + SwiftUICore export 65,522 names; OpenSwiftUI exports **24,342 (37 %)** of them after normalising the module name (34 % was measured on 2026-11-20 on x86_64 with an older commit).
 
 ## 4. Decision
 
