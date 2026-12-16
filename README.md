@@ -17,6 +17,9 @@ Evidence in `docs/EVIDENCE.md`. In short:
 4. Window with a `Text`; then input, controls, lists, sheets, menus, Settings scene, Charts, Swift Concurrency.
 5. Real Apple apps as the compatibility suite: Calculator, Font Book, Preview, Notes, System Settings.
 
+## OpenSwiftUI and the differential probe (2026-12-15)
+`docs/OPENSWIFTUI.md`: evaluation of OpenSwiftUI (MIT) against reef-src's SwiftUI and Apple's. `tests/openswiftui` is one small program built against Apple's SwiftUI and against OpenSwiftUI on a macOS runner (`.github/workflows/openswiftui.yml`); `tools/probe-diff.py` compares layout trace, image size and pixels (5 of 5 scenes identical with OpenSwiftUI on Apple's RenderBox). OpenSwiftUI is source compatible only (module name `OpenSwiftUI`), so it is the oracle and a source of MIT code, not the drop-in.
+
 ## Rules
 Apple's files are never committed. Everything we write is BSD-2-Clause. Observed Apple behaviour is recorded with its evidence (`docs/EVIDENCE.md`).
 

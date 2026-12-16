@@ -1,0 +1,92 @@
+// The probe program, one source for both worlds: -DUSE_OPENSWIFTUI builds it against OpenSwiftUI (MIT, the
+// implementation under evaluation), without the flag it builds against Apple's SwiftUI.  No text on purpose:
+// fonts differ between the two worlds and the point of this probe is layout, state and drawing.
+#if USE_OPENSWIFTUI
+import OpenSwiftUI
+#else
+import SwiftUI
+#endif
+import CoreGraphics
+import Foundation
+
+nonisolated(unsafe) var layoutLog: [String] = []
+func prop(_ v: CGFloat?) -> String { v.map { String(format: "%.2f", Double($0)) } ?? "nil" }
+func prop(_ p: ProposedViewSize) -> String { "\(prop(p.width))x\(prop(p.height))" }
+func sz(_ s: CGSize) -> String { String(format: "%.2fx%.2f", Double(s.width), Double(s.height)) }
+
+/// A vertical stack written against the public Layout protocol: it records what the engine proposes and where it places.
+struct RecordingColumn: Layout {
+    var spacing: CGFloat = 6
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        var w: CGFloat = 0, h: CGFloat = 0
+        for s in subviews { let z = s.sizeThatFits(.unspecified); w = max(w, z.width); h += z.height }
+        h += spacing * CGFloat(max(0, subviews.count - 1))
+        layoutLog.append("sizeThatFits proposal=\(prop(proposal)) -> \(sz(CGSize(width: w, height: h)))")
+        return CGSize(width: w, height: h)
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for (i, s) in subviews.enumerated() {
+            let z = s.sizeThatFits(.unspecified)
+            s.place(at: CGPoint(x: bounds.minX, y: y), proposal: ProposedViewSize(z))
+            layoutLog.append("place \(i) at \(prop(bounds.minX)),\(prop(y)) size \(sz(z))")
+            y += z.height + spacing
+        }
+    }
+}
+
+func rgb(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(.sRGB, red: r, green: g, blue: b, opacity: 1) }
+
+struct Probe: View {
+    var body: some View {
+        RecordingColumn {
+            rgb(1, 0, 0).frame(width: 40, height: 20)
+            HStack(spacing: 4) {
+                rgb(0, 0.8, 0).frame(width: 16, height: 16)
+                rgb(0, 0, 1).frame(width: 20, height: 16)
+            }
+            RoundedRectangle(cornerRadius: 6).fill(rgb(1, 0.5, 0)).frame(width: 30, height: 12)
+            Circle().fill(rgb(0.5, 0, 0.5)).frame(width: 14, height: 14)
+        }
+        .padding(8)
+        .background(rgb(1, 1, 1))
+    }
+}
+
+/// State that changes between two renders: the view observes it through ObservedObject.
+final class Counter: ObservableObject {
+    @Published var count = 2
+}
+
+struct Bars: View {
+    @ObservedObject var model: Counter
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(0..<model.count, id: \.self) { i in
+                rgb(Double(i) / 8, 0.2, 0.6).frame(width: 10, height: CGFloat(10 + 2 * i))
+            }
+        }.padding(3).background(rgb(1, 1, 1))
+    }
+}
+
+/// Proposal from outside (100x60), GeometryReader, ZStack alignment, offset, opacity.
+struct Geometry: View {
+    var body: some View {
+        GeometryReader { p in
+            let _ = layoutLog.append("geometry \(sz(p.size))")
+            ZStack(alignment: .bottomTrailing) {
+                rgb(0.2, 0.4, 0.8)
+                rgb(1, 1, 0).frame(width: 20, height: 20).offset(x: -4, y: -4).opacity(0.5)
+            }
+        }
+    }
+}
+
+struct Gradients: View {
+    var body: some View {
+        VStack(spacing: 4) {
+            Rectangle().fill(LinearGradient(colors: [rgb(1, 0, 0), rgb(0, 0, 1)], startPoint: .leading, endPoint: .trailing)).frame(width: 40, height: 10)
+            RoundedRectangle(cornerRadius: 5).stroke(rgb(0, 0.6, 0), lineWidth: 3).frame(width: 40, height: 16)
+        }.padding(4).background(rgb(1, 1, 1))
+    }
+}
