@@ -16,8 +16,9 @@ jobs:
         run: |
           x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$x"; swift --version
       - name: Build our SwiftUI with its module interfaces
-        run: swift build --package-path upstream/SwiftUI --product SwiftUI -Xswiftc -emit-module-interface -Xswiftc -no-verify-emitted-module-interface 2>&1 | grep -E "error|Compiling|Build|^\[" | tail -60; exit "${PIPESTATUS[0]}"
-        shell: bash
+        run: |
+          swift build --package-path upstream/SwiftUI --product SwiftUI -Xswiftc -emit-module-interface -Xswiftc -no-verify-emitted-module-interface > build.log 2>&1 || { grep -E -A6 "(error:|error generated|Undefined symbols|cycle)" build.log | head -150; tail -20 build.log; exit 1; }
+          tail -3 build.log
       - name: Coverage of Apple's declared API
         run: |
           mkdir -p out
@@ -86,8 +87,9 @@ jobs:
         run: |
           x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$x"
       - name: Build with Compute
-        run: swift build --package-path upstream/SwiftUI --product SwiftUI 2>&1 | grep -E "error|Build|^\[" | tail -60; exit "${PIPESTATUS[0]}"
-        shell: bash
+        run: |
+          swift build --package-path upstream/SwiftUI --product SwiftUI > build.log 2>&1 || { grep -E -A6 "(error:|error generated|Undefined symbols|cycle)" build.log | head -150; tail -20 build.log; exit 1; }
+          tail -3 build.log
 
   linux:
     runs-on: ubuntu-latest
