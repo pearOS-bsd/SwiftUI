@@ -52,6 +52,9 @@ observed on macOS, not Apple files.
 * The Swift and clang module of the core is called `SwiftUIKernel` (sources keep `import SwiftUICore` through
   `-module-alias`; product name and ABI module name `SwiftUI` unchanged): Apple's AppKit imports a module named
   `SwiftUICore`, and a module of ours with that name breaks every build that imports AppKit.
-* `Integration/PreviewShims.swift`, `LegacyPreviewProvider.swift`: self-imports removed.
+* `Integration/LegacyPreviewProvider.swift` and `CSwiftUI/Util/PreviewProvider.m` removed, and the Xcode `#Preview`
+  initialiser in `PreviewShims.swift`: they adapt these views to Apple's SwiftUI, which cannot exist once this module
+  is `SwiftUI`.
+* `BorderedButtonStyle_CarMac.swift`, `TextFieldMenuIndicator.swift`: two compile errors with `LINK_COREUI=0` fixed.
 * `Package.swift` files: sibling packages are used by path (`USE_LOCAL_DEPS` defaults to 1); `RENDERBOX`, `LINK_*` and
   `SYMBOL_LOCATOR` default to 0, so no Apple private framework is needed or downloaded.

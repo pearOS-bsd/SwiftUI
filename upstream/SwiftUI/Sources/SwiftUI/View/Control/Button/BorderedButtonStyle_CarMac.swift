@@ -87,7 +87,11 @@ private struct BorderedButton: View {
         guard role == .destructive, forceDestructiveAppearance else {
             return nil
         }
+        #if SWIFTUI_LINK_COREUI
         return Color("_NSDestructiveActionControlTextColor", bundle: .kit)
+        #else
+        return nil
+        #endif
     }
     #endif
 

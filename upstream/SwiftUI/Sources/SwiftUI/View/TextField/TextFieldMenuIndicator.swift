@@ -217,7 +217,7 @@ struct ComboBoxMenuIndicatorDrawing: View {
             }
             .offset(metrics.offset)
         #else
-        _swiftUIPlatformUnimplementedWarning()
+        let _ = _swiftUIPlatformUnimplementedWarning()
         EmptyView()
         #endif
     }
