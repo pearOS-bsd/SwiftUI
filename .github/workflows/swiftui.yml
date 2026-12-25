@@ -1,0 +1,102 @@
+name: swiftui
+# Our SwiftUI (upstream/): build on macOS and Linux, measure the declared API against Apple's SwiftUI, and run the same
+# program against both (tests/probe).  No Apple private frameworks are used or downloaded.
+on:
+  push:
+    paths: ['upstream/**', 'tests/probe/**', 'tools/**', '.github/workflows/swiftui.yml']
+  workflow_dispatch:
+
+jobs:
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select the newest Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$x"; swift --version
+      - name: Build our SwiftUI with its module interfaces
+        run: swift build --package-path upstream/SwiftUI --product SwiftUI -Xswiftc -emit-module-interface -Xswiftc -no-verify-emitted-module-interface 2>&1 | grep -E "error|Compiling|Build|^\[" | tail -60; exit "${PIPESTATUS[0]}"
+        shell: bash
+      - name: Coverage of Apple's declared API
+        run: |
+          mkdir -p out
+          b=upstream/SwiftUI/.build
+          cp "$(find $b -name SwiftUI.swiftinterface | head -1)" "$(find $b -name SwiftUICore.swiftinterface | head -1)" out/
+          F="$(xcrun --show-sdk-path)/System/Library/Frameworks"
+          python3 tools/interface-coverage.py \
+            --ref "$F/SwiftUI.framework/Modules/SwiftUI.swiftmodule/arm64e-apple-macos.swiftinterface" \
+            --ref "$F/SwiftUICore.framework/Modules/SwiftUICore.swiftmodule/arm64e-apple-macos.swiftinterface" \
+            --cand out/SwiftUI.swiftinterface --cand out/SwiftUICore.swiftinterface \
+            --missing out/missing.tsv | tee out/coverage.txt
+          { echo '```'; cat out/coverage.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Stubs
+        run: cd upstream && python3 ../tools/stub-count.py SwiftUI OpenAttributeGraph OpenRenderBox OpenObservation OpenCoreGraphics OpenCombine Compute | tee ../out/stubs.txt
+      - name: Exported names of the system SwiftUI that our objects define
+        run: |
+          objs=$(find upstream/SwiftUI/.build -path '*SwiftUI*.build*' -name '*.o' | grep -E '/(SwiftUI|SwiftUICore)\.build/')
+          sh tools/swiftui-exports-total.sh $objs | tee -a out/coverage.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: |
+            out/SwiftUI.swiftinterface
+            out/SwiftUICore.swiftinterface
+            out/coverage.txt
+            out/stubs.txt
+
+  probe:
+    # the same program against Apple's SwiftUI and against ours; a failure here is a finding, not a build break
+    runs-on: macos-26
+    timeout-minutes: 120
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select the newest Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$x"
+      - name: Against Apple's SwiftUI
+        run: |
+          mkdir -p out
+          swiftc -O tests/probe/Sources/Scene.swift tests/probe/Sources/main.swift -o out/probe-apple
+          out/probe-apple > out/apple.txt
+          sh tools/swiftui-imports.sh out/probe-apple > out/imports.txt
+      - name: Against ours
+        run: |
+          swift build --package-path tests/probe/ours -c release 2>&1 | tail -40
+          tests/probe/ours/.build/release/Probe > out/ours.txt
+      - name: Diff
+        run: python3 tools/probe-diff.py out/apple.txt out/ours.txt | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe
+          path: out
+
+  compute:
+    # the AttributeGraph backend that does not use Apple's (upstream/Compute)
+    runs-on: macos-26
+    timeout-minutes: 120
+    env:
+      SWIFTUI_OPENATTRIBUTESHIMS_COMPUTE: 1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select the newest Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$x"
+      - name: Build with Compute
+        run: swift build --package-path upstream/SwiftUI --product SwiftUI 2>&1 | grep -E "error|Build|^\[" | tail -60; exit "${PIPESTATUS[0]}"
+        shell: bash
+
+  linux:
+    runs-on: ubuntu-latest
+    container: swift:6.3-noble
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build SwiftUICore and SwiftUI
+        run: |
+          swift build --package-path upstream/SwiftUI --target SwiftUICore 2>&1 | tail -30
+          swift build --package-path upstream/SwiftUI --target SwiftUI 2>&1 | tail -30
+        shell: bash

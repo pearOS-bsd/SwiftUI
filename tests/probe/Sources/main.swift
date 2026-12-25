@@ -1,21 +1,17 @@
 // Renders the scenes of Scene.swift headless with ImageRenderer and prints a dump on stdout, per scene:
 // the layout trace, the image size and the RGBA pixels (see tools/probe-diff.py).
-#if USE_OPENSWIFTUI
-import OpenSwiftUI
-#else
 import SwiftUI
-#endif
 import CoreGraphics
 import Foundation
 import MachO
 
-#if USE_OPENSWIFTUI
-print("IMPL OpenSwiftUI")
+#if USE_OUR_SWIFTUI
+print("IMPL ours")
 #else
 print("IMPL Apple SwiftUI")
 #endif
 
-// The module that owns the types the program uses: OpenSwiftUICore.* (ours) or SwiftUI.* (Apple's).
+// The module that owns the types the program uses: SwiftUICore.* in both builds (see IMAGE below).
 print("TYPE " + String(reflecting: Rectangle.self) + " " + String(reflecting: (any Layout).self))
 
 // Which images the process really loaded: proves which implementation answered.

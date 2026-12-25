@@ -2,7 +2,7 @@
 
 Goal: macOS SwiftUI applications run on pearOS BSD unmodified, with the real look and behaviour.
 
-**Layer 3 (UI).** This repository holds no copy of Apple's SwiftUI. SwiftUI, SwiftUICore and RenderBox are Apple's closed frameworks and come from the owner's Mac through `macdeps` (dyld shared cache). Here we keep what is ours: the probe applications, the tests, the evidence of what the real frameworks need from the system, and the tracking of every gap (`docs/GAPS.md`).
+**Layer 3 (UI).** This repository holds no copy of Apple's SwiftUI (the sources under `upstream/` are an independent open implementation, see Credits). SwiftUI, SwiftUICore and RenderBox are Apple's closed frameworks and come from the owner's Mac through `macdeps` (dyld shared cache). Here we keep what is ours: the probe applications, the tests, the evidence of what the real frameworks need from the system, and the tracking of every gap (`docs/GAPS.md`).
 
 ## Why SwiftUI does not run today
 Evidence in `docs/EVIDENCE.md`. In short:
@@ -17,8 +17,14 @@ Evidence in `docs/EVIDENCE.md`. In short:
 4. Window with a `Text`; then input, controls, lists, sheets, menus, Settings scene, Charts, Swift Concurrency.
 5. Real Apple apps as the compatibility suite: Calculator, Font Book, Preview, Notes, System Settings.
 
-## OpenSwiftUI and the differential probe (2026-12-15)
-`docs/OPENSWIFTUI.md`: evaluation of OpenSwiftUI (MIT) against reef-src's SwiftUI and Apple's. `tests/openswiftui` is one small program built against Apple's SwiftUI and against OpenSwiftUI on a macOS runner (`.github/workflows/openswiftui.yml`); `tools/probe-diff.py` compares layout trace, image size and pixels (5 of 5 scenes identical with OpenSwiftUI on Apple's RenderBox). OpenSwiftUI is source compatible only (module name `OpenSwiftUI`), so it is the oracle and a source of MIT code, not the drop-in.
+## Our open SwiftUI (`upstream/`, 2026-12-25)
+`upstream/SwiftUI` is a source snapshot of an open reimplementation of SwiftUI (modules `SwiftUI` and `SwiftUICore`, ABI module name `SwiftUI` as Apple's), with the packages it builds on. Origin, licences and every change: `upstream/PROVENANCE.md`. It is not yet the SwiftUI that runs on pearOS (that is still Apple's, from the owner's Mac).
+
+Build on macOS (no Apple private frameworks needed):
+
+    cd upstream/SwiftUI && swift build --product SwiftUI
+
+`tests/probe` is one small program built against Apple's SwiftUI and against ours; `tools/probe-diff.py` compares layout, image size and pixels. `tools/interface-coverage.py` measures the declared API against Apple's `.swiftinterface`, `tools/stub-count.py` the stubs. CI: `.github/workflows/swiftui.yml`.
 
 ## Rules
 Apple's files are never committed. Everything we write is BSD-2-Clause. Observed Apple behaviour is recorded with its evidence (`docs/EVIDENCE.md`).
@@ -29,3 +35,8 @@ A real AppKit program (also a SwiftUI one) draws through four things that are no
 2. **The CoreAnimation render server** (`com.apple.CARenderServer`): the real QuartzCore of the app sends its layer tree as command streams (ids 40202, 9c42 ...) to this service, which on a Mac is part of the window server. Today `d/darwin/carender-stub` only answers the registration (the Dock then stops in an assertion of QuartzCore, `commit_transaction (scheduled)`). **This is the largest missing piece for any real AppKit app**, and the reason why windows stay at 1x1 and unordered: the commit waits for the render server. Needed: a render server in `d` that parses the streams (`tools/ca/caparse.py` knows the format), keeps the layer tree and hands it to WindowServer's compositor.
 3. **Metal** (`Metal/`): RenderBox renders the layers into IOSurface-backed textures: command buffers, render / compute encoders, pipelines, the AIR translator, a Vulkan helper. Device, queue, buffers and textures exist.
 4. **Services around the app** (LaunchServices, cfprefsd, appleeventsd, HID, fonts ...): stand-ins in `d/darwin`, `IOKit/hid-stub`.
+
+## Credits
+* `upstream/SwiftUI` is derived from **OpenSwiftUI** (https://github.com/OpenSwiftUIProject/OpenSwiftUI), MIT licence, Copyright (c) Kyle-Ye and contributors.
+* `upstream/OpenAttributeGraph`, `OpenRenderBox`, `OpenCoreGraphics`, `OpenObservation`: MIT, the same project's authors. `upstream/OpenCombine`: MIT, Sergej Jaskiewicz and contributors. `upstream/Compute`: MIT, James Moschou.
+* Parts inside them keep their own notices: Respring (MIT, ktiays), GTK shim (MIT, stackotter), headers from Apple open source (APSL-2.0), Swift runtime headers (Apache-2.0 with Runtime Library Exception).

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare two dumps of tests/openswiftui (Apple SwiftUI vs OpenSwiftUI): layout trace, image size, pixels.
+"""Compare two dumps of tests/probe (Apple SwiftUI vs ours): layout trace, image size, pixels.
 usage: probe-diff.py apple.txt ours.txt [--strict]   exit 0 = identical (or not strict), 1 = differs (strict), 2 = a side has no image."""
 import sys
 

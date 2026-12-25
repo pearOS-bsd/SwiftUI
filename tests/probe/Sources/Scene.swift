@@ -1,11 +1,6 @@
-// The probe program, one source for both worlds: -DUSE_OPENSWIFTUI builds it against OpenSwiftUI (MIT, the
-// implementation under evaluation), without the flag it builds against Apple's SwiftUI.  No text on purpose:
+// The probe program, one source for both worlds: Apple's SwiftUI (swiftc) and our SwiftUI (ours/Package.swift).
 // fonts differ between the two worlds and the point of this probe is layout, state and drawing.
-#if USE_OPENSWIFTUI
-import OpenSwiftUI
-#else
 import SwiftUI
-#endif
 import CoreGraphics
 import Foundation
 
