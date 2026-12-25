@@ -1,0 +1,84 @@
+//
+//  AXSwiftUITraits.h
+//  SwiftUI_SPI
+//
+//  Audited for 6.5.4
+//  Status: Complete
+
+#ifndef AXSwiftUITraits_h
+#define AXSwiftUITraits_h
+
+#include "SwiftUIBase.h"
+
+SWIFTUI_EXTERN_C_BEGIN
+
+typedef uint64_t AXSwiftUITraits SWIFTUI_SWIFT_STRUCT;
+
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsNone;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsButton;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsLink;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsImage;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsSelected;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsPlaysSound;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsKeyboardKey;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsStaticText;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsSummaryElement;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsNotEnabled;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsUpdatesFrequently;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsSearchField;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsStartsMediaSession;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsAdjustable;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsAllowsDirectInteraction;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsCausesPageTurn;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsTabBar;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsHeader;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsWebContent;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsTextEntry;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsPickerElement;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsRadioButton;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsIsEditing;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsLaunchIcon;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsStatusBarElement;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsSecureTextField;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsInactive;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsFooter;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsBackButton;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsTabButton;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsAutoCorrectCandidate;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsDeleteKey;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsSelectionDismissesItem;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsVisited;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsScrollable;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsSpacer;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsTableIndex;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsMap;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsTextOperationsAvailable;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsDraggable;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsGesturePracticeRegion;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsPopupButton;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsAllowsNativeSliding;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsMathEquation;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsContainedByTable;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsContainedByList;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsTouchContainer;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsSupportsZoom;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsTextArea;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsBookContent;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsContainedByLandmark;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsFolderIcon;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsReadOnly;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsMenuItem;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsToggle;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsIgnoreItemChooser;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsSupportsTrackingDetail;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsAlert;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsContainedByFieldset;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsAllowsLayoutChangeInStatusBar;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsWebInteractiveVideo;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsProminentIcon;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsGestureHandlerRegion;
+SWIFTUI_EXPORT const AXSwiftUITraits AXSwiftUITraitsRemoveTraitsSentinel;
+
+SWIFTUI_EXTERN_C_END
+
+#endif /* AXSwiftUITraits_h */

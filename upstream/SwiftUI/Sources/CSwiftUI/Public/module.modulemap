@@ -1,0 +1,6 @@
+module SwiftUI {
+    umbrella header "SwiftUI.h"
+    textual header "SwiftUI_Metal.h"
+    export *
+    module * { export * }
+}

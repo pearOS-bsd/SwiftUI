@@ -1,0 +1,10 @@
+PRODUCT_BUNDLE_IDENTIFIER = org.pearos.$(SWIFTUI_TARGET_BUNDLE_ID).SwiftUIUITests
+
+CODE_SIGN_ENTITLEMENTS = TestingHost/TestingHost.entitlements
+
+// Remove -module_alias Testing=_Testing_Unavailable
+OTHER_SWIFT_FLAGS = $(SWIFTUI_AVAILABILITY_MACRO)
+
+CLANG_ENABLE_MODULES = YES;
+
+SWIFT_OBJC_BRIDGING_HEADER = Tests/SwiftUIUITests/SwiftUIUITests-Bridging-Header.h

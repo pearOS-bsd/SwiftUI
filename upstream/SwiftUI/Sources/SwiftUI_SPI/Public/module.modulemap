@@ -1,0 +1,6 @@
+module SwiftUICore {
+    umbrella header "SwiftUICore.h"
+    textual header "SwiftUI_Metal.h"
+    export *
+    module * { export * }
+}

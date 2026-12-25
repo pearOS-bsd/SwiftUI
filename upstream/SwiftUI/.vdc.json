@@ -1,0 +1,91 @@
+{
+  "$schema": "https://raw.githubusercontent.com/DocCLab/VersionedDocC/0.1.2/Schema/VersionedDocC.schema.json",
+  "schemaVersion": 1,
+  "projectName": "SwiftUI",
+  "moduleName": "SwiftUI",
+  "modulePath": "swiftui",
+  "targetName": "SwiftUI",
+  "catalogPath": "Sources/SwiftUI/SwiftUI.docc",
+  "hostingBasePath": "/",
+  "defaultVersion": "main",
+  "outputPath": ".docs/build/versioned-site",
+  "cachePath": ".docs/cache/versioned-docc",
+  "releasePolicy": {
+    "latest": 2,
+    "development": { "name": "main", "ref": "HEAD" }
+  },
+  "sourceRepository": "https://github.com/pearOS-bsd/SwiftUI",
+  "ociCache": {
+    "repository": "ghcr.io/swiftuiproject/swiftui-docc-cache"
+  },
+  "allowedModules": [
+    "SwiftUI",
+    "SwiftUICore",
+    "OpenAttributeGraph",
+    "OpenObservation"
+  ],
+  "additionalModules": [
+    {
+      "moduleName": "OpenAttributeGraph",
+      "symbolGraphPath": ".docs/external-symbol-graphs/{version}/OpenAttributeGraph-symbol-graphs",
+      "catalogPath": "Sources/OpenAttributeGraph/OpenAttributeGraph.docc",
+      "sourceRepository": "https://github.com/pearOS-bsd/OpenAttributeGraph",
+      "sourceRoot": "../OpenAttributeGraph"
+    },
+    {
+      "moduleName": "OpenObservation",
+      "symbolGraphPath": ".docs/external-symbol-graphs/{version}/OpenObservation-symbol-graphs",
+      "catalogPath": "Sources/OpenObservation/OpenObservation.docc",
+      "sourceRepository": "https://github.com/pearOS-bsd/OpenObservation",
+      "sourceRoot": "../OpenObservation"
+    }
+  ],
+  "symbolGraph": {
+    "minimumAccessLevel": "public",
+    "skipProtocolImplementations": true,
+    "defaultPlatform": "iOS",
+    "platforms": [
+      {
+        "name": "iOS",
+        "triple": "arm64-apple-ios",
+        "sdk": "iphoneos",
+        "buildArguments": [
+          "-Xcc",
+          "-F../DarwinPrivateFrameworks/CoreUI/2024/CoreUI.xcframework/ios-arm64-arm64e",
+          "-Xcc",
+          "-F../DarwinPrivateFrameworks/BLS/2024/BacklightServices.xcframework/ios-arm64-arm64e"
+        ]
+      },
+      {
+        "name": "macOS",
+        "triple": "arm64-apple-macosx",
+        "sdk": "macosx"
+      }
+    ]
+  },
+  "apiChanges": {
+    "pageSize": 10
+  },
+  "environment": {
+    "SWIFTUI_WERROR": "0",
+    "SWIFTUI_OPENATTRIBUTESHIMS_ATTRIBUTEGRAPH": "1",
+    "SWIFTUI_COMPATIBILITY_TEST": "0",
+    "SWIFTUI_SWIFT_LOG": "0",
+    "SWIFTUI_SWIFT_CRYPTO": "0",
+    "SWIFTUI_TARGET_RELEASE": "2024",
+    "SWIFTUI_USE_LOCAL_DEPS": "1",
+    "SWIFTUI_LINK_TESTING": "0",
+    "SWIFTUI_IGNORE_AVAILABILITY": "0",
+    "SWIFTUI_LIBRARY_EVOLUTION": "0"
+  },
+  "localDependencies": {
+    "darwinprivateframeworks": "../DarwinPrivateFrameworks",
+    "openattributegraph": "../OpenAttributeGraph",
+    "opencoregraphics": "../OpenCoreGraphics",
+    "openobservation": "../OpenObservation",
+    "openrenderbox": "../OpenRenderBox"
+  },
+  "doccArguments": [
+    "--emit-digest"
+  ]
+}

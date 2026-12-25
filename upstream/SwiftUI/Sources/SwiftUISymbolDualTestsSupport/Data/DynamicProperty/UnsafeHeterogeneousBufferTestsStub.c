@@ -1,0 +1,19 @@
+//
+//  UnsafeHeterogeneousBufferStub.c
+//  SwiftUISymbolDualTestsSupport
+
+#include "SwiftUIBase.h"
+
+#if SWIFTUI_TARGET_OS_DARWIN
+
+#import <SymbolLocator.h>
+
+// MARK: - UnsafeHeterogeneousBuffer
+
+DEFINE_SL_STUB_SLF(SwiftUITestStub_UnsafeHeterogeneousBuffer_Init, SwiftUI, $s7SwiftUI25UnsafeHeterogeneousBufferVACycfC);
+DEFINE_SL_STUB_SLF(SwiftUITestStub_UnsafeHeterogeneousBuffer_Destroy, SwiftUI, $s7SwiftUI25UnsafeHeterogeneousBufferV7destroyyyF);
+DEFINE_SL_STUB_SLF(SwiftUITestStub_UnsafeHeterogeneousBuffer_Append, SwiftUI, $s7SwiftUI25UnsafeHeterogeneousBufferV6append_6vtableAC5IndexVx_AA01_cdE7_VTableCmtlF);
+DEFINE_SL_STUB_SLF(SwiftUITestStub_UnsafeHeterogeneousBuffer_IsEmpty, SwiftUI, $s7SwiftUI25UnsafeHeterogeneousBufferV7isEmptySbvg);
+DEFINE_SL_STUB_SLF(SwiftUITestStub_UnsafeHeterogeneousBuffer_Subscript, SwiftUI, $s7SwiftUI25UnsafeHeterogeneousBufferVyAA01_cdE8_ElementVAC5IndexVcig);
+
+#endif

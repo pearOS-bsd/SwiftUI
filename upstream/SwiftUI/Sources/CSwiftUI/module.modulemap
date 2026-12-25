@@ -1,0 +1,8 @@
+module CSwiftUI {
+    umbrella "."
+    exclude header "Public/SwiftUI.h"
+    exclude header "Public/SwiftUI_Metal.h"
+    export *
+}
+
+extern module SwiftUI "Public/module.modulemap"
