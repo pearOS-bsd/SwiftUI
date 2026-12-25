@@ -20,7 +20,7 @@ Evidence in `docs/EVIDENCE.md`. In short:
 ## Our open SwiftUI (`upstream/`, 2026-12-25)
 `upstream/SwiftUI` is a source snapshot of an open reimplementation of SwiftUI (modules `SwiftUI` and `SwiftUICore`, ABI module name `SwiftUI` as Apple's), with the packages it builds on. Origin, licences and every change: `upstream/PROVENANCE.md`. It is not yet the SwiftUI that runs on pearOS (that is still Apple's, from the owner's Mac).
 
-Build on macOS (no Apple private frameworks needed):
+State (2026-12-25): 54 % of Apple's declared API and exported names; builds on the macOS VM and on Linux, but does not run yet with its own AttributeGraph backend. Build on macOS (no Apple private frameworks needed):
 
     cd upstream/SwiftUI && swift build --product SwiftUI
 
