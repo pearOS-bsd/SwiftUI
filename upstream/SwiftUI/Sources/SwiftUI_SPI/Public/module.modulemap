@@ -1,4 +1,4 @@
-module SwiftUICore {
+module SwiftUIKernel {
     umbrella header "SwiftUICore.h"
     textual header "SwiftUI_Metal.h"
     export *

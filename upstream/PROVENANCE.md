@@ -49,6 +49,9 @@ observed on macOS, not Apple files.
 ## Modified for pearOS
 * `SwiftUI/Sources/SwiftUIBridge`, `SwiftUIExtension` and `Tests/SwiftUIBridgeTests` removed with their targets: they
   extend Apple's SwiftUI from outside, which cannot exist once this module is `SwiftUI`.
+* The Swift and clang module of the core is called `SwiftUIKernel` (sources keep `import SwiftUICore` through
+  `-module-alias`; product name and ABI module name `SwiftUI` unchanged): Apple's AppKit imports a module named
+  `SwiftUICore`, and a module of ours with that name breaks every build that imports AppKit.
 * `Integration/PreviewShims.swift`, `LegacyPreviewProvider.swift`: self-imports removed.
 * `Package.swift` files: sibling packages are used by path (`USE_LOCAL_DEPS` defaults to 1); `RENDERBOX`, `LINK_*` and
   `SYMBOL_LOCATOR` default to 0, so no Apple private framework is needed or downloaded.

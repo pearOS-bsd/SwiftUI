@@ -221,6 +221,8 @@ var sharedSwiftSettings: [SwiftSetting] = [
 
     .define("SWIFTUI_RELEASE_\(releaseVersion)"),
     .unsafeFlags(["-Xfrontend", "-experimental-spi-only-imports"]),
+    // Apple's AppKit imports a module named SwiftUICore; our core is compiled under another name (same ABI name)
+    .unsafeFlags(["-module-alias", "SwiftUICore=SwiftUIKernel"]),
     // Swift 6.3.3 can crash while indexing UIKit or AppKit with the private framework shims.
     // Keep source indexing enabled while skipping imported system modules.
     .unsafeFlags(["-index-ignore-system-modules"], .when(platforms: [.macOS, .iOS, .visionOS])),
@@ -673,7 +675,7 @@ let swiftUIMacrosTestTarget = Target.testTarget(
 // In macOS: Mac Catalyst App will use macOS-varient build of SwiftUI.framework in /System/Library/Framework and iOS varient of SwiftUI.framework in /System/iOSSupport/System/Library/Framework
 // Add `|| Mac Catalyst` check everywhere in `SwiftUICore` and `SwiftUI_SPI`.
 let swiftUICoreTarget = Target.target(
-    name: "SwiftUICore",
+    name: "SwiftUIKernel",
     dependencies: [
         "SwiftUI_SPI",
         "SwiftUIMacros",
@@ -683,6 +685,7 @@ let swiftUICoreTarget = Target.target(
         .product(name: "OpenRenderBoxShims", package: "OpenRenderBox"),
         .product(name: "OpenObservation", package: "OpenObservation"),
     ] + (swiftUIRenderCondition && symbolLocatorCondition ? ["SwiftUISymbolDualTestsSupport"] : []),
+    path: "Sources/SwiftUICore",
     cSettings: sharedCSettings,
     cxxSettings: sharedCxxSettings,
     swiftSettings: sharedSwiftSettings + [
@@ -698,7 +701,7 @@ let swiftUICoreTestTarget = Target.testTarget(
     name: "SwiftUICoreTests",
     dependencies: [
         "SwiftUI", // NOTE: For the Glue link logic only, do not call `import SwiftUI` in this target
-        "SwiftUICore",
+        "SwiftUIKernel",
         "SwiftUITestsSupport",
         .product(name: "Numerics", package: "swift-numerics"),
     ],
@@ -735,7 +738,7 @@ let cSwiftUITestTarget = Target.testTarget(
 let swiftUITarget = Target.target(
     name: "SwiftUI",
     dependencies: [
-        "SwiftUICore",
+        "SwiftUIKernel",
         "SwiftUIMacros",
         "CSwiftUI",
     ],
@@ -841,7 +844,7 @@ var products: [PackageDescription.Product] = [
 ]
 if supportMultiProducts {
     products += [
-        .library(name: "SwiftUICore", type: libraryType, targets: ["SwiftUICore"]),
+        .library(name: "SwiftUICore", type: libraryType, targets: ["SwiftUIKernel"]),
         .library(name: "SwiftUI_SPI", targets: ["SwiftUI_SPI"]),
         .library(name: "SwiftUITestsSupport", targets: ["SwiftUITestsSupport"])
     ]

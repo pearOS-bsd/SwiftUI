@@ -14,7 +14,7 @@ covered: this measures the surface, not the behaviour.
 import argparse, collections, re, sys
 
 TYPE_KINDS = ('struct', 'class', 'enum', 'protocol', 'actor')
-MODULES = r'\b(?:SwiftUICore|SwiftUI|Swift)\.'
+MODULES = r'\b(?:SwiftUIKernel|SwiftUICore|SwiftUI|Swift)\.'
 DECL = re.compile(r'(?<![\w.`])(struct|class|enum|protocol|actor|extension|func|var|let|subscript|init|typealias|'
                   r'associatedtype|case|deinit|macro|precedencegroup|operator)(?![\w`:])')
 
