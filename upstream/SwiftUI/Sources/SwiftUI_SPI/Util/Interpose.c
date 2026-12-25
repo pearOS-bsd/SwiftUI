@@ -105,35 +105,35 @@ static inline CFStringRef _interpose_protocol_description(const void *protocol) 
 // MARK: - Color.Resolved Nominal Type Descriptor
 
 extern const void $s7SwiftUI5ColorV8ResolvedVN;
-extern const void *$s11SwiftUI5ColorV8ResolvedVN;
+extern const void *$s7SwiftUI5ColorV8ResolvedVN;
 
 const void *_SwiftUI_ColorResolvedNTD(void) {
-    return &$s11SwiftUI5ColorV8ResolvedVN;
+    return &$s7SwiftUI5ColorV8ResolvedVN;
 }
 
 // MARK: - Resolved Paint Metadata
 
 extern const void $s7SwiftUI14LinearGradientV6_PaintVN;
-extern const void $s11SwiftUI14LinearGradientV6_PaintVN;
+extern const void $s7SwiftUI14LinearGradientV6_PaintVN;
 extern const void $s7SwiftUI14RadialGradientV6_PaintVN;
-extern const void $s11SwiftUI14RadialGradientV6_PaintVN;
+extern const void $s7SwiftUI14RadialGradientV6_PaintVN;
 extern const void $s7SwiftUI18EllipticalGradientV6_PaintVN;
-extern const void $s11SwiftUI18EllipticalGradientV6_PaintVN;
+extern const void $s7SwiftUI18EllipticalGradientV6_PaintVN;
 extern const void $s7SwiftUI15AngularGradientV6_PaintVN;
-extern const void $s11SwiftUI15AngularGradientV6_PaintVN;
+extern const void $s7SwiftUI15AngularGradientV6_PaintVN;
 
 static const void *_interpose_resolved_paint_type(const void *targetType) {
     // These payloads, including gradient stops, must match the system layout.
     if (targetType == &$s7SwiftUI5ColorV8ResolvedVN) {
         return _SwiftUI_ColorResolvedNTD();
     } else if (targetType == &$s7SwiftUI14LinearGradientV6_PaintVN) {
-        return &$s11SwiftUI14LinearGradientV6_PaintVN;
+        return &$s7SwiftUI14LinearGradientV6_PaintVN;
     } else if (targetType == &$s7SwiftUI14RadialGradientV6_PaintVN) {
-        return &$s11SwiftUI14RadialGradientV6_PaintVN;
+        return &$s7SwiftUI14RadialGradientV6_PaintVN;
     } else if (targetType == &$s7SwiftUI18EllipticalGradientV6_PaintVN) {
-        return &$s11SwiftUI18EllipticalGradientV6_PaintVN;
+        return &$s7SwiftUI18EllipticalGradientV6_PaintVN;
     } else if (targetType == &$s7SwiftUI15AngularGradientV6_PaintVN) {
-        return &$s11SwiftUI15AngularGradientV6_PaintVN;
+        return &$s7SwiftUI15AngularGradientV6_PaintVN;
     }
     return NULL;
 }
@@ -184,10 +184,10 @@ static bool my_swift_dynamicCast(void *dest, void *src, const void *srcType, con
 // MARK: - PlatformDrawable Protocol Descriptor
 
 extern const void $s7SwiftUI16PlatformDrawableMp;
-extern const void $s11SwiftUI16PlatformDrawableMp;
+extern const void $s7SwiftUI16PlatformDrawableMp;
 
 const void *_SwiftUI_PlatformDrawablePD(void) {
-    return &$s11SwiftUI16PlatformDrawableMp;
+    return &$s7SwiftUI16PlatformDrawableMp;
 }
 
 // MARK: - swift_conformsToProtocol2

@@ -31,7 +31,7 @@ public struct _GeometryActionModifier<Value>: UnaryViewModifier, PrimitiveViewMo
     }
 
     // @_silgen_name("$s7SwiftUI23_GeometryActionModifierV5valueyxAA0C5ProxyVYbcvi")
-    @_silgen_name("$s11SwiftUI23_GeometryActionModifierV5valueyxAA0D5ProxyVYbcvi")
+    @_silgen_name("$s7SwiftUI23_GeometryActionModifierV5valueyxAA0D5ProxyVYbcvi")
     @usableFromInline
     internal mutating func valueInitAccessorABIShim(value: @escaping @Sendable (GeometryProxy) -> Value) {
         self.value = value
@@ -85,13 +85,13 @@ public struct _GeometryActionModifier2<Value>: ViewModifier, UnaryViewModifier, 
             _value = initialValue
         }
 
-        @_silgen_name("$s11SwiftUI24_GeometryActionModifier2V5valueyxAA0D5ProxyVcvg")
+        @_silgen_name("$s7SwiftUI24_GeometryActionModifier2V5valueyxAA0D5ProxyVcvg")
         get { _value }
 
-        @_silgen_name("$s11SwiftUI24_GeometryActionModifier2V5valueyxAA0D5ProxyVcvs")
+        @_silgen_name("$s7SwiftUI24_GeometryActionModifier2V5valueyxAA0D5ProxyVcvs")
         set { _value = newValue }
 
-        @_silgen_name("$s11SwiftUI24_GeometryActionModifier2V5valueyxAA0D5ProxyVcvM")
+        @_silgen_name("$s7SwiftUI24_GeometryActionModifier2V5valueyxAA0D5ProxyVcvM")
         _modify {
             var value: @Sendable (GeometryProxy) -> Value = _value
             defer { _value = value }

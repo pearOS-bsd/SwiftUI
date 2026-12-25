@@ -8,31 +8,31 @@
 #include "ProtocolDescriptor.h"
 
 SWIFTUI_EXPORT
-const void *$s11SwiftUI5SceneMp;
+const void *$s7SwiftUI5SceneMp;
 
 SWIFTUI_EXPORT
-const void *$s11SwiftUI8CommandsMp;
+const void *$s7SwiftUI8CommandsMp;
 
 SWIFTUI_EXPORT
-const void *$s11SwiftUI14ToolbarContentMp;
+const void *$s7SwiftUI14ToolbarContentMp;
 
 SWIFTUI_EXPORT
-const void *$s11SwiftUI15PreviewProviderMp;
+const void *$s7SwiftUI15PreviewProviderMp;
 
 const void *_sceneProtocolDescriptor(void) {
-    return &$s11SwiftUI5SceneMp;
+    return &$s7SwiftUI5SceneMp;
 }
 
 const void *_commandsProtocolDescriptor(void) {
-    return &$s11SwiftUI8CommandsMp;
+    return &$s7SwiftUI8CommandsMp;
 }
 
 const void *_toolbarContentProtocolDescriptor(void) {
-    return &$s11SwiftUI14ToolbarContentMp;
+    return &$s7SwiftUI14ToolbarContentMp;
 }
 
 const void *_previewProviderProtocolDescriptor(void) {
-    return &$s11SwiftUI15PreviewProviderMp;
+    return &$s7SwiftUI15PreviewProviderMp;
 }
 
 #if SWIFTUI_OPENCOMBINE

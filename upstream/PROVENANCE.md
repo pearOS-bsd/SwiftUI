@@ -25,6 +25,7 @@ In file and directory names and file contents, except in `LICENSE` / `NOTICE` fi
 | `OpenSwiftUI` (module, product, type, path names; also `_Core`, `_SPI`, `Macros`, `C...`, tests) | `SwiftUI` |
 | `OPENSWIFTUI` (defines, macros, environment variables) | `SWIFTUI` |
 | `openSwiftUI`, `openswiftui`, `Openswiftui`, `OpenSWIFTUI` | `swiftUI`, `swiftui`, `Swiftui`, `SWIFTUI` |
+| `11OpenSwiftUI` (length-prefixed module name in mangled symbol names in C, Objective-C and Swift) | `7SwiftUI` |
 | `org.OpenSwiftUIProject.` (bundle identifiers) | `org.pearos.` |
 | `OpenSwiftUIProject` (elsewhere) | `pearOS-bsd` |
 
