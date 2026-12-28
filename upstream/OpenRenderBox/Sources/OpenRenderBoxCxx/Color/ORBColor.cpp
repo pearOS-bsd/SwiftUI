@@ -27,7 +27,8 @@ static const float kLinearToSRGBThreshold = 0.0031308f;
 static const float kLinearToSRGBScale = 12.92f;
 static const float kLinearToSRGBGammaScale = 1.055f;
 static const float kLinearToSRGBGammaOffset = 0.055f;
-static const float kLinearToSRGBGamma = 1.0f / 2.4f;
+// The exponent RBColorFromLinear uses: 0.41667, not 1/2.4 (0.2 comes out as 0.199997067).
+static const float kLinearToSRGBGamma = 0.41667f;
 
 static inline float sRGBToLinear(float value) {
     float absValue = value > 0.0f ? value : -value;
