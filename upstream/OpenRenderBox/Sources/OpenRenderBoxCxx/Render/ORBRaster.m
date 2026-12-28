@@ -1,0 +1,603 @@
+//
+//  ORBRaster.m
+//  OpenRenderBox
+//
+//  Added for pearOS (BSD-2-Clause).
+
+#include <Render/Private/_ORBRaster.h>
+
+#if ORB_OBJC_FOUNDATION
+
+#include <stdio.h>
+#include <string.h>
+
+void ORBRasterUnimplemented(const char *name) {
+    static NSMutableSet<NSString *> *seen;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        seen = [[NSMutableSet alloc] init];
+    });
+    @synchronized(seen) {
+        NSString *key = @(name);
+        if (![seen containsObject:key]) {
+            [seen addObject:key];
+            fprintf(stderr, "OpenRenderBox: not implemented: %s\n", name);
+        }
+    }
+}
+
+CGColorSpaceRef ORBRasterCopyColorSpace(ORBColorSpace space) {
+    CFStringRef name;
+    switch (space) {
+    case ORBColorSpaceLinearSRGB: name = kCGColorSpaceExtendedLinearSRGB; break;
+    case ORBColorSpaceDisplayP3: name = kCGColorSpaceDisplayP3; break;
+    case ORBColorSpaceLinearDisplayP3: name = kCGColorSpaceExtendedLinearDisplayP3; break;
+    default: name = kCGColorSpaceSRGB; break;
+    }
+    return CGColorSpaceCreateWithName(name);
+}
+
+ORBInterpolationSpace ORBRasterInterpolationSpace(ORBGradientFlags flags, ORBColorSpace space) {
+    BOOL linearSpace = space == ORBColorSpaceLinearSRGB || space == ORBColorSpaceLinearDisplayP3;
+    switch (flags & ORBGradientFlagsPerceptualColor) {
+    case ORBGradientFlagsPerceptualColor: return ORBInterpolationSpaceOklab;
+    case ORBGradientFlagsLinearColor: return linearSpace ? ORBInterpolationSpaceWorking : ORBInterpolationSpaceLinear;
+    default: return ORBInterpolationSpaceWorking;
+    }
+}
+
+// Oklab: the public definition by Bjorn Ottosson, from linear sRGB.
+ORBColor ORBRasterStopColor(ORBColor color, ORBInterpolationSpace interpolation, ORBColorSpace space) {
+    if (interpolation == ORBInterpolationSpaceWorking) {
+        return color;
+    }
+    if (space != ORBColorSpaceLinearSRGB && space != ORBColorSpaceLinearDisplayP3) {
+        color = ORBColorToLinear(color);
+    }
+    if (interpolation == ORBInterpolationSpaceLinear) {
+        return color;
+    }
+    float l = cbrtf(0.4122214708f * color.red + 0.5363325363f * color.green + 0.0514459929f * color.blue);
+    float m = cbrtf(0.2119034982f * color.red + 0.6806995451f * color.green + 0.1073969566f * color.blue);
+    float s = cbrtf(0.0883024619f * color.red + 0.2817188376f * color.green + 0.6299787005f * color.blue);
+    return (ORBColor){
+        0.2104542553f * l + 0.7936177850f * m - 0.0040720468f * s,
+        1.9779984951f * l - 2.4285922050f * m + 0.4505937099f * s,
+        0.0259040371f * l + 0.7827717662f * m - 0.8086757660f * s,
+        color.alpha,
+    };
+}
+
+ORBColor ORBRasterColorFromOklab(ORBColor lab, ORBColorSpace space) {
+    float l = lab.red + 0.3963377774f * lab.green + 0.2158037573f * lab.blue;
+    float m = lab.red - 0.1055613458f * lab.green - 0.0638541728f * lab.blue;
+    float s = lab.red - 0.0894841775f * lab.green - 1.2914855480f * lab.blue;
+    l = l * l * l;
+    m = m * m * m;
+    s = s * s * s;
+    ORBColor linear = {
+        4.0767416621f * l - 3.3077115913f * m + 0.2309699292f * s,
+        -1.2684380046f * l + 2.6097574011f * m - 0.3413193965f * s,
+        -0.0041960863f * l - 0.7034186147f * m + 1.6956082842f * s,
+        lab.alpha,
+    };
+    BOOL linearSpace = space == ORBColorSpaceLinearSRGB || space == ORBColorSpaceLinearDisplayP3;
+    return linearSpace ? linear : ORBColorFromLinear(linear);
+}
+
+@implementation _ORBGeometry
+- (instancetype)initWithPath:(CGPathRef)path {
+    self = [super init];
+    if (self) {
+        _path = path ? CGPathCreateCopy(path) : NULL;
+        _antialiased = YES;
+    }
+    return self;
+}
+- (void)dealloc {
+    CGPathRelease(_path);
+}
+@end
+
+@implementation _ORBClip
+- (void)dealloc {
+    CGPathRelease(_path);
+}
+@end
+
+@implementation _ORBState
+@end
+
+@implementation _ORBItem
+@end
+
+static void releaseData(void *info, const void *data, size_t size) {
+    CFRelease(info);
+}
+
+CGImageRef ORBRasterCreateImage(NSData *pixels, size_t width, size_t height, ORBColorSpace space) {
+    CGDataProviderRef provider = CGDataProviderCreateWithData((void *)CFBridgingRetain(pixels), pixels.bytes, pixels.length, releaseData);
+    CGColorSpaceRef colorSpace = ORBRasterCopyColorSpace(space);
+    CGImageRef image = CGImageCreate(width, height, 8, 32, width * 4, colorSpace,
+        (CGBitmapInfo)kCGImageAlphaPremultipliedLast, provider, NULL, false, kCGRenderingIntentDefault);
+    CGColorSpaceRelease(colorSpace);
+    CGDataProviderRelease(provider);
+    return image;
+}
+
+// An alpha mask of the current clip bounds, in device pixels, from the operations of a mask clip.
+static void clipToMask(CGContextRef context, _ORBClip *clip) {
+    CGAffineTransform toDevice = CGContextGetUserSpaceToDeviceSpaceTransform(context);
+    CGRect device = CGRectIntegral(CGRectApplyAffineTransform(CGContextGetClipBoundingBox(context), toDevice));
+    size_t width = (size_t)device.size.width, height = (size_t)device.size.height;
+    if (CGRectIsInfinite(device) || width == 0 || height == 0 || width > 16384 || height > 16384) {
+        CGContextClipToRect(context, CGRectZero);
+        return;
+    }
+    size_t row = (width + 15) & ~(size_t)15;
+    CGContextRef mask = CGBitmapContextCreate(NULL, width, height, 8, row, NULL, (CGBitmapInfo)kCGImageAlphaOnly);
+    if (!mask) {
+        CGContextClipToRect(context, CGRectZero);
+        return;
+    }
+    CGContextTranslateCTM(mask, -device.origin.x, -device.origin.y);
+    CGContextConcatCTM(mask, toDevice);
+    ORBRasterReplay(clip->_mask, mask);
+
+    // CGContextClipToMask takes the multiplier from the gray level of an image without alpha.
+    uint8_t *bytes = CGBitmapContextGetData(mask);
+    for (size_t i = 0; i < row * height; ++i) {
+        CGFloat value = bytes[i] * clip->_alpha;
+        uint8_t v = (uint8_t)lround(MIN(255.0, MAX(0.0, value)));
+        bytes[i] = clip->_inverse ? 255 - v : v;
+    }
+    CFDataRef data = CFDataCreate(NULL, bytes, (CFIndex)(row * height));
+    CGDataProviderRef provider = CGDataProviderCreateWithCFData(data);
+    CGColorSpaceRef gray = CGColorSpaceCreateDeviceGray();
+    CGImageRef image = CGImageCreate(width, height, 8, 8, row, gray, (CGBitmapInfo)kCGImageAlphaNone,
+                                     provider, NULL, false, kCGRenderingIntentDefault);
+    CGAffineTransform fromDevice = CGAffineTransformInvert(toDevice);
+    CGContextConcatCTM(context, fromDevice);
+    CGContextClipToMask(context, device, image);
+    CGContextConcatCTM(context, toDevice);
+    CGImageRelease(image);
+    CGColorSpaceRelease(gray);
+    CGDataProviderRelease(provider);
+    CFRelease(data);
+    CGContextRelease(mask);
+}
+
+static void applyClips(CGContextRef context, NSArray<_ORBClip *> *clips) {
+    for (_ORBClip *clip in clips) {
+        if (clip->_mask) {
+            clipToMask(context, clip);
+            continue;
+        }
+        CGContextSetShouldAntialias(context, clip->_antialiased);
+        if (CGPathIsEmpty(clip->_path)) {
+            CGContextClipToRect(context, CGRectZero);
+            continue;
+        }
+        CGContextAddPath(context, clip->_path);
+        if (clip->_eoFill) {
+            CGContextEOClip(context);
+        } else {
+            CGContextClip(context);
+        }
+    }
+    CGContextSetShouldAntialias(context, true);
+}
+
+static void replayShape(_ORBItem *item, CGContextRef context) {
+    applyClips(context, item->_clips);
+    CGContextConcatCTM(context, item->_ctm);
+    CGContextSetAlpha(context, item->_alpha);
+    CGContextSetBlendMode(context, item->_blend);
+    _ORBGeometry *geometry = item->_geometry;
+    CGContextSetShouldAntialias(context, geometry->_antialiased);
+    if (!geometry->_infinite) {
+        CGContextAddPath(context, geometry->_path);
+        if (geometry->_eoFill) {
+            CGContextEOClip(context);
+        } else {
+            CGContextClip(context);
+        }
+    }
+    [item->_paint drawInContext:context colorSpace:item->_space];
+}
+
+void ORBRasterReplay(NSArray<_ORBItem *> *items, CGContextRef context) {
+    for (_ORBItem *item in items) {
+        CGContextSaveGState(context);
+        if (item->_geometry) {
+            replayShape(item, context);
+        } else {
+            applyClips(context, item->_clips);
+            if (item->_layer) {
+                CGContextSetAlpha(context, item->_alpha);
+                CGContextSetBlendMode(context, item->_blend);
+                CGContextBeginTransparencyLayer(context, NULL);
+            }
+            CGContextConcatCTM(context, item->_ctm);
+            ORBRasterReplay(item->_items, context);
+            if (item->_layer) {
+                CGContextEndTransparencyLayer(context);
+            }
+        }
+        CGContextRestoreGState(context);
+    }
+}
+
+// ORBBlendMode and CGBlendMode number the modes 0...27 alike.
+static CGBlendMode cgBlendMode(ORBBlendMode mode) {
+    if (mode >= ORBBlendModeNormal && mode <= ORBBlendModePlusLighter) {
+        return (CGBlendMode)mode;
+    }
+    ORBRasterUnimplemented("blend mode outside CGBlendMode");
+    return kCGBlendModeNormal;
+}
+
+#pragma mark - States
+
+static _ORBState *stateOf(ORBDrawingState state) {
+    return (__bridge _ORBState *)(void *)state;
+}
+
+static _ORBState *copyState(_ORBState *source) {
+    _ORBState *copy = [[_ORBState alloc] init];
+    copy->_list = source->_list;
+    copy->_ops = source->_ops;
+    copy->_ctm = source->_ctm;
+    copy->_clips = source->_clips;
+    copy->_groupOnly = source->_groupOnly;
+    return copy;
+}
+
+ORBDrawingState ORBDrawingStateInit(ORBDrawingState source) {
+    return (ORBDrawingState)CFBridgingRetain(copyState(stateOf(source)));
+}
+
+void ORBDrawingStateDestroy(ORBDrawingState state) {
+    CFRelease(state);
+}
+
+ORBDisplayList *ORBDrawingStateGetDisplayList(ORBDrawingState state) {
+    return stateOf(state)->_list;
+}
+
+ORBColorSpace ORBDrawingStateGetDefaultColorSpace(ORBDrawingState state) {
+    return stateOf(state)->_list.defaultColorSpace;
+}
+
+CGAffineTransform ORBDrawingStateGetCTM(ORBDrawingState state) {
+    return stateOf(state)->_ctm;
+}
+
+void ORBDrawingStateSetCTM(ORBDrawingState state, CGAffineTransform transform) {
+    stateOf(state)->_ctm = transform;
+}
+
+void ORBDrawingStateConcatCTM(ORBDrawingState state, CGAffineTransform transform) {
+    stateOf(state)->_ctm = CGAffineTransformConcat(transform, stateOf(state)->_ctm);
+}
+
+void ORBDrawingStateTranslateCTM(ORBDrawingState state, CGFloat x, CGFloat y) {
+    stateOf(state)->_ctm = CGAffineTransformTranslate(stateOf(state)->_ctm, x, y);
+}
+
+void ORBDrawingStateScaleCTM(ORBDrawingState state, CGFloat x, CGFloat y) {
+    stateOf(state)->_ctm = CGAffineTransformScale(stateOf(state)->_ctm, x, y);
+}
+
+void ORBDrawingStateRotateCTM(ORBDrawingState state, CGFloat radians) {
+    stateOf(state)->_ctm = CGAffineTransformRotate(stateOf(state)->_ctm, radians);
+}
+
+CGRect ORBDrawingStateGetClipBoundingBox(ORBDrawingState state) {
+    _ORBState *s = stateOf(state);
+    CGRect box = s->_list.contentRect;
+    if (CGRectIsEmpty(box)) {
+        box = CGRectInfinite;
+    }
+    for (_ORBClip *clip in s->_clips) {
+        if (clip->_path) {
+            box = CGRectIntersection(box, CGPathGetBoundingBox(clip->_path));
+        }
+    }
+    if (CGRectIsInfinite(box) || CGRectIsNull(box)) {
+        return box;
+    }
+    return CGRectApplyAffineTransform(box, CGAffineTransformInvert(s->_ctm));
+}
+
+#pragma mark - Clips
+
+static void addClip(_ORBState *state, _ORBClip *clip) {
+    state->_clips = state->_clips ? [state->_clips arrayByAddingObject:clip] : @[clip];
+}
+
+void ORBDrawingStateClipShape(ORBDrawingState state, ORBShape *shape, uint32_t mode) {
+    ORBDrawingStateClipShape2(state, shape, 1.0f, mode);
+}
+
+void ORBDrawingStateClipShape2(ORBDrawingState state, ORBShape *shape, float alpha, uint32_t mode) {
+    _ORBState *s = stateOf(state);
+    _ORBGeometry *geometry = [shape _orb_geometry];
+    BOOL inverse = mode == 1;
+    if (geometry->_infinite && !inverse && alpha == 1) {
+        return;
+    }
+    CGPathRef path = geometry->_path
+        ? CGPathCreateCopyByTransformingPath(geometry->_path, &s->_ctm)
+        : CGPathCreateMutable();
+    _ORBClip *clip = [[_ORBClip alloc] init];
+    if (!inverse && alpha == 1) {
+        clip->_path = path;
+        clip->_eoFill = geometry->_eoFill;
+        clip->_antialiased = geometry->_antialiased;
+    } else {
+        _ORBItem *item = [[_ORBItem alloc] init];
+        item->_geometry = [[_ORBGeometry alloc] initWithPath:path];
+        item->_geometry->_eoFill = geometry->_eoFill;
+        item->_geometry->_antialiased = geometry->_antialiased;
+        item->_geometry->_infinite = geometry->_infinite;
+        CGPathRelease(path);
+        _ORBPaint *white = [[_ORBPaint alloc] init];
+        white->_color = ORBColorWhite;
+        item->_paint = white;
+        item->_ctm = CGAffineTransformIdentity;
+        item->_alpha = 1;
+        item->_blend = kCGBlendModeNormal;
+        clip->_alpha = alpha;
+        clip->_inverse = inverse;
+        clip->_mask = @[item];
+    }
+    addClip(s, clip);
+}
+
+#pragma mark - Drawing
+
+void ORBDrawingStateDrawShape(ORBDrawingState state, ORBShape *shape, ORBFill *fill, float alpha, ORBBlendMode mode) {
+    _ORBState *s = stateOf(state);
+    _ORBGeometry *geometry = [shape _orb_geometry];
+    _ORBPaint *paint = [fill _orb_paint];
+    if (!paint || (!geometry->_infinite && (!geometry->_path || CGPathIsEmpty(geometry->_path)))) {
+        return;
+    }
+    _ORBItem *item = [[_ORBItem alloc] init];
+    item->_geometry = geometry;
+    item->_paint = paint;
+    item->_space = s->_list.defaultColorSpace;
+    item->_ctm = s->_ctm;
+    item->_clips = s->_clips;
+    item->_alpha = alpha;
+    item->_blend = cgBlendMode(mode);
+    [s->_ops addObject:item];
+    CGAffineTransform ctm = s->_ctm;
+    CGRect bounds = geometry->_infinite ? CGRectInfinite : CGRectApplyAffineTransform(CGPathGetPathBoundingBox(geometry->_path), ctm);
+    [s->_list _orb_extendBounds:bounds];
+}
+
+// A group of items: clips, and for a layer alpha and blend mode, apply to the group as a whole.
+static void appendGroup(_ORBState *s, NSArray<_ORBItem *> *items, BOOL layer, CGAffineTransform concat, CGFloat alpha, CGBlendMode blend) {
+    _ORBItem *item = [[_ORBItem alloc] init];
+    item->_items = items;
+    item->_layer = layer;
+    item->_ctm = concat;
+    item->_clips = s->_clips;
+    item->_alpha = alpha;
+    item->_blend = blend;
+    [s->_ops addObject:item];
+}
+
+void ORBDrawingStateDrawDisplayList(ORBDrawingState state, id<ORBDisplayListContents> contents) {
+    ORBDrawingStateDrawDisplayList2(state, contents, 1.0f);
+}
+
+void ORBDrawingStateDrawDisplayList2(ORBDrawingState state, id<ORBDisplayListContents> contents, float alpha) {
+    if (![(id)contents isKindOfClass:[ORBDisplayList class]]) {
+        ORBRasterUnimplemented("drawDisplayList of foreign contents");
+        return;
+    }
+    _ORBState *s = stateOf(state);
+    ORBDisplayList *list = (ORBDisplayList *)contents;
+    NSArray<_ORBItem *> *ops = [[list _orb_state]->_ops copy];
+    if (ops.count == 0) {
+        return;
+    }
+    appendGroup(s, ops, YES, s->_ctm, alpha, kCGBlendModeNormal);
+    [s->_list _orb_extendBounds:CGRectApplyAffineTransform(list.boundingRect, s->_ctm)];
+}
+
+ORBDrawingState ORBDrawingStateBeginLayer(ORBDrawingState state, ORBLayerFlags flags) {
+    _ORBState *s = stateOf(state);
+    if (flags & ORBLayerFlagsNeedsBackground) {
+        ORBRasterUnimplemented("layer with backdrop");
+    }
+    _ORBState *layer = [[_ORBState alloc] init];
+    layer->_list = s->_list;
+    layer->_ops = [[NSMutableArray alloc] init];
+    layer->_ctm = s->_ctm;
+    layer->_groupOnly = (flags & ORBLayerFlagsOnlyMetadata) != 0;
+    return (ORBDrawingState)CFBridgingRetain(layer);
+}
+
+// Drawing or clipping with a layer consumes it: the Swift side does not destroy layer states.
+void ORBDrawingStateDrawLayer(ORBDrawingState state, ORBDrawingState layer, float alpha, ORBBlendMode mode) {
+    _ORBState *s = stateOf(state);
+    _ORBState *l = CFBridgingRelease(layer);
+    NSArray<_ORBItem *> *ops = [l->_ops copy];
+    if (ops.count == 0) {
+        return;
+    }
+    BOOL composite = !(l->_groupOnly && alpha == 1 && mode == ORBBlendModeNormal);
+    appendGroup(s, ops, composite, CGAffineTransformIdentity, alpha, cgBlendMode(mode));
+}
+
+void ORBDrawingStateClipLayer(ORBDrawingState state, ORBDrawingState layer, float alpha, uint32_t mode) {
+    _ORBState *l = CFBridgingRelease(layer);
+    _ORBClip *clip = [[_ORBClip alloc] init];
+    clip->_mask = [l->_ops copy];
+    clip->_alpha = alpha;
+    clip->_inverse = mode == 1;
+    addClip(stateOf(state), clip);
+}
+
+#pragma mark - Not implemented
+
+#define NOT_IMPLEMENTED ORBRasterUnimplemented(__func__)
+
+uint32_t ORBDrawingStateGetIdentifier(ORBDrawingState state) {
+    return 0;
+}
+
+// Identifiers, transitions, attributes and animation styles only matter to RenderBox's interpolator and
+// archives; they do not change a single frame.
+void ORBDrawingStateSetIdentifier(ORBDrawingState state, uint32_t identifier, NSUUID *ns) {}
+
+ORBUUID ORBDrawingStateGetIdentifierNamespace2(ORBDrawingState state) {
+    ORBUUID uuid;
+    memset(&uuid, 0, sizeof(uuid));
+    return uuid;
+}
+
+void ORBDrawingStateSetIdentifier2(ORBDrawingState state, uint32_t identifier, ORBUUID ns) {}
+void ORBDrawingStateSetTransition(ORBDrawingState state, ORBTransition *transition) {}
+void ORBDrawingStateSetAttribute(ORBDrawingState state, id value, uint32_t attribute) {}
+void ORBDrawingStateAddAnimationStyle(ORBDrawingState state, ORBAnimation *animation, ORBUUID id) {}
+
+ORBDrawingState _Nullable ORBDrawingStateFromCGContext(CGContextRef context, float *alpha, ORBBlendMode *blendMode) {
+    // No CGContext here belongs to a display list (beginCGContext is not implemented).
+    return NULL;
+}
+
+CGContextRef ORBDrawingStateBeginCGContext(ORBDrawingState state, float alpha, uint32_t flags) {
+    NOT_IMPLEMENTED;
+    // Give the callback a valid context with an empty clip.
+    CGContextRef context = CGBitmapContextCreate(NULL, 1, 1, 8, 1, NULL, (CGBitmapInfo)kCGImageAlphaOnly);
+    if (!context) {
+        abort();
+    }
+    CGContextClipToRect(context, CGRectZero);
+    return (CGContextRef)CFAutorelease(context);
+}
+
+void ORBDrawingStateEndCGContext(ORBDrawingState state) {}
+
+void ORBDrawingStateAddPredicateStyle(ORBDrawingState state, ORBDisplayListPredicate *predicate) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddTransformStyle(ORBDrawingState state, ORBDisplayListTransform *transform) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddProjectionStyle(ORBDrawingState state, const float *matrix) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddAffineTransformStyle(ORBDrawingState state, const CGAffineTransform *transform) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddRotationStyle(ORBDrawingState state, CGFloat angle, CGPoint anchor) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddRotation3DStyle(ORBDrawingState state, CGFloat angle, float axisX, float axisY, float axisZ, float anchorX, float anchorY, float anchorZ, CGFloat perspective, CGFloat flipWidth) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddPathProjectionStyle(ORBDrawingState state, CGPoint startPoint, CGPoint endPoint, ORBPath path, const CGAffineTransform *transform, uint32_t flags) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddBlurFilter(ORBDrawingState state, CGFloat radius, CGRect bounds, ORBBlurFlags flags) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddVariableBlurFilter(ORBDrawingState state, CGFloat radius, ORBFill *mask, CGRect bounds, ORBBlurFlags flags) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddVariableBlurLayer(ORBDrawingState state, ORBDrawingState layer, float alpha, CGFloat scale, CGFloat radius, CGRect bounds, ORBBlurFlags flags) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddColorMatrixFilter(ORBDrawingState state, const float *matrix, ORBColorFilterFlags flags) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddColorMultiplyFilter(ORBDrawingState state, ORBColor color, ORBColorFilterFlags flags) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddAlphaMultiplyFilter(ORBDrawingState state, ORBColor color, ORBColorFilterFlags flags) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddAlphaMultiplyFilter2(ORBDrawingState state, ORBColor color, ORBColorSpace colorSpace, ORBColorFilterFlags flags) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddHueRotationFilter(ORBDrawingState state, CGFloat radians, ORBColorFilterFlags flags) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddSaturationFilter(ORBDrawingState state, float amount, ORBColorFilterFlags flags) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddBrightnessFilter(ORBDrawingState state, float amount, ORBColorFilterFlags flags) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddContrastFilter(ORBDrawingState state, float amount, ORBColorFilterFlags flags) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddColorInvertFilter(ORBDrawingState state, float amount, ORBColorFilterFlags flags) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddGrayscaleFilter(ORBDrawingState state, float amount, ORBColorFilterFlags flags) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddLuminanceToAlphaFilter(ORBDrawingState state, ORBColorFilterFlags flags) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddAlphaThresholdFilter(ORBDrawingState state, float minimum, float maximum, ORBColor color) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddAlphaGradientFilter(ORBDrawingState state, NSInteger count, const ORBColor *colors, const CGFloat *locations, ORBGradientFlags flags) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddShadowStyle(ORBDrawingState state, CGFloat radius, CGSize offset, ORBColor color, ORBBlendMode blend, ORBShadowFlags flags) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddShadowStyle3(ORBDrawingState state, CGFloat radius, float midpoint, CGSize offset, ORBColor color, ORBColorSpace space, ORBBlendMode blend, ORBShadowFlags flags) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddShaderFilter(ORBDrawingState state, ORBShader *shader, CGSize maxSampleOffset, const CGRect *_Nullable bounds, ORBShaderFilterFlags flags) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddColorMonochromeFilter(ORBDrawingState state, float amount, ORBColor color, float bias, ORBColorFilterFlags flags) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddLuminanceCurveFilter(ORBDrawingState state, const float *curve, ORBColor color, ORBColorFilterFlags flags) {
+    NOT_IMPLEMENTED;
+}
+
+void ORBDrawingStateAddRGBACurvesFilter(ORBDrawingState state, const float *curves, ORBColorFilterFlags flags) {
+    NOT_IMPLEMENTED;
+}
+
+#endif /* ORB_OBJC_FOUNDATION */
