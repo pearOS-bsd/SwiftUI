@@ -325,6 +325,12 @@ static CGRect addOutline(NSMutableData *segments, CGPathRef path, CGAffineTransf
     return f.bounds;
 }
 
+// Whether a transform scales equally in every direction, so that a line keeps one width.
+static BOOL isSimilarity(CGAffineTransform t) {
+    CGFloat scale = hypot(t.a, t.b), tolerance = 1e-6 * MAX(1, scale);
+    return fabs(hypot(t.c, t.d) - scale) <= tolerance && fabs(t.a * t.c + t.b * t.d) <= tolerance * scale;
+}
+
 // The centre line of a stroke, in pixels; returns the bounds of the stroke and its antialiased edge.
 static CGRect addStroke(NSMutableData *segments, _ORBGeometry *geometry, CGAffineTransform transform, ORBMetalOutline *outline) {
     ORBFlatten f = { segments, transform, CGPointZero, CGPointZero, CGRectNull, YES };
@@ -584,7 +590,7 @@ static const uint16_t *srgbTable(void) {
     if (!geometry->_infinite) {
         ORBMetalOutline *outline = &u.outlines[u.outlineCount++];
         CGRect box = geometry->_primitive != ORBPrimitiveNone ? addPrimitive(geometry, transform, outline)
-            : geometry->_smoothStroke ? addStroke(segments, geometry, transform, outline)
+            : geometry->_smoothStroke && isSimilarity(transform) ? addStroke(segments, geometry, transform, outline)
             : addOutline(segments, geometry->_path, transform, geometry->_eoFill, geometry->_antialiased, outline);
         bounds = CGRectIntersection(bounds, box);
     }
