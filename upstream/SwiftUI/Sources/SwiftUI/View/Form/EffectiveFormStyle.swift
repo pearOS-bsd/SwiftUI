@@ -13,8 +13,7 @@ struct EffectiveFormStyle: Equatable {
     var baseType: ObjectIdentifier
 
     var isGroupedForm: Bool {
-        // TODO: Compare baseType == ObjectIdentifier(GroupedFormStyle.self) once GroupedFormStyle is implemented.
-        false
+        baseType == ObjectIdentifier(GroupedFormStyle.self)
     }
 }
 

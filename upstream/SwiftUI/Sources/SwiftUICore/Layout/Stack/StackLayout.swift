@@ -410,8 +410,10 @@ extension StackLayout {
             guard !childrenPtr.isEmpty else {
                 return nil
             }
-            let alignments = childrenPtr.map {
-                $0.geometry.dimensions[explicit: key]
+            // A child's guide is in the child's coordinates; the stack reports it in its own.
+            let alignments = childrenPtr.map { child -> CGFloat? in
+                let origin = key.axis == .horizontal ? child.geometry.origin.x : child.geometry.origin.y
+                return child.geometry.dimensions[explicit: key].map { $0 + origin }
             }
             return key.id.combineExplicit(alignments)
         }

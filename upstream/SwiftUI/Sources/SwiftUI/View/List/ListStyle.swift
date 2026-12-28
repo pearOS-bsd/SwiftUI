@@ -86,7 +86,11 @@ struct RadioGroupStyleContext: StyleContext {}
 
 struct GroupedFormLabeledContentStyle: LabeledContentStyle {
     func makeBody(configuration: Configuration) -> some View {
-        _swiftUIUnimplementedFailure()
+        HStack(alignment: .firstTextBaseline) {
+            configuration.label
+            Spacer(minLength: 8)
+            configuration.content
+        }
     }
 }
 
