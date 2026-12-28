@@ -11,7 +11,9 @@ let package = Package(
             name: "Probe",
             dependencies: [.product(name: "SwiftUI", package: "SwiftUI")],
             path: "Sources",
-            swiftSettings: [.define("USE_OUR_SWIFTUI"), .swiftLanguageMode(.v5)]
+            // Apple's SwiftUICore interface is loaded next to our modules (AppKit imports it); the mandatory SIL linker then
+            // takes bodies of equal mangled names from it and aborts ("DESERIALIZATION FAILURE ... SILFunction type mismatch").
+            swiftSettings: [.define("USE_OUR_SWIFTUI"), .swiftLanguageMode(.v5), .unsafeFlags(["-Xllvm", "-sil-disable-pass=mandatory-linker"])]
         ),
     ]
 )
