@@ -61,3 +61,7 @@ observed on macOS, not Apple files.
   `SYMBOL_LOCATOR` default to 0, so no Apple private framework is needed or downloaded.
 * `SwiftUI/Sources/SwiftUI/View/Control/Button/AppKitButton.swift`: the label of a button gets the content style's colour
   itself instead of the key colour (its replacement while drawing needs RenderBox; the label came out empty).
+* `OpenRenderBox`: drawing implemented for pearOS (BSD-2-Clause, behaviour and evidence: `docs/RENDERBOX.md`): new
+  `Render/ORBRaster.m` (display list items, drawing state, CoreGraphics renderer; replaces the empty
+  `Render/ORBDrawingState.m`), `Render/ORBMetal.m` (Metal renderer), `Render/Private/_ORBRaster.h`, `_ORBMetal.h`;
+  `ORBShape.m`, `ORBFill.m`, `ORBDisplayList.m`, `ORBImageRenderer.m`, `Device/ORBDevice.mm` and `Package.swift` changed.

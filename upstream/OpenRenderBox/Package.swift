@@ -222,7 +222,9 @@ let openRenderBoxCxxTarget = Target.target(
     name: "OpenRenderBoxCxx",
     publicHeadersPath: "include",
     cSettings: sharedCSettings + [.headerSearchPath(".")],
-    cxxSettings: sharedCxxSettings + [.headerSearchPath(".")]
+    cxxSettings: sharedCxxSettings + [.headerSearchPath(".")],
+    // Added for pearOS: the renderers (Render/ORBMetal.m, Render/ORBRaster.m).
+    linkerSettings: ["Metal", "IOSurface", "CoreGraphics", "Foundation"].map { .linkedFramework($0, .when(platforms: [.macOS])) }
 )
 let openRenderBoxShimsTarget = Target.target(
     name: "OpenRenderBoxShims",

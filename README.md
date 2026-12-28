@@ -24,6 +24,8 @@ State (2026-12-25): 54 % of Apple's declared API and exported names; builds on t
 
     cd upstream/SwiftUI && swift build --product SwiftUI
 
+How OpenRenderBox draws, and how close it is to Apple: [docs/RENDERBOX.md](docs/RENDERBOX.md).
+
 `tests/probe` is one small program built against Apple's SwiftUI and against ours; `tools/probe-diff.py` compares layout, image size and pixels. `tools/interface-coverage.py` measures the declared API against Apple's `.swiftinterface`, `tools/stub-count.py` the stubs. CI: `.github/workflows/swiftui.yml`.
 
 ## Rules
