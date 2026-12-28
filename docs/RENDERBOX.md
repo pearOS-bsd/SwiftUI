@@ -86,6 +86,10 @@ arm64; any run on pearOS / FreeBSD (needs `newLibraryWithSource:` of our Metal t
 CoreGraphics for the CoreGraphics path); layers, clips, radial gradients, rotated or skewed primitives, dashed and
 mitred strokes, unequal corner radii (no probe scene reaches them).
 
+The results below are from a debug build.  `swift build -c release` of `tests/probe/ours` (what the CI `probe` job
+runs) stops on the Mac VM with a Swift 6.3.3 compiler crash (`PerformanceSILLinker`, deserializing a `SwiftUI` SIL
+function); this work changes no Swift file, and the merge base was not built in release to confirm it crashes too.
+
 ## Results (2026-12-28, Mac VM, x86_64, `tests/probe` built with Compute)
 
 Layout trace, view size and image size are Apple's in all seven scenes.  Each path is compared with Apple's same path:
