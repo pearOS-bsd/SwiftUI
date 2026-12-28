@@ -23,7 +23,7 @@ struct RecordingColumn: Layout {
         var y = bounds.minY
         for (i, s) in subviews.enumerated() {
             let z = s.sizeThatFits(.unspecified)
-            s.place(at: CGPoint(x: bounds.minX, y: y), proposal: ProposedViewSize(z))
+            s.place(at: CGPoint(x: bounds.minX, y: y), proposal: ProposedViewSize(width: z.width, height: z.height))
             layoutLog.append("place \(i) at \(prop(bounds.minX)),\(prop(y)) size \(sz(z))")
             y += z.height + spacing
         }
