@@ -48,6 +48,12 @@ upstream project) and `SwiftUI_SPI/Resources/CoreDateProvider.strings` (six date
 observed on macOS, not Apple files.
 
 ## Modified for pearOS
+* New files written for pearOS (BSD-2-Clause, not from upstream): `SwiftUI/Sources/SwiftUI/View/Scroll/ScrollView.swift`,
+  `ScrollWheel.swift`, `View/List/List.swift`, `ListStyles.swift`, `ContainerRow.swift`, `View/Form/Form.swift`,
+  `GroupedFormStyle.swift`.
+* `ColumnsFormStyle.swift` implemented, `GroupedFormLabeledContentStyle` (`ListStyle.swift`) and
+  `EffectiveFormStyle.isGroupedForm` filled in.
+* `SwiftUICore/Layout/Stack/StackLayout.swift`: explicit alignment guides of children are moved by the child's origin.
 * `SwiftUI/Sources/SwiftUIBridge`, `SwiftUIExtension` and `Tests/SwiftUIBridgeTests` removed with their targets: they
   extend Apple's SwiftUI from outside, which cannot exist once this module is `SwiftUI`.
 * The Swift and clang module of the core is called `SwiftUIKernel` (sources keep `import SwiftUICore` through

@@ -26,6 +26,28 @@ State (2026-12-25): 54 % of Apple's declared API and exported names; builds on t
 
 `tests/probe` is one small program built against Apple's SwiftUI and against ours; `tools/probe-diff.py` compares layout, image size and pixels. `tools/interface-coverage.py` measures the declared API against Apple's `.swiftinterface`, `tools/stub-count.py` the stubs. CI: `.github/workflows/swiftui.yml`.
 
+### ScrollView, List, Form (pearOS code)
+
+`upstream/SwiftUI` has its own `ScrollView`, `List` (with `Section`, selection, `listStyle`) and `Form` (columns and
+grouped styles).  `tests/probe-lists` lays 32 scenes out with Apple's SwiftUI and with ours and compares the frames:
+31 are identical on macOS 26.7.2 x86_64 (Compute backend, legacy scrollers).  The one difference is `list-long`: Apple's
+list creates only the visible rows, ours creates all of them.
+
+How they differ from Apple's:
+
+* Apple backs them with `NSScrollView` and `NSTableView`; ours stay in the view graph and move the content by an offset.
+* No row reuse, no momentum bounce, no pinned header shadow, no keyboard selection, no swipe actions, no row move or
+  delete, no collapse control on sidebar sections, no `OutlineGroup` initialisers, no `Binding` collection initialisers.
+* `ScrollViewReader` and `ScrollViewProxy` are not written.
+* Scroll wheel, scroller drawing, clicks and selection have not been tested by input; only layout and static drawing.
+
+`reef-src` (`SwiftUI.framework/Sources`) was checked first: its ScrollView, List and Form files declare the API with
+every body a `_skeleton()` trap, so nothing was taken from it.
+
+    swift build --package-path tests/probe-lists/ours      # SWIFTUI_OPENATTRIBUTESHIMS_COMPUTE=1
+    swiftc -swift-version 5 -O tests/probe-lists/Sources/*.swift -o probe-apple
+    python3 tools/probe-diff.py apple.txt ours.txt
+
 ## Rules
 Apple's files are never committed. Everything we write is BSD-2-Clause. Observed Apple behaviour is recorded with its evidence (`docs/EVIDENCE.md`).
 
