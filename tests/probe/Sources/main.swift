@@ -60,4 +60,11 @@ MainActor.assumeIsolated {
 
     let r4 = ImageRenderer(content: Gradients()); r4.scale = 1
     dump("gradients", r4)
+
+    let r5 = ImageRenderer(content: Grids()); r5.scale = 1
+    dump("grid", r5)
+
+    let r6 = ImageRenderer(content: LazyGrids()); r6.scale = 1
+    r6.proposedSize = ProposedViewSize(width: 120, height: nil)
+    dump("lazy-grids", r6)
 }

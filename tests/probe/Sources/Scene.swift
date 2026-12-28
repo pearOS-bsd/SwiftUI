@@ -85,3 +85,37 @@ struct Gradients: View {
         }.padding(4).background(rgb(1, 1, 1))
     }
 }
+
+/// Grid: column widths, a spanning cell, a full row, row and column alignment.
+struct Grids: View {
+    var body: some View {
+        Grid(horizontalSpacing: 4, verticalSpacing: 3) {
+            GridRow {
+                rgb(1, 0, 0).frame(width: 20, height: 10).gridColumnAlignment(.trailing)
+                rgb(0, 0.8, 0).frame(width: 30, height: 14)
+            }
+            GridRow(alignment: .bottom) {
+                rgb(0, 0, 1).frame(width: 36, height: 8)
+                rgb(1, 1, 0).frame(width: 8, height: 18)
+            }
+            GridRow { rgb(0, 0.6, 0.6).frame(height: 6).gridCellColumns(2) }
+            rgb(0.5, 0, 0.5).frame(width: 40, height: 4)
+        }
+        .padding(4).background(rgb(1, 1, 1))
+    }
+}
+
+/// LazyVGrid and LazyHGrid: fixed, flexible and adaptive tracks.
+struct LazyGrids: View {
+    var body: some View {
+        VStack(spacing: 4) {
+            LazyVGrid(columns: [GridItem(.fixed(20)), GridItem(.flexible()), GridItem(.adaptive(minimum: 14))], spacing: 2) {
+                ForEach(0 ..< 7, id: \.self) { i in rgb(Double(i) / 7, 0.3, 0.7).frame(height: 8) }
+            }
+            LazyHGrid(rows: [GridItem(.fixed(10)), GridItem(.fixed(10))], spacing: 2) {
+                ForEach(0 ..< 5, id: \.self) { i in rgb(0.2, Double(i) / 5, 0.4).frame(width: 12) }
+            }
+        }
+        .padding(4).background(rgb(1, 1, 1))
+    }
+}
