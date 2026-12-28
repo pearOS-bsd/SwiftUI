@@ -26,6 +26,19 @@ State (2026-12-25): 54 % of Apple's declared API and exported names; builds on t
 
 `tests/probe` is one small program built against Apple's SwiftUI and against ours; `tools/probe-diff.py` compares layout, image size and pixels. `tools/interface-coverage.py` measures the declared API against Apple's `.swiftinterface`, `tools/stub-count.py` the stubs. CI: `.github/workflows/swiftui.yml`.
 
+### Containers (2026-12-28)
+`Grid`, `GridRow`, the `gridCell*` modifiers, `LazyVGrid`, `LazyHGrid` (`Layout/Grid`): the layout code uses only public
+API, so `tests/grid/build.sh` compiles it against Apple's SwiftUI and compares frames: 45 of 46 cases identical on
+macOS 26.7.2. Known difference: a flexible cell spanning columns that also hold a flexible single cell (`span-flex-300`)
+splits the width differently. Not done: the lazy grids create every item (not lazy), pinned headers do not stick, section
+headers and footers are untested.
+
+`NavigationStack`, `NavigationLink`, `navigationDestination(for:)`, `navigationTitle` (SwiftUI views), and
+`NavigationSplitView`, `TabView` + `tabItem`, `Table` + `TableColumn` (on NSSplitView, NSTabView, NSTableView): compile
+only, **not yet run** against either side. Gaps are listed at the top of each file; the main ones: the back button is in
+the content, not the toolbar; no `Tab`/`TabContentBuilder`; `Table` has no sorting, row builder or customization and its
+column protocols are not ABI compatible.
+
 ## Rules
 Apple's files are never committed. Everything we write is BSD-2-Clause. Observed Apple behaviour is recorded with its evidence (`docs/EVIDENCE.md`).
 
