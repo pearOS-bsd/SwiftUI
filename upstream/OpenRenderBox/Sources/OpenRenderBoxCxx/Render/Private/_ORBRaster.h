@@ -30,6 +30,15 @@ void ORBRasterUnimplemented(const char *name);
 
 CGColorSpaceRef _Nullable ORBRasterCopyColorSpace(ORBColorSpace space) CF_RETURNS_RETAINED;
 
+/// Shapes RenderBox draws from their formula instead of from a path (RB::Coverage::Primitive).
+typedef NS_ENUM(uint32_t, ORBPrimitive) {
+    ORBPrimitiveNone,
+    ORBPrimitiveRect,
+    ORBPrimitiveRoundedCircular,
+    ORBPrimitiveRoundedContinuous,
+    ORBPrimitiveCircle,
+};
+
 /// The geometry of a shape at the time of a draw call.  The Swift side reuses one ORBShape object.
 @interface _ORBGeometry : NSObject {
 @public
@@ -37,6 +46,15 @@ CGColorSpaceRef _Nullable ORBRasterCopyColorSpace(ORBColorSpace space) CF_RETURN
     BOOL _infinite;
     BOOL _eoFill;
     BOOL _antialiased;
+    ORBPrimitive _primitive;    // if set, _path is this shape of _rect
+    CGRect _rect;
+    CGFloat _radius;            // corner radius as SwiftUI passes it
+    CGPathRef _centerline;      // strokes: _path is the outline of this line, stroked with the four values below
+    CGFloat _lineWidth;
+    CGLineCap _lineCap;
+    CGLineJoin _lineJoin;
+    CGFloat _miterLimit;
+    BOOL _smoothStroke;         // the outline is the set of points within _lineWidth / 2 of the line
 }
 - (instancetype)initWithPath:(nullable CGPathRef)path;
 @end

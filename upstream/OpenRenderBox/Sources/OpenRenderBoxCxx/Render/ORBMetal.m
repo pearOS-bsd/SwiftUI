@@ -6,7 +6,9 @@
 //
 //  RenderBox draws an ImageRenderer image on the GPU: an IOSurface backed texture, render passes with
 //  indexed quads, and a CGImage over the result.  This renderer does the same with shaders of our own.
-//  Coverage is the exact area of the flattened path inside each pixel, computed in the fragment shader.
+//  Rectangles, rounded rectangles, circles, smooth strokes and gradients compute what RenderBox's
+//  shaders compute (read from its default.metallib, see docs/RENDERBOX.md).  For other paths coverage is
+//  the exact area of the flattened path inside each pixel, which is not RenderBox's method.
 
 #include <Render/Private/_ORBMetal.h>
 
@@ -21,7 +23,25 @@
 typedef struct {
     uint32_t start, count, rule;    // segments of one outline; rule 0 non-zero, 1 even-odd
     uint32_t aliased;
+    uint32_t shape;                 // ORBMetalShape
+    float radius, cornerRadius;     // in units of `unit`, like halfSize; radius is in pixels for a stroke
+    float unit;
+    simd_float2 halfSize, direction, center;
+    simd_float3 toLocalX, toLocalY; // pixels to shape coordinates
 } ORBMetalOutline;
+
+// The primitive types of RenderBox's shader; 0 and 12 are ours.
+typedef NS_ENUM(uint32_t, ORBMetalShape) {
+    ORBMetalShapeArea = 0,          // any path
+    ORBMetalShapeIntegralRect = 1,
+    ORBMetalShapeRect = 2,
+    ORBMetalShapeRounded = 3,
+    ORBMetalShapeContinuous = 4,
+    ORBMetalShapeCircle = 5,
+    ORBMetalShapeContinuousCapsule = 10,
+    ORBMetalShapeSmallRect = 11,
+    ORBMetalShapeStroke = 12,
+};
 
 typedef struct {
     simd_float2 viewport;
@@ -48,7 +68,12 @@ typedef struct {
 static NSString *const shaderSource = @
 "#include <metal_stdlib>\n"
 "using namespace metal;\n"
-"struct Outline { uint start, count, rule, aliased; };\n"
+"struct Outline {\n"
+"    uint start, count, rule, aliased, shape;\n"
+"    float radius, cornerRadius, unit;\n"
+"    float2 halfSize, direction, center;\n"
+"    float3 toLocalX, toLocalY;\n"
+"};\n"
 "struct Uniforms {\n"
 "    float2 viewport, quadMin, quadMax, gradientStart, gradientDelta;\n"
 "    float3 toGradientX, toGradientY;\n"
@@ -76,49 +101,121 @@ static NSString *const shaderSource = @
 "    float mean = abs(b - a) < 1e-4 ? clamp(0.5 * (a + b), 0.0, 1.0) : (ramp(b) - ramp(a)) / (b - a);\n"
 "    return h * mean;\n"
 "}\n"
-"static float outlineCoverage(constant float4 *segments, Outline o, float2 p) {\n"
-"    float sum = 0;\n"
-"    for (uint i = o.start; i < o.start + o.count; ++i) sum += area(segments[i], p);\n"
-"    float w = abs(sum);\n"
-"    float c = o.rule == 1 ? 1 - abs(1 - fmod(w, 2.0)) : min(w, 1.0);\n"
-"    return o.aliased ? step(0.5, c) : c;\n"
+// RenderBox's continuous corner: a length that goes from circular on the diagonal to flat at the ends.
+"static float cornerLength(float2 v, float r) {\n"
+"    float len = length(v);\n"
+"    float low = min(abs(v.x), abs(v.y));\n"
+"    float high = max(abs(v.x), abs(v.y)) + 0.25 * max(r - len, 0.0);\n"
+"    float s = dot(float2(low, high), float2(as_type<float>(0x3eb8d4feu), as_type<float>(0x3f239581u)));\n"
+"    float k = s != 0 ? low / s : 0.0;\n"
+"    float poly = k * (k * k) * fma(k, fma(k, as_type<float>(0xbf09d53du), as_type<float>(0x3fac4a8cu)), as_type<float>(0xbf65b8bbu));\n"
+"    return fma(poly, r, len);\n"
+"}\n"
+"static float shapeDistance(constant Outline &o, float2 position) {\n"
+"    float3 h = float3(position, 1);\n"
+"    float2 p = (float2(dot(o.toLocalX, h), dot(o.toLocalY, h)) - o.center) / o.unit;\n"
+"    float2 q = abs(p) - o.halfSize;\n"
+"    float inside = max(q.x, q.y);\n"
+"    if (o.shape == 3) return length(max(q, 0.0)) + min(inside, 0.0) - o.radius;\n"
+"    if (o.shape == 4) return cornerLength(max(q, 0.0), o.radius) + min(inside, 0.0) - o.radius;\n"
+"    if (o.shape == 5) return length(p) - o.radius;\n"
+"    if (o.shape == 10) {\n"
+"        float continuous = cornerLength(max(q + o.radius, 0.0), o.radius) - o.radius;\n"
+"        float2 c = q + o.cornerRadius;\n"
+"        float circular = length(max(c, 0.0)) - o.cornerRadius;\n"
+"        float w = saturate(dot(c * rsqrt(dot(c, c)), o.direction));\n"
+"        return mix(continuous, circular, w * w);\n"
+"    }\n"
+"    return inside;\n"
+"}\n"
+// smoothstep over one filter width, in half precision as RenderBox does it
+"static half edgeCoverage(float d, half width) {\n"
+"    half h = width * 0.5h;\n"
+"    half t = clamp((h - half(d)) / (h + h), 0.0h, 1.0h);\n"
+"    return t * t * fma(t, -2.0h, 3.0h);\n"
+"}\n"
+"static half outlineCoverage(constant float4 *segments, constant Outline &o, float2 position) {\n"
+"    float2 p = floor(position);\n"
+"    if (o.shape == 0) {\n"
+"        float sum = 0;\n"
+"        for (uint i = o.start; i < o.start + o.count; ++i) sum += area(segments[i], p);\n"
+"        float w = abs(sum);\n"
+"        float c = o.rule == 1 ? 1 - abs(1 - fmod(w, 2.0)) : min(w, 1.0);\n"
+"        return half(o.aliased ? step(0.5, c) : c);\n"
+"    }\n"
+"    if (o.shape == 12) {\n"
+"        float nearest = INFINITY;\n"
+"        for (uint i = o.start; i < o.start + o.count; ++i) {\n"
+"            float2 from = segments[i].xy, along = segments[i].zw - from, at = position - from;\n"
+"            float length2 = dot(along, along);\n"
+"            if (length2 > 0) nearest = min(nearest, distance(at, along * saturate(dot(at, along) / length2)));\n"
+"        }\n"
+"        float d = nearest - o.radius;\n"
+"        return o.aliased ? half(d < 0.5) : edgeCoverage(d, 1.0h);\n"
+"    }\n"
+"    if (o.shape == 1) {\n"
+"        float3 h = float3(position, 1);\n"
+"        float2 q = abs(float2(dot(o.toLocalX, h), dot(o.toLocalY, h)) - o.center) / o.unit - o.halfSize;\n"
+"        return half(max(q.x, q.y) < 0);\n"
+"    }\n"
+"    float d = shapeDistance(o, position);\n"
+"    if (o.shape == 11) {\n"
+"        float3 h = float3(position, 1);\n"
+"        float2 at = (float2(dot(o.toLocalX, h), dot(o.toLocalY, h)) - o.center) / o.unit;\n"
+"        float2 width = fwidth(at);\n"
+"        float2 covered = max(0.0, min(at + 0.5 * width, o.halfSize) - max(at - 0.5 * width, -o.halfSize));\n"
+"        return half(saturate(covered.x * covered.y / (width.x * width.y)));\n"
+"    }\n"
+"    half width = half(fwidth(d));\n"
+"    return o.aliased ? half(d < float(width * 0.5h)) : edgeCoverage(d, width);\n"
 "}\n"
 "static float3 toLinear(float3 c) { return select(pow((c + 0.055) / 1.055, 2.4), c / 12.92, c <= 0.04045); }\n"
-"static float3 fromLinear(float3 c) { return select(1.055 * pow(c, 1.0 / 2.4) - 0.055, c * 12.92, c <= 0.0031308); }\n"
-"fragment float4 orb_fragment(float4 position [[position]], constant Uniforms &u [[buffer(0)]],\n"
-"                             constant float4 *segments [[buffer(1)]], constant Stop *stops [[buffer(2)]],\n"
-"                             texture2d<float> source [[texture(0)]], texture2d<float> mask [[texture(1)]]) {\n"
+// RenderBox's linear to sRGB: a table of 4096 half floats indexed by the top bits of the value.
+"static half3 encode(half3 c, constant ushort *table) {\n"
+"    ushort3 b = as_type<ushort3>(c);\n"
+"    ushort3 i = (b & ushort3(0x7fff)) >> 3;\n"
+"    ushort3 v = ushort3(table[i.x], table[i.y], table[i.z]);\n"
+"    return as_type<half3>(ushort3((v & ushort3(0x7fff)) | (b & ushort3(0x8000))));\n"
+"}\n"
+"#define H(x) as_type<half>(ushort(x))\n"
+"fragment half4 orb_fragment(float4 position [[position]], constant Uniforms &u [[buffer(0)]],\n"
+"                            constant float4 *segments [[buffer(1)]], constant Stop *stops [[buffer(2)]],\n"
+"                            constant ushort *table [[buffer(3)]],\n"
+"                            texture2d<float> source [[texture(0)]], texture2d<float> mask [[texture(1)]]) {\n"
 "    float2 pixel = floor(position.xy);\n"
-"    float coverage = u.alpha;\n"
-"    for (uint i = 0; i < u.outlineCount; ++i) coverage *= outlineCoverage(segments, u.outlines[i], pixel);\n"
-"    if (u.hasMask) coverage *= mask.read(uint2(pixel)).a;\n"
-"    if (coverage <= 0) return float4(0);\n"
-"    if (u.kind == 3) return source.read(uint2(pixel)) * coverage;\n"
-"    float4 color = u.color;\n"
+"    half coverage = 1;\n"
+"    for (uint i = 0; i < u.outlineCount; ++i) coverage *= outlineCoverage(segments, u.outlines[i], position.xy);\n"
+"    if (u.hasMask) coverage *= half(mask.read(uint2(pixel)).a);\n"
+"    if (coverage <= 0) return half4(0);\n"
+"    if (u.kind == 3) return half4(source.read(uint2(pixel))) * (coverage * half(u.alpha));\n"
+"    half4 color = half4(u.color);\n"
 "    if (u.kind != 0) {\n"
 "        float3 h = float3(position.xy, 1);\n"
 "        float2 g = float2(dot(u.toGradientX, h), dot(u.toGradientY, h)) - u.gradientStart;\n"
-"        float t = u.kind == 1 ? dot(g, u.gradientDelta) / dot(u.gradientDelta, u.gradientDelta)\n"
-"                              : (length(g) - u.startRadius) / (u.endRadius - u.startRadius);\n"
-"        color = stops[0].color;\n"
+"        float position1 = u.kind == 1 ? dot(g, u.gradientDelta) / dot(u.gradientDelta, u.gradientDelta)\n"
+"                                      : (length(g) - u.startRadius) / (u.endRadius - u.startRadius);\n"
+"        half t = saturate(half(position1));\n"
+"        color = half4(stops[0].color);\n"
 "        for (uint i = 1; i < u.stopCount; ++i) {\n"
-"            float from = stops[i - 1].location, to = stops[i].location;\n"
-"            if (t >= from) color = mix(stops[i - 1].color, stops[i].color,\n"
-"                                       to > from ? clamp((t - from) / (to - from), 0.0, 1.0) : 1.0);\n"
+"            half from = half(stops[i - 1].location), to = half(stops[i].location);\n"
+"            if (t >= from) color = mix(half4(stops[i - 1].color), half4(stops[i].color),\n"
+"                                       to > from ? saturate((t - from) / (to - from)) : 1.0h);\n"
 "        }\n"
-"        if (u.interpolation == 2) {\n"
-"            float3 lms = float3(color.x + 0.3963377774 * color.y + 0.2158037573 * color.z,\n"
-"                                color.x - 0.1055613458 * color.y - 0.0638541728 * color.z,\n"
-"                                color.x - 0.0894841775 * color.y - 1.2914855480 * color.z);\n"
-"            lms = lms * lms * lms;\n"
-"            color.rgb = float3(dot(lms, float3(4.0767416621, -3.3077115913, 0.2309699292)),\n"
-"                               dot(lms, float3(-1.2684380046, 2.6097574011, -0.3413193965)),\n"
-"                               dot(lms, float3(-0.0041960863, -0.7034186147, 1.6956082842)));\n"
+"        if (u.interpolation != 0) {\n"
+"            color = color.a > H(0x1419) ? half4(color.rgb / color.a, color.a) : half4(0);\n"
+"            if (u.interpolation == 2) {\n"
+// the cube roots of the cone responses (Oklab's l', m', s') back to linear sRGB
+"                half3 c = color.rgb * color.rgb;\n"
+"                c = color.rgb * c;\n"
+"                half3 rgb = fma(half3(c.x), half3(H(0x4414), H(0xBD13), H(0x9C4C)),\n"
+"                                half3(c.y) * half3(H(0xC29E), H(0x4138), H(0xB9A1)));\n"
+"                color.rgb = fma(half3(c.z), half3(H(0x3364), H(0xB576), H(0x3ED5)), rgb);\n"
+"            }\n"
+"            if (!u.linearOutput) color.rgb = encode(color.rgb, table);\n"
+"            color.rgb *= color.a;\n"
 "        }\n"
-"        if (u.interpolation != 0 && !u.linearOutput) color.rgb = fromLinear(saturate(color.rgb));\n"
 "    }\n"
-"    float a = color.a * coverage;\n"
-"    return float4(color.rgb * a, a);\n"
+"    return color * coverage;\n"
 "}\n";
 
 #pragma mark - Flattening
@@ -128,11 +225,13 @@ typedef struct {
     CGAffineTransform transform;
     CGPoint current, first;
     CGRect bounds;
+    BOOL stroke;
 } ORBFlatten;
 
 static void addLine(ORBFlatten *f, CGPoint to) {
     simd_float4 segment = { (float)f->current.x, (float)f->current.y, (float)to.x, (float)to.y };
-    if (segment.y != segment.w) {
+    // Horizontal lines cover no area; a stroke needs them.
+    if (segment.y != segment.w || (f->stroke && segment.x != segment.z)) {
         [f->segments appendBytes:&segment length:sizeof(segment)];
     }
     f->current = to;
@@ -140,6 +239,22 @@ static void addLine(ORBFlatten *f, CGPoint to) {
 
 static CGPoint mix(CGPoint a, CGPoint b, CGFloat t) {
     return CGPointMake(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+}
+
+// The centre line of a stroke, flattened as RB::Stroke::Flattener does it: n segments uniform in the curve
+// parameter, n = ceil(sqrt(3 * L)), L the larger second difference of the control points in pixels (taken
+// component by component).  The chords lie inside the curve, so the count shows in the pixels.
+static void addStrokeCubic(ORBFlatten *f, CGPoint a, CGPoint b, CGPoint c, CGPoint d) {
+    CGFloat x = MAX(fabs(c.x - 2 * b.x + a.x), fabs(d.x - 2 * c.x + b.x));
+    CGFloat y = MAX(fabs(c.y - 2 * b.y + a.y), fabs(d.y - 2 * c.y + b.y));
+    float steps = ceilf(sqrtf(3 * (float)hypot(x, y)));
+    int n = steps >= 2 ? (int)MIN(steps, 1024.0f) : 1;
+    for (int i = 1; i < n; ++i) {
+        CGFloat t = (CGFloat)i / n, u = 1 - t;
+        addLine(f, CGPointMake(u * u * u * a.x + 3 * u * u * t * b.x + 3 * u * t * t * c.x + t * t * t * d.x,
+                               u * u * u * a.y + 3 * u * u * t * b.y + 3 * u * t * t * c.y + t * t * t * d.y));
+    }
+    addLine(f, d);
 }
 
 // De Casteljau subdivision until the control points are within 0.02 px of the chord.
@@ -169,17 +284,27 @@ static void flattenElement(void *info, const CGPathElement *element) {
     switch (element->type) {
     case kCGPathElementMoveToPoint:
         // Filling closes every subpath.
-        addLine(f, f->first);
+        if (!f->stroke) {
+            addLine(f, f->first);
+        }
         f->current = f->first = p[0];
         break;
     case kCGPathElementAddLineToPoint:
         addLine(f, p[0]);
         break;
     case kCGPathElementAddQuadCurveToPoint:
-        addCubic(f, f->current, mix(f->current, p[0], 2.0 / 3), mix(p[1], p[0], 2.0 / 3), p[1], 0);
+        if (f->stroke) {
+            addStrokeCubic(f, f->current, mix(f->current, p[0], 2.0 / 3), mix(p[1], p[0], 2.0 / 3), p[1]);
+        } else {
+            addCubic(f, f->current, mix(f->current, p[0], 2.0 / 3), mix(p[1], p[0], 2.0 / 3), p[1], 0);
+        }
         break;
     case kCGPathElementAddCurveToPoint:
-        addCubic(f, f->current, p[0], p[1], p[2], 0);
+        if (f->stroke) {
+            addStrokeCubic(f, f->current, p[0], p[1], p[2]);
+        } else {
+            addCubic(f, f->current, p[0], p[1], p[2], 0);
+        }
         break;
     case kCGPathElementCloseSubpath:
         addLine(f, f->first);
@@ -190,7 +315,7 @@ static void flattenElement(void *info, const CGPathElement *element) {
 // Appends the outline of path, in pixels, and returns its bounds.
 static CGRect addOutline(NSMutableData *segments, CGPathRef path, CGAffineTransform transform,
                          BOOL eoFill, BOOL antialiased, ORBMetalOutline *outline) {
-    ORBFlatten f = { segments, transform, CGPointZero, CGPointZero, CGRectNull };
+    ORBFlatten f = { segments, transform, CGPointZero, CGPointZero, CGRectNull, NO };
     outline->start = (uint32_t)(segments.length / sizeof(simd_float4));
     CGPathApply(path, &f, flattenElement);
     addLine(&f, f.first);
@@ -198,6 +323,103 @@ static CGRect addOutline(NSMutableData *segments, CGPathRef path, CGAffineTransf
     outline->rule = eoFill ? 1 : 0;
     outline->aliased = antialiased ? 0 : 1;
     return f.bounds;
+}
+
+// The centre line of a stroke, in pixels; returns the bounds of the stroke and its antialiased edge.
+static CGRect addStroke(NSMutableData *segments, _ORBGeometry *geometry, CGAffineTransform transform, ORBMetalOutline *outline) {
+    ORBFlatten f = { segments, transform, CGPointZero, CGPointZero, CGRectNull, YES };
+    outline->start = (uint32_t)(segments.length / sizeof(simd_float4));
+    CGPathApply(geometry->_centerline, &f, flattenElement);
+    outline->count = (uint32_t)(segments.length / sizeof(simd_float4)) - outline->start;
+    outline->shape = ORBMetalShapeStroke;
+    outline->aliased = geometry->_antialiased ? 0 : 1;
+    outline->radius = (float)(geometry->_lineWidth / 2 * hypot(transform.a, transform.b));
+    return CGRectInset(f.bounds, -outline->radius - 1, -outline->radius - 1);
+}
+
+// A shape drawn from its formula, chosen as RB::Coverage::Primitive::set_globals chooses; returns its bounds.
+static CGRect addPrimitive(_ORBGeometry *geometry, CGAffineTransform transform, ORBMetalOutline *outline) {
+    CGRect rect = geometry->_rect;
+    CGFloat w = rect.size.width, h = rect.size.height, radius = geometry->_radius;
+    CGRect device = CGRectApplyAffineTransform(rect, transform);
+    ORBMetalShape shape = ORBMetalShapeRect;
+    if (geometry->_primitive == ORBPrimitiveCircle) {
+        shape = ORBMetalShapeCircle;
+    } else if (geometry->_primitive != ORBPrimitiveRect && radius >= 0.01) {
+        shape = geometry->_primitive == ORBPrimitiveRoundedContinuous ? ORBMetalShapeContinuous : ORBMetalShapeRounded;
+    }
+    CGFloat halfWidth = w / 2, halfHeight = h / 2, extent = radius;
+    CGPoint direction = CGPointZero;
+    if (shape == ORBMetalShapeContinuous) {
+        // RenderBox keeps the extent of the curve, 1.275 radii.  Where it does not fit beside the
+        // straight edges, it blends the curve into a circle.
+        extent = radius / 0.78431374;
+        CGFloat x = (halfWidth - radius) / (extent * 0.41463917), y = (halfHeight - radius) / (extent * 0.41463917);
+        if ((x < 1 && x > -0.0001) || (y < 1 && y > -0.0001)) {
+            shape = ORBMetalShapeContinuousCapsule;
+            direction = CGPointMake(1 - MIN(1, MAX(0, y)), 1 - MIN(1, MAX(0, x)));
+        }
+    }
+    if (shape == ORBMetalShapeContinuous || shape == ORBMetalShapeRounded) {
+        halfWidth -= extent;
+        halfHeight -= extent;
+    } else if (shape == ORBMetalShapeCircle) {
+        halfWidth = halfHeight = 0;
+    } else if (shape == ORBMetalShapeRect) {
+        BOOL aligned = (transform.b == 0 && transform.c == 0) || (transform.a == 0 && transform.d == 0);
+        CGFloat sides[] = { CGRectGetMinX(device), CGRectGetMinY(device), CGRectGetMaxX(device), CGRectGetMaxY(device) };
+        for (int i = 0; i < 4; ++i) {
+            aligned = aligned && fabs(sides[i] - round(sides[i])) <= 0.005;
+        }
+        CGFloat x = w * hypot(transform.a, transform.b), y = h * hypot(transform.c, transform.d);
+        if (aligned) {
+            shape = ORBMetalShapeIntegralRect;
+        } else if (MIN(x * x, y * y) < 6.25) {
+            shape = ORBMetalShapeSmallRect;
+        }
+    }
+    // One unit is the height of the quad, the rectangle and a pixel on each side.
+    CGFloat unit = h + 2 / hypot(transform.c, transform.d);
+    CGAffineTransform inverse = CGAffineTransformInvert(transform);
+    outline->shape = shape;
+    outline->aliased = geometry->_antialiased ? 0 : 1;
+    outline->unit = (float)unit;
+    outline->halfSize = (simd_float2){ (float)(halfWidth / unit), (float)(halfHeight / unit) };
+    outline->radius = (float)(extent / unit);
+    outline->cornerRadius = (float)(radius / unit);
+    outline->direction = (simd_float2){ (float)direction.x, (float)direction.y };
+    outline->center = (simd_float2){ (float)CGRectGetMidX(rect), (float)CGRectGetMidY(rect) };
+    outline->toLocalX = (simd_float3){ (float)inverse.a, (float)inverse.c, (float)inverse.tx };
+    outline->toLocalY = (simd_float3){ (float)inverse.b, (float)inverse.d, (float)inverse.ty };
+    return shape == ORBMetalShapeIntegralRect ? device : CGRectInset(device, -1, -1);
+}
+
+static uint16_t halfFromFloat(float value) {
+    uint32_t x;
+    memcpy(&x, &value, sizeof(x));
+    uint32_t sign = (x >> 16) & 0x8000, magnitude = x & 0x7fffffff;
+    if (magnitude < 0x38800000) {
+        return (uint16_t)(sign | (uint32_t)rintf(fabsf(value) * 16777216.0f));
+    }
+    magnitude += 0x0fff + ((magnitude >> 13) & 1);
+    return (uint16_t)(sign | ((magnitude - 0x38000000) >> 13));
+}
+
+// RB::Shader::Tables: entry i is the sRGB encoding of the middle of the eight half floats i covers.
+static const uint16_t *srgbTable(void) {
+    static uint16_t table[4096];
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        for (uint32_t i = 0; i < 4096; ++i) {
+            uint32_t bits = (i << 3) | 4, exponent = bits >> 10, mantissa = bits & 0x3ff;
+            float x = exponent ? ldexpf((float)(mantissa | 0x400), (int)exponent - 25) : ldexpf((float)mantissa, -24);
+            float y = x <= 0.0031308f ? x * 12.92f : 1.055f * powf(x, 0.41666666f) - 0.055f;
+            table[i] = halfFromFloat(y);
+        }
+        table[0] = 0;
+        table[0x3c00 >> 3] = 0x3c00;
+    });
+    return table;
 }
 
 #pragma mark - Renderer
@@ -345,6 +567,7 @@ static CGRect addOutline(NSMutableData *segments, CGPathRef path, CGAffineTransf
     [encoder setFragmentBytes:u length:sizeof(*u) atIndex:0];
     [encoder setFragmentBuffer:segmentBuffer offset:0 atIndex:1];
     [encoder setFragmentBuffer:stopBuffer offset:0 atIndex:2];
+    [encoder setFragmentBytes:srgbTable() length:4096 * sizeof(uint16_t) atIndex:3];
     [encoder setFragmentTexture:source ?: _empty atIndex:0];
     [encoder setFragmentTexture:mask ?: _empty atIndex:1];
     [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:6 indexType:MTLIndexTypeUInt16 indexBuffer:indexBuffer indexBufferOffset:0];
@@ -359,7 +582,10 @@ static CGRect addOutline(NSMutableData *segments, CGPathRef path, CGAffineTransf
     CGRect bounds = CGRectMake(0, 0, target.width, target.height);
     _ORBGeometry *geometry = item->_geometry;
     if (!geometry->_infinite) {
-        CGRect box = addOutline(segments, geometry->_path, transform, geometry->_eoFill, geometry->_antialiased, &u.outlines[u.outlineCount++]);
+        ORBMetalOutline *outline = &u.outlines[u.outlineCount++];
+        CGRect box = geometry->_primitive != ORBPrimitiveNone ? addPrimitive(geometry, transform, outline)
+            : geometry->_smoothStroke ? addStroke(segments, geometry, transform, outline)
+            : addOutline(segments, geometry->_path, transform, geometry->_eoFill, geometry->_antialiased, outline);
         bounds = CGRectIntersection(bounds, box);
     }
     id<MTLTexture> mask = nil;
@@ -369,7 +595,8 @@ static CGRect addOutline(NSMutableData *segments, CGPathRef path, CGAffineTransf
     _ORBPaint *paint = item->_paint;
     u.alpha = (float)item->_alpha;
     u.kind = (uint32_t)paint->_kind;
-    u.color = (simd_float4){ paint->_color.red, paint->_color.green, paint->_color.blue, paint->_color.alpha };
+    float alpha = paint->_color.alpha * u.alpha;
+    u.color = (simd_float4){ paint->_color.red * alpha, paint->_color.green * alpha, paint->_color.blue * alpha, alpha };
     if (paint->_kind != ORBPaintKindColor) {
         ORBInterpolationSpace interpolation = ORBRasterInterpolationSpace(paint->_flags, item->_space);
         const ORBColor *colors = paint->_colors.bytes;
@@ -378,8 +605,17 @@ static CGRect addOutline(NSMutableData *segments, CGPathRef path, CGAffineTransf
         u.interpolation = interpolation;
         u.linearOutput = item->_space == ORBColorSpaceLinearSRGB || item->_space == ORBColorSpaceLinearDisplayP3;
         for (uint32_t i = 0; i < u.stopCount; ++i) {
-            ORBColor c = ORBRasterStopColor(colors[i], interpolation, item->_space);
-            ORBMetalStop stop = { { c.red, c.green, c.blue, c.alpha }, (float)locations[i] };
+            ORBColor c = ORBRasterStopColor(colors[i], interpolation == ORBInterpolationSpaceWorking
+                                            ? interpolation : ORBInterpolationSpaceLinear, item->_space);
+            if (interpolation == ORBInterpolationSpaceOklab) {
+                // RenderBox interpolates the cube roots of the cone responses, which is Oklab through a matrix.
+                float l = cbrtf(0.4122214708f * c.red + 0.5363325363f * c.green + 0.0514459929f * c.blue);
+                float m = cbrtf(0.2119034982f * c.red + 0.6806995451f * c.green + 0.1073969566f * c.blue);
+                float s = cbrtf(0.0883024619f * c.red + 0.2817188376f * c.green + 0.6299787005f * c.blue);
+                c = (ORBColor){ l, m, s, c.alpha };
+            }
+            float a = c.alpha * u.alpha;
+            ORBMetalStop stop = { { c.red * a, c.green * a, c.blue * a, a }, (float)locations[i] };
             [stops appendBytes:&stop length:sizeof(stop)];
         }
         CGAffineTransform inverse = CGAffineTransformInvert(CGAffineTransformConcat(paint->_transform, transform));
