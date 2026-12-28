@@ -3,7 +3,7 @@ name: swiftui
 # program against both (tests/probe).  No Apple private frameworks are used or downloaded.
 on:
   push:
-    paths: ['upstream/**', 'tests/probe/**', 'tools/**', '.github/workflows/swiftui.yml']
+    paths: ['upstream/**', 'tests/probe/**', 'tests/window/**', 'tools/**', '.github/workflows/swiftui.yml']
   workflow_dispatch:
 
 jobs:
@@ -86,10 +86,21 @@ jobs:
       - name: Select the newest Xcode
         run: |
           x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$x"
-      - name: Build with Compute
+      - name: Probe with Compute against Apple's (layout traces and view sizes; no image without a RenderBox)
         run: |
-          swift build --package-path upstream/SwiftUI --product SwiftUI > build.log 2>&1 || { grep -E -A6 "(error:|error generated|Undefined symbols|cycle)" build.log | head -150; tail -20 build.log; exit 1; }
-          tail -3 build.log
+          mkdir -p out
+          swiftc -O tests/probe/Sources/Scene.swift tests/probe/Sources/main.swift -o out/probe-apple
+          out/probe-apple > out/apple.txt
+          swift build --package-path tests/probe/ours > build.log 2>&1 || { grep -E -A6 "(error:|error generated|Undefined symbols|cycle|DESERIALIZATION)" build.log | head -150; tail -20 build.log; exit 1; }
+          tests/probe/ours/.build/debug/Probe > out/ours.txt
+          python3 tools/probe-diff.py out/apple.txt out/ours.txt | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Window program (build only)
+        run: swift build --package-path tests/window/ours --scratch-path "$PWD/tests/probe/ours/.build" > wbuild.log 2>&1 || { grep -E -A6 "error:|DESERIALIZATION" wbuild.log | head -80; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe-compute
+          path: out
 
   linux:
     runs-on: ubuntu-latest

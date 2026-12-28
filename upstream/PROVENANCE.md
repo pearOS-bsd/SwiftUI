@@ -59,3 +59,5 @@ observed on macOS, not Apple files.
 * `BorderedButtonStyle_CarMac.swift`, `TextFieldMenuIndicator.swift`: two compile errors with `LINK_COREUI=0` fixed.
 * `Package.swift` files: sibling packages are used by path (`USE_LOCAL_DEPS` defaults to 1); `RENDERBOX`, `LINK_*` and
   `SYMBOL_LOCATOR` default to 0, so no Apple private framework is needed or downloaded.
+* `SwiftUI/Sources/SwiftUI/View/Control/Button/AppKitButton.swift`: the label of a button gets the content style's colour
+  itself instead of the key colour (its replacement while drawing needs RenderBox; the label came out empty).
