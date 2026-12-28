@@ -11,7 +11,7 @@ public import SwiftUICore
 
 @available(SwiftUI_v4_0, *)
 @frozen
-public struct Grid<Content>: View, PrimitiveView where Content: View {
+public struct Grid<Content>: View, PrimitiveView, UnaryView where Content: View {
     @usableFromInline
     internal var _tree: _VariadicView.Tree<GridLayout, Content>
 

@@ -33,7 +33,7 @@ extension LazyGridLayout: _VariadicView.UnaryViewRoot {
 // MARK: - LazyVGrid
 
 @available(SwiftUI_v2_0, *)
-public struct LazyVGrid<Content>: View, PrimitiveView where Content: View {
+public struct LazyVGrid<Content>: View, PrimitiveView, UnaryView where Content: View {
     var tree: _VariadicView.Tree<LazyGridLayout, Content>
 
     public init(
@@ -66,7 +66,7 @@ extension LazyVGrid: Sendable {}
 // MARK: - LazyHGrid
 
 @available(SwiftUI_v2_0, *)
-public struct LazyHGrid<Content>: View, PrimitiveView where Content: View {
+public struct LazyHGrid<Content>: View, PrimitiveView, UnaryView where Content: View {
     var tree: _VariadicView.Tree<LazyGridLayout, Content>
 
     public init(
