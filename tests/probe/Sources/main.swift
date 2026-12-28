@@ -25,8 +25,11 @@ for i in 0..<_dyld_image_count() {
 @MainActor func dump(_ name: String, _ renderer: ImageRenderer<some View>) {
     layoutLog = []
     print("SCENE \(name)")
-    guard let image = renderer.cgImage else { print("RESULT no-image"); return }
+    let rendered = renderer.cgImage
     for l in layoutLog.sorted() { print("LAYOUT " + l) }
+    // the view size in points does not need an image (drawing does: without a RenderBox there is none)
+    renderer.render { size, _ in print("VIEWSIZE \(sz(size))") }
+    guard let image = rendered else { print("RESULT no-image"); return }
     let w = image.width, h = image.height
     print("SIZE \(w) \(h)")
     var px = [UInt8](repeating: 0, count: w * h * 4)

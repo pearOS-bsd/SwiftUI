@@ -12,9 +12,10 @@ def load(path):
         elif line.startswith("IMAGE "): d["images"].append(line[6:])
         elif line.startswith("TYPE "): d["types"] = line[5:]
         elif line.startswith("SCENE "):
-            cur = d["scenes"].setdefault(line[6:], {"layout": set(), "size": None, "rows": [], "result": None})
+            cur = d["scenes"].setdefault(line[6:], {"layout": set(), "size": None, "viewsize": None, "rows": [], "result": None})
         elif cur is None: continue
         elif line.startswith("LAYOUT "): cur["layout"].add(line[7:])
+        elif line.startswith("VIEWSIZE "): cur["viewsize"] = line[9:]
         elif line.startswith("SIZE "): cur["size"] = tuple(map(int, line[5:].split()))
         elif line.startswith("ROW "): cur["rows"].append([tuple(int(p[i:i+2], 16) for i in (0, 2, 4, 6)) for p in line[4:].split()])
         elif line.startswith("RESULT "): cur["result"] = line[7:]
@@ -22,14 +23,16 @@ def load(path):
 
 def compare(name, a, b):
     print(f"--- scene {name}")
-    if a["result"] != "ok" or b["result"] != "ok":
-        print(f"  no image: A {a['result']}, B {b['result']}"); return 1
     diffs = 0
     only_a, only_b = sorted(a["layout"] - b["layout"]), sorted(b["layout"] - a["layout"])
     print(f"  layout trace: {len(a['layout'])} lines in A, {len(b['layout'])} in B, {len(a['layout'] & b['layout'])} common")
     for l in only_a: print("    only A:", l)
     for l in only_b: print("    only B:", l)
     diffs += len(only_a) + len(only_b)
+    print(f"  view size: A {a['viewsize']}  B {b['viewsize']}", "(same)" if a["viewsize"] == b["viewsize"] else "(DIFFERENT)")
+    diffs += a["viewsize"] != b["viewsize"]
+    if a["result"] != "ok" or b["result"] != "ok":
+        print(f"  no image: A {a['result']}, B {b['result']}"); return diffs + 1
     print(f"  image size: A {a['size']}  B {b['size']}", "(same)" if a["size"] == b["size"] else "(DIFFERENT)")
     if a["size"] != b["size"]: return diffs + 1
     n = bad = worst = 0
