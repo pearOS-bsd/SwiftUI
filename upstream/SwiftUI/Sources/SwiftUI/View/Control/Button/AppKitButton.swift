@@ -899,7 +899,9 @@ private struct ButtonContentStyle: ShapeStyle, @unchecked Sendable {
         }
         switch shape.operation {
         case .prepareText:
-            shape.result = .preparedText(.foregroundKeyColor)
+            // Modified for pearOS: the key colour is replaced by the style's colour while drawing (ORBDisplayList colour
+            // replacement, not in OpenRenderBox yet): the label came out empty. Give the text the colour itself.
+            shape.result = .preparedText(.foregroundColor(Color(cgColor: resolve(in: shape.environment).0)))
         case let .resolveStyle(name, levels):
             guard !levels.isEmpty else { return }
             let (color, blendMode) = resolve(in: shape.environment)
