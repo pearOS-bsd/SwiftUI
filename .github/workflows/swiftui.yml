@@ -3,7 +3,7 @@ name: swiftui
 # program against both (tests/probe).  No Apple private frameworks are used or downloaded.
 on:
   push:
-    paths: ['upstream/**', 'tests/probe/**', 'tools/**', '.github/workflows/swiftui.yml']
+    paths: ['upstream/**', 'tests/probe/**', 'tests/probe-lists/**', 'tools/**', '.github/workflows/swiftui.yml']
   workflow_dispatch:
 
 jobs:
@@ -90,6 +90,35 @@ jobs:
         run: |
           swift build --package-path upstream/SwiftUI --product SwiftUI > build.log 2>&1 || { grep -E -A6 "(error:|error generated|Undefined symbols|cycle)" build.log | head -150; tail -20 build.log; exit 1; }
           tail -3 build.log
+
+  lists:
+    # frames of ScrollView, List and Form, Apple's SwiftUI and ours; the runner's scroller style may differ
+    runs-on: macos-26
+    timeout-minutes: 120
+    continue-on-error: true
+    env:
+      SWIFTUI_OPENATTRIBUTESHIMS_COMPUTE: 1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select the newest Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$x"
+      - name: Against Apple's SwiftUI
+        run: |
+          mkdir -p out
+          swiftc -swift-version 5 -O tests/probe-lists/Sources/Scenes.swift tests/probe-lists/Sources/main.swift -o out/probe-apple
+          out/probe-apple > out/apple.txt
+      - name: Against ours
+        run: |
+          swift build --package-path tests/probe-lists/ours > build.log 2>&1 || { grep -E -A6 "error:" build.log | head -80; tail -20 build.log; exit 1; }
+          tests/probe-lists/ours/.build/debug/Probe > out/ours.txt
+      - name: Diff
+        run: python3 tools/probe-diff.py out/apple.txt out/ours.txt | grep -v -E "pixels:|image size" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lists
+          path: out
 
   linux:
     runs-on: ubuntu-latest
