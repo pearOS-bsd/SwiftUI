@@ -55,6 +55,15 @@ func text(_ r: CGRect?) -> String {
 
 MainActor.assumeIsolated {
     _ = NSApplication.shared
+#if USE_OUR_SWIFTUI
+    // One case per run when named: a crash then does not hide the others.
+    let only = CommandLine.arguments.dropFirst().first
+    for (name, view) in cases() where only == nil || only == name {
+        let frames = measure(view)
+        print("CASE \(name)")
+        for key in frames.keys.sorted() { print("    \(key): \(text(frames[key]))") }
+    }
+#else
     var missing = 0
     for ((name, apple), (_, ours)) in zip(cases(), xcases()) {
         let a = measure(apple), b = measure(ours)
@@ -65,4 +74,5 @@ MainActor.assumeIsolated {
         }
     }
     exit(missing == 0 ? 0 : 1)
+#endif
 }

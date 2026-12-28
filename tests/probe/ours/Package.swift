@@ -15,5 +15,12 @@ let package = Package(
             // takes bodies of equal mangled names from it and aborts ("DESERIALIZATION FAILURE ... SILFunction type mismatch").
             swiftSettings: [.define("USE_OUR_SWIFTUI"), .swiftLanguageMode(.v5), .unsafeFlags(["-Xllvm", "-sil-disable-pass=mandatory-linker"])]
         ),
+        // The cases of tests/containers on our SwiftUI (frames only, no comparison).
+        .executableTarget(
+            name: "Containers",
+            dependencies: [.product(name: "SwiftUI", package: "SwiftUI")],
+            path: "Containers",
+            swiftSettings: [.define("USE_OUR_SWIFTUI"), .swiftLanguageMode(.v5), .unsafeFlags(["-Xllvm", "-sil-disable-pass=mandatory-linker"])]
+        ),
     ]
 )
