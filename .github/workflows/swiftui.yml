@@ -3,7 +3,7 @@ name: swiftui
 # program against both (tests/probe).  No Apple private frameworks are used or downloaded.
 on:
   push:
-    paths: ['upstream/**', 'tests/probe/**', 'tests/window/**', 'tools/**', '.github/workflows/swiftui.yml', 'tests/probe-lists/**']
+    paths: ['upstream/**', 'tests/probe/**', 'tests/window/**', 'tools/**', '.github/workflows/swiftui.yml', 'tests/probe-lists/**', 'tests/grid/**', 'tests/containers/**']
   workflow_dispatch:
 
 jobs:
@@ -74,6 +74,16 @@ jobs:
         with:
           name: probe
           path: out
+
+  grid:
+    # frames of our grid layouts against Apple's Grid / LazyVGrid / LazyHGrid (no build of our SwiftUI needed)
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh tests/grid/build.sh out/grid
+      # containers next to Apple's: prints the frames, fails only when a view is missing
+      - run: sh tests/containers/build.sh out/containers
 
   compute:
     # the AttributeGraph backend that does not use Apple's (upstream/Compute)

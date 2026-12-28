@@ -39,6 +39,21 @@ package struct NavigationTitleStorage: Equatable {
     package var iconView: AnyView?
     package var titleVisibility: Visibility?
 
+    // Written out: the memberwise initialiser is not visible outside this file's module.
+    package init(
+        title: Text? = nil,
+        transaction: Transaction? = nil,
+        titleMode: ToolbarTitleDisplayMode? = nil,
+        iconView: AnyView? = nil,
+        titleVisibility: Visibility? = nil
+    ) {
+        self.title = title
+        self.transaction = transaction
+        self.titleMode = titleMode
+        self.iconView = iconView
+        self.titleVisibility = titleVisibility
+    }
+
     package mutating func reduce(onto: @autoclosure () -> NavigationTitleStorage?) {
         guard title == nil || titleMode == nil || iconView == nil else {
             return

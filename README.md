@@ -49,6 +49,33 @@ every body a `_skeleton()` trap, so nothing was taken from it.
     swift build --package-path tests/probe-lists/ours      # SWIFTUI_OPENATTRIBUTESHIMS_COMPUTE=1
     swiftc -swift-version 5 -O tests/probe-lists/Sources/*.swift -o probe-apple
     python3 tools/probe-diff.py apple.txt ours.txt
+### Containers (2026-12-28)
+`Grid`, `GridRow`, the `gridCell*` modifiers, `LazyVGrid`, `LazyHGrid` (`Layout/Grid`): the layout code uses only public
+API, so `tests/grid/build.sh` compiles it against Apple's SwiftUI and compares frames: 45 of 46 cases identical on
+macOS 26.7.2. Known difference: a flexible cell spanning columns that also hold a flexible single cell (`span-flex-300`)
+splits the width differently. Not done: the lazy grids create every item (not lazy), pinned headers do not stick, section
+headers and footers are untested.
+
+`NavigationStack`, `NavigationLink`, `navigationDestination(for:)`, `navigationTitle` (SwiftUI views), and
+`NavigationSplitView`, `TabView` + `tabItem`, `Table` + `TableColumn` (on NSSplitView, NSTabView, NSTableView).
+`tests/containers/build.sh` runs copies of them on Apple's SwiftUI next to Apple's own (macOS 26.7.2). The same
+cases on our SwiftUI with Compute (target `Containers` of `tests/probe/ours`, on the Mac VM) give the same frames as the
+copies (the pushed view of a NavigationStack 1 pt lower):
+
+| case | result |
+|---|---|
+| Table, two columns | cell frames identical |
+| NavigationSplitView, 2 and 3 columns, column width, detail only | content frames identical |
+| NavigationStack with a path | destination shown; 36 pt lower than Apple's (back button in the content; Apple: toolbar) |
+| TabView | differs: macOS 26 puts the tabs in the window toolbar, ours is an NSTabView with its own tabs |
+
+The probe's `grid` and `lazy-grids` scenes run on our SwiftUI: view sizes and every cell frame equal Apple's (no
+pixels yet, that needs RenderBox).
+
+NavigationLink clicks, `.tag` selection changes and `navigationTitle` are not tested. Main gaps (listed at the top of each
+file): no `Tab`/`TabContentBuilder`; `Table` has no sorting, row builder or customization and its column protocols are
+not ABI compatible. Found on the way: SwiftUI never calls the `body` of a `ViewModifier` that returns its content
+unchanged, so such a modifier cannot be used for a side effect.
 
 ## Rules
 Apple's files are never committed. Everything we write is BSD-2-Clause. Observed Apple behaviour is recorded with its evidence (`docs/EVIDENCE.md`).
