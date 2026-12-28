@@ -235,8 +235,8 @@ private struct ListMetrics {
             separators = true
             separatorMargin = (6, 6)
         case .sidebar:
-            row = (16, 16, 5, 30)
-            header = (14, 16, 17.5, 5.5, 33)
+            row = (16, 16, 4, 32)
+            header = (14, 16, 17.5, 4.5, 32)
             separators = false
             separatorMargin = (0, 0)
         }
@@ -295,9 +295,8 @@ private struct ListBody<SelectionValue, Content>: View where SelectionValue: Has
         case .plain, .bordered:
             return (0, 0)
         case .sidebar:
-            if index == 0 { return (hasHeader ? 0 : 11, 0) }
-            if !hasHeader { return (13, 0) }
-            return (sections[index - 1].footer.isEmpty ? 1 : 3, 0)
+            if index == 0 { return (hasHeader ? 0 : 10, 0) }
+            return (hasHeader ? 0 : 13, 0)
         }
     }
 

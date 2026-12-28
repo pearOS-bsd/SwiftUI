@@ -178,7 +178,8 @@ private struct ScrollViewBody<Content>: View where Content: View {
     }
 
     var body: some View {
-        let track = Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.03)
+        // Opaque: the content must not show through a legacy scroller.
+        let track = Color(.sRGB, white: colorScheme == .dark ? 0.17 : 0.93, opacity: 1)
         let thumb = Color.primary.opacity(0.35)
         ScrollLayout(
             axes: axes,
