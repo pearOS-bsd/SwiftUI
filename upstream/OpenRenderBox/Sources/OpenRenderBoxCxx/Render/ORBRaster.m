@@ -37,6 +37,10 @@ CGColorSpaceRef ORBRasterCopyColorSpace(ORBColorSpace space) {
     return CGColorSpaceCreateWithName(name);
 }
 
+CGColorSpaceRef ORBRasterCopyPaintColorSpace(ORBColorSpace space) {
+    return space == ORBColorSpaceSRGB ? CGColorSpaceCreateWithName(kCGColorSpaceExtendedSRGB) : ORBRasterCopyColorSpace(space);
+}
+
 ORBInterpolationSpace ORBRasterInterpolationSpace(ORBGradientFlags flags, ORBColorSpace space) {
     BOOL linearSpace = space == ORBColorSpaceLinearSRGB || space == ORBColorSpaceLinearDisplayP3;
     switch (flags & ORBGradientFlagsPerceptualColor) {
@@ -78,7 +82,7 @@ ORBColor ORBRasterColorFromOklab(ORBColor lab, ORBColorSpace space) {
     ORBColor linear = {
         4.0767416621f * l - 3.3077115913f * m + 0.2309699292f * s,
         -1.2684380046f * l + 2.6097574011f * m - 0.3413193965f * s,
-        -0.0041960863f * l - 0.7034186147f * m + 1.6956082842f * s,
+        -0.0041960863f * l - 0.7034186147f * m + 1.7076147010f * s,
         lab.alpha,
     };
     BOOL linearSpace = space == ORBColorSpaceLinearSRGB || space == ORBColorSpaceLinearDisplayP3;
@@ -96,6 +100,7 @@ ORBColor ORBRasterColorFromOklab(ORBColor lab, ORBColorSpace space) {
 }
 - (void)dealloc {
     CGPathRelease(_path);
+    CGPathRelease(_centerline);
 }
 @end
 
@@ -188,6 +193,40 @@ static void applyClips(CGContextRef context, NSArray<_ORBClip *> *clips) {
     CGContextSetShouldAntialias(context, true);
 }
 
+// A flat colour is drawn as RenderBox draws it on a CGContext: CoreGraphics fills or strokes the shape
+// itself (RB::Coverage::Primitive::fill: CGContextFillRect, an added ellipse or path; a stroke: the centre
+// line with its width).
+static void fillShape(_ORBItem *item, CGContextRef context) {
+    _ORBGeometry *geometry = item->_geometry;
+    CGColorSpaceRef colorSpace = ORBRasterCopyPaintColorSpace(item->_space);
+    ORBColor c = item->_paint->_color;
+    CGFloat components[4] = { c.red, c.green, c.blue, c.alpha };
+    CGColorRef color = CGColorCreate(colorSpace, components);
+    CGColorSpaceRelease(colorSpace);
+    if (geometry->_centerline) {
+        CGContextSetStrokeColorWithColor(context, color);
+        CGContextSetLineWidth(context, geometry->_lineWidth);
+        CGContextSetLineCap(context, geometry->_lineCap);
+        CGContextSetLineJoin(context, geometry->_lineJoin);
+        CGContextSetMiterLimit(context, geometry->_miterLimit);
+        CGContextAddPath(context, geometry->_centerline);
+        CGContextStrokePath(context);
+    } else {
+        CGContextSetFillColorWithColor(context, color);
+        if (geometry->_primitive == ORBPrimitiveRect) {
+            CGContextFillRect(context, geometry->_rect);
+        } else {
+            if (geometry->_primitive == ORBPrimitiveCircle) {
+                CGContextAddEllipseInRect(context, geometry->_rect);
+            } else {
+                CGContextAddPath(context, geometry->_path);
+            }
+            CGContextDrawPath(context, geometry->_eoFill ? kCGPathEOFill : kCGPathFill);
+        }
+    }
+    CGColorRelease(color);
+}
+
 static void replayShape(_ORBItem *item, CGContextRef context) {
     applyClips(context, item->_clips);
     CGContextConcatCTM(context, item->_ctm);
@@ -195,6 +234,10 @@ static void replayShape(_ORBItem *item, CGContextRef context) {
     CGContextSetBlendMode(context, item->_blend);
     _ORBGeometry *geometry = item->_geometry;
     CGContextSetShouldAntialias(context, geometry->_antialiased);
+    if (!geometry->_infinite && item->_paint->_kind == ORBPaintKindColor) {
+        fillShape(item, context);
+        return;
+    }
     if (!geometry->_infinite) {
         CGContextAddPath(context, geometry->_path);
         if (geometry->_eoFill) {

@@ -29,6 +29,8 @@ ORB_EXTERN_C_BEGIN
 void ORBRasterUnimplemented(const char *name);
 
 CGColorSpaceRef _Nullable ORBRasterCopyColorSpace(ORBColorSpace space) CF_RETURNS_RETAINED;
+// The space of flat colours and gradient stops: RenderBox gives CoreGraphics extended-range sRGB.
+CGColorSpaceRef _Nullable ORBRasterCopyPaintColorSpace(ORBColorSpace space) CF_RETURNS_RETAINED;
 
 /// Shapes RenderBox draws from their formula instead of from a path (RB::Coverage::Primitive).
 typedef NS_ENUM(uint32_t, ORBPrimitive) {

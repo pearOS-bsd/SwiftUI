@@ -34,7 +34,7 @@
 }
 
 - (void)drawInContext:(CGContextRef)context colorSpace:(ORBColorSpace)space {
-    CGColorSpaceRef colorSpace = ORBRasterCopyColorSpace(space);
+    CGColorSpaceRef colorSpace = ORBRasterCopyPaintColorSpace(space);
     if (_kind == ORBPaintKindColor) {
         CGFloat components[4] = { _color.red, _color.green, _color.blue, _color.alpha };
         CGColorRef color = CGColorCreate(colorSpace, components);
@@ -55,7 +55,7 @@
         CGColorSpaceRelease(colorSpace);
         colorSpace = ORBRasterCopyColorSpace(ORBColorSpaceLinearSRGB);
     }
-    size_t samples = interpolation == ORBInterpolationSpaceOklab && count > 1 ? 64 : 1;
+    size_t samples = interpolation == ORBInterpolationSpaceOklab && count > 1 ? 32 : 1;    // RenderBox: 33 stops for two
     size_t total = (count - 1) * samples + 1;
     CGFloat *components = malloc(total * 4 * sizeof(CGFloat));
     CGFloat *positions = malloc(total * sizeof(CGFloat));
