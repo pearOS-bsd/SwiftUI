@@ -1,5 +1,6 @@
 // Window smoke program: Text, Button and a VStack of rows in an NSHostingView.
 // One source for both worlds: Apple's SwiftUI (swiftc) and ours (../ours/Package.swift).
+// No interpolation in Text literals: it is inlinable in Apple's SwiftUICore interface and aborts the compiler (see Package.swift).
 import AppKit
 import SwiftUI
 
@@ -17,11 +18,11 @@ struct Content: View {
                 model.clicks += 1
                 print("clicks \(model.clicks)")
             }
-            Text("Clicks: \(model.clicks)")
+            Text(verbatim: "Clicks: " + String(model.clicks))
             ForEach(0..<3, id: \.self) { i in
                 HStack(spacing: 8) {
                     Color(.sRGB, red: Double(i) / 3, green: 0.4, blue: 0.8, opacity: 1).frame(width: 16, height: 16)
-                    Text("Row \(i + 1)")
+                    Text(verbatim: "Row " + String(i + 1))
                 }
             }
         }
