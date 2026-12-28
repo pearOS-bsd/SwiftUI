@@ -39,6 +39,10 @@ package struct NavigationTitleStorage: Equatable {
     package var iconView: AnyView?
     package var titleVisibility: Visibility?
 
+    package init(title: Text? = nil) {
+        self.title = title
+    }
+
     package mutating func reduce(onto: @autoclosure () -> NavigationTitleStorage?) {
         guard title == nil || titleMode == nil || iconView == nil else {
             return

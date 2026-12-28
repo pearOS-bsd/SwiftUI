@@ -3,7 +3,7 @@ name: swiftui
 # program against both (tests/probe).  No Apple private frameworks are used or downloaded.
 on:
   push:
-    paths: ['upstream/**', 'tests/probe/**', 'tests/grid/**', 'tools/**', '.github/workflows/swiftui.yml']
+    paths: ['upstream/**', 'tests/probe/**', 'tests/grid/**', 'tests/containers/**', 'tools/**', '.github/workflows/swiftui.yml']
   workflow_dispatch:
 
 jobs:
@@ -82,6 +82,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sh tests/grid/build.sh out/grid
+      # containers next to Apple's: prints the frames, fails only when a view is missing
+      - run: sh tests/containers/build.sh out/containers
 
   compute:
     # the AttributeGraph backend that does not use Apple's (upstream/Compute)

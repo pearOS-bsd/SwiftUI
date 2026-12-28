@@ -34,10 +34,20 @@ splits the width differently. Not done: the lazy grids create every item (not la
 headers and footers are untested.
 
 `NavigationStack`, `NavigationLink`, `navigationDestination(for:)`, `navigationTitle` (SwiftUI views), and
-`NavigationSplitView`, `TabView` + `tabItem`, `Table` + `TableColumn` (on NSSplitView, NSTabView, NSTableView): compile
-only, **not yet run** against either side. Gaps are listed at the top of each file; the main ones: the back button is in
-the content, not the toolbar; no `Tab`/`TabContentBuilder`; `Table` has no sorting, row builder or customization and its
-column protocols are not ABI compatible.
+`NavigationSplitView`, `TabView` + `tabItem`, `Table` + `TableColumn` (on NSSplitView, NSTabView, NSTableView).
+`tests/containers/build.sh` runs copies of them on Apple's SwiftUI next to Apple's own (macOS 26.7.2):
+
+| case | result |
+|---|---|
+| Table, two columns | cell frames identical |
+| NavigationSplitView, 2 and 3 columns, column width, detail only | content frames identical |
+| NavigationStack with a path | destination shown; 36 pt lower than Apple's (back button in the content; Apple: toolbar) |
+| TabView | differs: macOS 26 puts the tabs in the window toolbar, ours is an NSTabView with its own tabs |
+
+NavigationLink clicks, `.tag` selection changes and `navigationTitle` are not tested. Main gaps (listed at the top of each
+file): no `Tab`/`TabContentBuilder`; `Table` has no sorting, row builder or customization and its column protocols are
+not ABI compatible. Found on the way: SwiftUI never calls the `body` of a `ViewModifier` that returns its content
+unchanged, so such a modifier cannot be used for a side effect.
 
 ## Rules
 Apple's files are never committed. Everything we write is BSD-2-Clause. Observed Apple behaviour is recorded with its evidence (`docs/EVIDENCE.md`).
