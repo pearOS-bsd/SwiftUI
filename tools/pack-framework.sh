@@ -26,5 +26,28 @@ swiftc -emit-library -o "$F/Versions/A/SwiftUI" -module-name SwiftUIPack @"$out/
     -L "$(xcode-select -p)/usr/lib" -lswiftDemangle -lAccessibility -lMobileGestalt
 ln -sfh A "$F/Versions/Current"
 ln -sf Versions/Current/SwiftUI "$F/SwiftUI"
-codesign -f -s - "$F/Versions/A/SwiftUI"
+# the resources of the packages (materials, strings) where Bundle(identifier: "org.pearos.SwiftUI") finds them
+mkdir -p "$F/Versions/A/Resources"
+for b in "$build"/SwiftUI_*.bundle; do
+    [ -d "$b" ] || continue
+    if [ -d "$b/Contents/Resources" ]; then cp -R "$b/Contents/Resources/." "$F/Versions/A/Resources/"
+    else cp -R "$b/." "$F/Versions/A/Resources/"; fi
+done
+rm -f "$F/Versions/A/Resources/Info.plist"
+cat > "$F/Versions/A/Resources/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleExecutable</key><string>SwiftUI</string>
+	<key>CFBundleIdentifier</key><string>org.pearos.SwiftUI</string>
+	<key>CFBundleName</key><string>SwiftUI</string>
+	<key>CFBundlePackageType</key><string>FMWK</string>
+	<key>CFBundleShortVersionString</key><string>7.5.3</string>
+	<key>CFBundleVersion</key><string>7.5.3</string>
+</dict>
+</plist>
+PLIST
+ln -sf Versions/Current/Resources "$F/Resources"
+codesign -f -s - "$F"
 echo "$F"
