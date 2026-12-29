@@ -746,7 +746,7 @@ nonisolated public struct _TaskValueModifier<Value>: ViewModifier where Value: E
 @available(*, unavailable)
 extension _TaskValueModifier: Sendable {}
 
-#if SWIFTUI_SUPPORT_2025_API // Audited for 7.6.1
+#if canImport(Darwin) // Audited for 7.6.1
 
 @available(SwiftUI_v7_4, *)
 nonisolated public struct _TaskModifier2: ViewModifier, PrimitiveViewModifier {
@@ -824,7 +824,7 @@ nonisolated public struct _TaskModifier2: ViewModifier, PrimitiveViewModifier {
             content.modifier(_AppearanceActionModifier(
                 appear: {
                     guard task == nil else { return }
-                    if isLinkedOnOrAfter(.v7_4) {
+                    if isLinkedOnOrAfter(.v7_4), #available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *) {
                         task = Task.immediate(
                             name: base.name,
                             priority: base.priority,
@@ -962,7 +962,7 @@ nonisolated public struct _TaskValueModifier2<ID>: ViewModifier, PrimitiveViewMo
         }
 
         private func makeTask() -> Task<Void, Never> {
-            if isLinkedOnOrAfter(.v7_4) {
+            if isLinkedOnOrAfter(.v7_4), #available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *) {
                 return Task.immediate(
                     name: base.name,
                     priority: base.priority,

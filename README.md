@@ -26,7 +26,8 @@ State (2026-12-25): 54 % of Apple's declared API and exported names; builds on t
 
 How OpenRenderBox draws, and how close it is to Apple: [docs/RENDERBOX.md](docs/RENDERBOX.md).
 
-`tests/probe` is one small program built against Apple's SwiftUI and against ours; `tools/probe-diff.py` compares layout, image size and pixels. `tools/interface-coverage.py` measures the declared API against Apple's `.swiftinterface`, `tools/stub-count.py` the stubs. CI: `.github/workflows/swiftui.yml`.
+`tests/probe` is one small program built against Apple's SwiftUI and against ours; `tools/probe-diff.py` compares layout, image size and pixels. `tools/interface-coverage.py` measures the declared API against Apple's `.swiftinterface`, `tools/stub-count.py` the stubs, `tools/swiftui-app-symbols.py` the
+symbols the Mac's applications import and we do not define. CI: `.github/workflows/swiftui.yml`.
 
 ### ScrollView, List, Form (pearOS code)
 
@@ -40,7 +41,11 @@ How they differ from Apple's:
 * Apple backs them with `NSScrollView` and `NSTableView`; ours stay in the view graph and move the content by an offset.
 * No row reuse, no momentum bounce, no pinned header shadow, no keyboard selection, no swipe actions, no row move or
   delete, no collapse control on sidebar sections, no `OutlineGroup` initialisers, no `Binding` collection initialisers.
-* `ScrollViewReader` and `ScrollViewProxy` are not written.
+* `ScrollViewReader` and `ScrollViewProxy.scrollTo(_:anchor:)` work as measured on Apple's (the `reader-` scenes of
+  `tests/probe-lists`): no movement for an unknown identifier, the least movement without an anchor, and only one scroll
+  view moves (the first that holds the view, the innermost of nested ones).  18 scenes give Apple's frames (in the `List` one, ours also creates the
+  rows Apple does not).  Animated scrolling, nested scroll views three deep and scroll views that overlap are not
+  measured.
 * Scroll wheel, scroller drawing, clicks and selection have not been tested by input; only layout and static drawing.
 
 `reef-src` (`SwiftUI.framework/Sources`) was checked first: its ScrollView, List and Form files declare the API with
@@ -49,6 +54,22 @@ every body a `_skeleton()` trap, so nothing was taken from it.
     swift build --package-path tests/probe-lists/ours      # SWIFTUI_OPENATTRIBUTESHIMS_COMPUTE=1
     swiftc -swift-version 5 -O tests/probe-lists/Sources/*.swift -o probe-apple
     python3 tools/probe-diff.py apple.txt ours.txt
+### Symbols the Mac's applications import (2026-12-29)
+
+`tools/swiftui-app-symbols.py` (run on a Mac) reads the `SwiftUI` / `SwiftUICore` imports of every application in
+`/System/Applications` and `/Applications` and ranks the names our objects do not define.  On the macOS 26.7.2 x86_64
+VM: 31 applications, 3598 distinct names; defined 2468 (68.6 %) before this work, 2498 (69.4 %) after.
+
+Added: `ScrollViewReader`, `ScrollViewProxy`, `LazyVStack`, `LazyHStack` (same frames as Apple's; they are not lazy and
+`pinnedViews` does not pin), `onHover` / `_HoverRegionModifier`, `_TagTraitWritingModifier`, `_TaskModifier2`,
+`_TaskValueModifier2`.  The last four only build and export their names: their behaviour has not been run or compared.
+
+Open: extensions that our `SwiftUI` module makes on types of the core module mangle as extensions
+(`Image.init(nsImage:)` is `...5ImageVAAE...`, Apple's has no `AAE`); 41 imported names differ only in that
+(`EnvironmentValues`, `Color`, `Image`, `Transaction`).  `@_originallyDefinedIn(module: "SwiftUI", ...)` on those types
+fixes these names but makes the extensions inside our core module mangle as extensions instead (net 115 names lost),
+so it is not used.
+
 ### Containers (2026-12-28)
 `Grid`, `GridRow`, the `gridCell*` modifiers, `LazyVGrid`, `LazyHGrid` (`Layout/Grid`): the layout code uses only public
 API, so `tests/grid/build.sh` compiles it against Apple's SwiftUI and compares frames: 45 of 46 cases identical on

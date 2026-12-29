@@ -37,6 +37,12 @@ jobs:
         run: |
           objs=$(find upstream/SwiftUI/.build -path '*SwiftUI*.build*' -name '*.o' | grep -E '/(SwiftUI|SwiftUIKernel)\.build/')
           sh tools/swiftui-exports-total.sh $objs | tee -a out/coverage.txt
+      - name: SwiftUI symbols the runner's applications import and we do not define
+        run: |
+          dirs=$(find upstream/SwiftUI/.build -type d \( -name SwiftUI.build -o -name SwiftUIKernel.build \))
+          # only the summary is kept: the symbol lists come from Apple's programs
+          python3 tools/swiftui-app-symbols.py --ours $dirs --out "$RUNNER_TEMP/app-symbols" | tee out/app-symbols.txt
+          { echo '```'; cat out/app-symbols.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

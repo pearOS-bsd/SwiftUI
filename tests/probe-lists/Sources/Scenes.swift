@@ -138,3 +138,94 @@ struct LongRows: View {
         Scene0("form-grouped-sections", 300, 300, Form { Sections() }.formStyle(.grouped).rec("form")),
     ]
 }
+
+// MARK: - ScrollViewReader
+
+struct Reader<Content: View>: View {
+    var go: (ScrollViewProxy) -> Void
+    @ViewBuilder var content: Content
+    var body: some View {
+        ScrollViewReader { proxy in
+            content.onAppear { go(proxy) }
+        }
+    }
+}
+
+struct Numbers: View {
+    var prefix = "n"
+    var count = 20
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(0 ..< count, id: \.self) { i in box("\(prefix)\(i)", 40, 20) }
+        }
+    }
+}
+
+@MainActor var readerScenes: [Scene0] {
+    func one(_ name: String, _ go: @escaping (ScrollViewProxy) -> Void) -> Scene0 {
+        Scene0(name, 200, 100, Reader(go: go) { ScrollView { Numbers() } })
+    }
+    return [
+        one("reader-top") { $0.scrollTo(10, anchor: .top) },
+        one("reader-center") { $0.scrollTo(10, anchor: .center) },
+        one("reader-bottom") { $0.scrollTo(10, anchor: .bottom) },
+        one("reader-unit") { $0.scrollTo(10, anchor: UnitPoint(x: 0.5, y: 0.25)) },
+        one("reader-nil-below") { $0.scrollTo(10) },
+        one("reader-nil-visible") { $0.scrollTo(2) },
+        one("reader-nil-partly") { $0.scrollTo(5) },
+        one("reader-nil-above") { $0.scrollTo(15, anchor: .top); let p = $0; DispatchQueue.main.async { p.scrollTo(3) } },
+        one("reader-clamp") { $0.scrollTo(19, anchor: .top) },
+        one("reader-first") { $0.scrollTo(0, anchor: .bottom) },
+        one("reader-missing") { $0.scrollTo(99, anchor: .top) },
+        one("reader-wrong-type") { $0.scrollTo("10", anchor: .top) },
+        Scene0("reader-id", 200, 100, Reader(go: { $0.scrollTo("b", anchor: .top) }) {
+            ScrollView { VStack(spacing: 0) {
+                box("a", 40, 150)
+                box("b", 40, 30).id("b")
+                box("c", 40, 150)
+            } }
+        }),
+        Scene0("reader-id-modified", 200, 100, Reader(go: { $0.scrollTo("b", anchor: .top) }) {
+            ScrollView { VStack(spacing: 0) {
+                box("a", 40, 150)
+                box("b", 40, 30).id("b").padding(10)
+                box("c", 40, 150)
+            } }
+        }),
+        Scene0("reader-h", 200, 100, Reader(go: { $0.scrollTo(7, anchor: .center) }) {
+            ScrollView(.horizontal) { HStack(spacing: 0) {
+                ForEach(0 ..< 20, id: \.self) { i in box("h\(i)", 30, 20) }
+            } }
+        }),
+        Scene0("reader-two", 200, 100, Reader(go: { $0.scrollTo(10, anchor: .top) }) {
+            HStack(spacing: 0) {
+                ScrollView { Numbers(prefix: "l") }
+                ScrollView { Numbers(prefix: "r") }
+            }
+        }),
+        Scene0("reader-nested", 200, 100, Reader(go: { $0.scrollTo("x6", anchor: .top) }) {
+            ScrollView { VStack(spacing: 0) {
+                box("above", 40, 80)
+                ScrollView { VStack(spacing: 0) {
+                    ForEach(0 ..< 10, id: \.self) { i in box("x\(i)", 40, 20).id("x\(i)") }
+                } }.frame(height: 80)
+                box("below", 40, 200)
+            } }
+        }),
+        Scene0("reader-list", 200, 100, Reader(go: { $0.scrollTo(10, anchor: .top) }) {
+            List(0 ..< 20, id: \.self) { i in box("t\(i)", 40, 20) }
+        }),
+    ]
+}
+
+// MARK: - Lazy stacks
+
+@MainActor var moreScenes: [Scene0] {
+    [
+        Scene0("lazy-v", 200, 100, LazyVStack { box("a", 40, 20); box("b", 60, 30) }.rec("stack")),
+        Scene0("lazy-v-leading", 200, 100, LazyVStack(alignment: .leading, spacing: 4) { box("a", 40, 20); box("b", 60, 30) }.rec("stack")),
+        Scene0("lazy-h", 200, 100, LazyHStack { box("a", 40, 20); box("b", 60, 30) }.rec("stack")),
+        Scene0("lazy-h-top", 200, 100, LazyHStack(alignment: .top, spacing: 4) { box("a", 40, 20); box("b", 60, 30) }.rec("stack")),
+        Scene0("lazy-v-scroll", 200, 100, ScrollView { LazyVStack(spacing: 0) { box("a", 40, 20); box("b", 60, 30) }.rec("stack") }),
+    ]
+}
