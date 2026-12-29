@@ -6,8 +6,9 @@
 
 #if ORB_OBJC_FOUNDATION
 
+// The unit square of the image (y down) onto the destination rectangle.
 CGAffineTransform ORBImageSimpleTransform(CGRect destination) {
-    return CGAffineTransformIdentity;
+    return CGAffineTransformMake(destination.size.width, 0, 0, destination.size.height, destination.origin.x, destination.origin.y);
 }
 
 CGAffineTransform ORBTiledImageTransform(CGSize pixelSize, CGFloat scale, CGPoint origin, CGRect source) {

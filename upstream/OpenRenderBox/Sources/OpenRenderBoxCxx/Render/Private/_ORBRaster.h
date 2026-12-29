@@ -69,6 +69,7 @@ typedef NS_ENUM(NSInteger, ORBPaintKind) {
     ORBPaintKindColor,
     ORBPaintKindAxial,
     ORBPaintKindRadial,
+    ORBPaintKindImage,               // 3, as the texture kind of the Metal shader
 };
 
 /// The space gradient stops are interpolated in, from the flags and the working space of the list.
@@ -88,7 +89,10 @@ typedef NS_ENUM(uint32_t, ORBInterpolationSpace) {
     ORBGradientFlags _flags;
     CGPoint _start, _end;
     CGFloat _startRadius, _endRadius;
-    CGAffineTransform _transform;    // gradient space to user space
+    CGAffineTransform _transform;    // gradient space to user space; images: the unit square (y down) to user space
+    id _image;             // CGImageRef
+    BOOL _tinted;          // template image: the colour where the image has alpha
+    CGInterpolationQuality _quality;
 }
 /// Paints the whole current clip.
 - (void)drawInContext:(CGContextRef)context colorSpace:(ORBColorSpace)space;

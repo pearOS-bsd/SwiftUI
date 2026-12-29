@@ -257,6 +257,8 @@ private struct SystemColorDefinitionKey: EnvironmentKey {
     static var defaultValue: SystemColorDefinitionType {
         #if canImport(Darwin) && SWIFTUI_LINK_COREUI
         SystemColorDefinitionType(base: CoreUIDefaultSystemColorDefinition.self)
+        #elseif os(macOS)
+        SystemColorDefinitionType(base: DefaultSystemColorDefinition_Mac.self)
         #else
         SystemColorDefinitionType(base: DefaultSystemColorDefinition_PhoneTV.self)
         #endif
@@ -271,6 +273,49 @@ extension EnvironmentValues {
     @inline(__always)
     mutating func setTestSystemColorDefinition() {
         self[SystemColorDefinitionKey.self] = SystemColorDefinitionType(base: TestingSystemColorDefinition.self)
+    }
+}
+
+// MARK: - DefaultSystemColorDefinition_Mac
+
+/// pearOS: the Mac's colours for a build that does not read them from CoreUI.  Measured with Color.resolve(in:) of
+/// Apple's SwiftUI on macOS 26.7.2 (tests/symbols prints the same colours for both).  Increased contrast and the fill
+/// colours are not measured and keep the values below.
+struct DefaultSystemColorDefinition_Mac: SystemColorDefinition {
+    static func value(for type: SystemColorType, environment: EnvironmentValues) -> Color.Resolved {
+        guard environment.colorSchemeContrast != .increased else {
+            return DefaultSystemColorDefinition_PhoneTV.value(for: type, environment: environment)
+        }
+        let dark = environment.colorScheme == .dark
+        func rgb(_ light: (Float, Float, Float), _ night: (Float, Float, Float)) -> Color.Resolved {
+            let c = dark ? night : light
+            return systemRGB(c.0, c.1, c.2)
+        }
+        func label(_ light: Float, _ night: Float) -> Color.Resolved {
+            let white: Float = dark ? 255 : 0
+            return systemRGB(white, white, white, dark ? night : light)
+        }
+        return switch type {
+        case .primary: label(84.7, 84.7)
+        case .secondary: label(49.8, 54.9)
+        case .tertiary: label(25.9, 24.7)
+        case .quaternary: label(9.8, 9.8)
+        case .quinary: label(4.7, 4.7)
+        case .red: rgb((255, 56, 60), (255, 66, 69))
+        case .orange: rgb((255, 141, 40), (255, 146, 48))
+        case .yellow: rgb((255, 204, 0), (255, 214, 0))
+        case .green: rgb((52, 199, 89), (48, 209, 88))
+        case .mint: rgb((0, 200, 179), (0, 218, 195))
+        case .teal: rgb((0, 195, 208), (0, 210, 224))
+        case .cyan: rgb((0, 192, 232), (60, 211, 254))
+        case .blue: rgb((0, 136, 255), (0, 145, 255))
+        case .indigo: rgb((97, 85, 245), (109, 124, 255))
+        case .purple: rgb((203, 48, 224), (219, 52, 242))
+        case .pink: rgb((255, 45, 85), (255, 55, 95))
+        case .brown: rgb((172, 127, 94), (183, 138, 102))
+        case .gray: rgb((142, 142, 147), (152, 152, 157))
+        default: DefaultSystemColorDefinition_PhoneTV.value(for: type, environment: environment)
+        }
     }
 }
 

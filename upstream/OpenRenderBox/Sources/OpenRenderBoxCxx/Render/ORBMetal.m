@@ -603,7 +603,13 @@ static const uint16_t *srgbTable(void) {
     u.kind = (uint32_t)paint->_kind;
     float alpha = paint->_color.alpha * u.alpha;
     u.color = (simd_float4){ paint->_color.red * alpha, paint->_color.green * alpha, paint->_color.blue * alpha, alpha };
-    if (paint->_kind != ORBPaintKindColor) {
+    id<MTLTexture> source = nil;
+    if (paint->_kind == ORBPaintKindImage) {
+        source = [self textureWithPaint:paint transform:transform space:item->_space width:target.width height:target.height];
+        if (!source) {
+            return;
+        }
+    } else if (paint->_kind != ORBPaintKindColor) {
         ORBInterpolationSpace interpolation = ORBRasterInterpolationSpace(paint->_flags, item->_space);
         const ORBColor *colors = paint->_colors.bytes;
         const CGFloat *locations = paint->_locations.bytes;
@@ -635,7 +641,27 @@ static const uint16_t *srgbTable(void) {
             ORBRasterUnimplemented("radial gradient with two centres in the Metal renderer");
         }
     }
-    [self draw:&u bounds:bounds segments:segments stops:stops source:nil mask:mask encoder:encoder target:target];
+    [self draw:&u bounds:bounds segments:segments stops:stops source:source mask:mask encoder:encoder target:target];
+}
+
+// An image paint, drawn by CoreGraphics at the size of the target; the shape's coverage is applied by the shader.
+- (id<MTLTexture>)textureWithPaint:(_ORBPaint *)paint transform:(CGAffineTransform)transform space:(ORBColorSpace)space
+                             width:(size_t)width height:(size_t)height {
+    CGColorSpaceRef colorSpace = ORBRasterCopyColorSpace(space);
+    CGContextRef context = CGBitmapContextCreate(NULL, width, height, 8, width * 4, colorSpace, (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+    CGColorSpaceRelease(colorSpace);
+    if (!context) {
+        return nil;
+    }
+    CGContextTranslateCTM(context, 0, height);
+    CGContextScaleCTM(context, 1, -1);
+    CGContextConcatCTM(context, transform);
+    [paint drawInContext:context colorSpace:space];
+    MTLTextureDescriptor *descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm width:width height:height mipmapped:NO];
+    id<MTLTexture> texture = [_device newTextureWithDescriptor:descriptor];
+    [texture replaceRegion:MTLRegionMake2D(0, 0, width, height) mipmapLevel:0 withBytes:CGBitmapContextGetData(context) bytesPerRow:width * 4];
+    CGContextRelease(context);
+    return texture;
 }
 
 - (void)encodeTexture:(id<MTLTexture>)source alpha:(CGFloat)alpha clips:(NSArray<_ORBClip *> *)clips

@@ -30,6 +30,9 @@
     paint->_startRadius = _startRadius;
     paint->_endRadius = _endRadius;
     paint->_transform = _transform;
+    paint->_image = _image;
+    paint->_tinted = _tinted;
+    paint->_quality = _quality;
     return paint;
 }
 
@@ -41,6 +44,29 @@
         CGContextSetFillColorWithColor(context, color);
         CGContextFillRect(context, CGContextGetClipBoundingBox(context));
         CGColorRelease(color);
+        CGColorSpaceRelease(colorSpace);
+        return;
+    }
+
+    if (_kind == ORBPaintKindImage) {
+        CGContextConcatCTM(context, _transform);
+        CGContextTranslateCTM(context, 0, 1);
+        CGContextScaleCTM(context, 1, -1);
+        CGRect unit = CGRectMake(0, 0, 1, 1);
+        CGContextSetInterpolationQuality(context, _quality);
+        if (_tinted) {
+            CGContextBeginTransparencyLayer(context, NULL);
+            CGContextDrawImage(context, unit, (__bridge CGImageRef)_image);
+            CGFloat components[4] = { _color.red, _color.green, _color.blue, _color.alpha };
+            CGColorRef color = CGColorCreate(colorSpace, components);
+            CGContextSetBlendMode(context, kCGBlendModeSourceIn);
+            CGContextSetFillColorWithColor(context, color);
+            CGContextFillRect(context, unit);
+            CGColorRelease(color);
+            CGContextEndTransparencyLayer(context);
+        } else {
+            CGContextDrawImage(context, unit, (__bridge CGImageRef)_image);
+        }
         CGColorSpaceRelease(colorSpace);
         return;
     }
@@ -171,8 +197,22 @@ static _ORBPaint *gradientPaint(ORBPaintKind kind, NSInteger count, const ORBCol
     NOT_IMPLEMENTED;
 }
 
+// flags bit 0: a template image, painted in the tint colour.
 - (void)setORBImage:(ORBImage)image transform:(CGAffineTransform)transform interpolation:(ORBInterpolationMode)interpolation tintColor:(ORBColor)tint flags:(uint32_t)flags {
-    NOT_IMPLEMENTED;
+    CGImageRef cgImage = ORBImageCopyCGImage(image);
+    if (!cgImage) {
+        ORBRasterUnimplemented("image that is not a CGImage or an IOSurface");
+        _paint = nil;
+        return;
+    }
+    _ORBPaint *paint = [[_ORBPaint alloc] init];
+    paint->_kind = ORBPaintKindImage;
+    paint->_image = CFBridgingRelease(cgImage);
+    paint->_transform = transform;
+    paint->_color = tint;
+    paint->_tinted = (flags & 1) != 0;
+    paint->_quality = interpolation == ORBInterpolationModeNone ? kCGInterpolationNone : kCGInterpolationHigh;
+    _paint = paint;
 }
 
 - (void)set9PartORBImage:(ORBImage)image transform:(CGAffineTransform)transform destinationRect:(CGRect)rect capInsets:(ORBImageCapInsets)insets repeat:(bool)repeats interpolation:(ORBInterpolationMode)interpolation tintColor:(ORBColor)tint flags:(uint32_t)flags {

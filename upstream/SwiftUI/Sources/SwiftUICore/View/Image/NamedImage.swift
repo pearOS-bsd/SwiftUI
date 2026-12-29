@@ -844,6 +844,10 @@ extension Image {
                     return resolveBitmap(key: key, info: info, in: context)
                 }
             }
+            #elseif canImport(Darwin)
+            if let symbol = resolveSystemSymbol(in: context) {
+                return symbol
+            }
             #endif
             return resolveError(in: context.environment)
         }
