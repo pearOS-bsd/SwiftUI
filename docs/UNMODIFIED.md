@@ -35,26 +35,31 @@ use it instead of the one in the shared cache.  The program file is not changed.
 * The build that was run was linked from the objects of `tests/probe-lists/ours` of the same day's `main` plus another
   branch's work in progress; `tests/window/run-unmodified.sh` (and its CI job) has not run yet.
 
-## pearOS (FreeBSD)
+## pearOS (FreeBSD): ours as the system's SwiftUI, no DYLD variable (2026-12-29)
 
-Private VM from `dv26.iso` + `cache7.img`, darwinator, GL path (2026-12-29).  The same `window-apple` file and the same
-packed framework as on the Mac.
+pearOS' dyld gives a program ours when it defines every non-weak name the program imports from SwiftUI (dyld repository,
+`docs/SYSTEM-SWIFTUI.md`).  Ours is `/usr/local/lib/pear-swiftui/SwiftUI.framework`, built by
+`.github/workflows/package.yml` (`tools/package-framework.sh`, release build, 22.9 MB) and installed by the iso repository
+(`tools/swiftui.sh`).  Other programs keep the shared cache's.
+
+Checked on a private VM booted from `dv26.iso` with the cache disk.  That image is older than these changes, so the VM got
+by hand what the next one does at boot: the new dyld as `/usr/lib/dyld`, the ELF stand-ins moved out of `/System/Library`
+(`hide_elf` of iso `wsbsd_macdeps`, already in iso) and the framework put into `/usr/local/lib` through unionfs.
 
 | check | result |
 |---|---|
-| Apple's SwiftUI (reference) | window drawn |
-| ours, `DYLD_FRAMEWORK_PATH` | loaded (`ViewRendererVendor: org.pearos.SwiftUI`), window drawn, same layout as the reference in the screenshots |
-| 3 VNC clicks, 8 s apart | 3 actions, the text shows "Clicks: 3" |
-| start-up | slow: between 40 s and 2 min to "window up" with Apple's; ours was seen up after 150 s |
+| `window-apple` (compiled against Apple's SwiftUI), no `DYLD_*` variable | ours mapped, window drawn |
+| 3 VNC clicks | "Clicks: 3" |
+| `tests/probe` built against Apple's SwiftUI: ours against Apple's | 5 of 5 scenes identical (frames; pixels within 1/255) |
+| a framework without the names in ours' place | dyld keeps Apple's ("ours lacks 118 imported names"), the program runs |
+| seconds to "window up", 3 runs | ours 3.1, 3.2, 3.2; Apple's 2.3, 2.1, 2.4 |
 
-It needed a change to the test VM that pearOS itself still needs a fix for:
+pearOS used to install FreeBSD (ELF) binaries at Apple's framework paths, which stops dyld as soon as files on disk are
+looked at ("slice is not valid mach-o file").  Apple's dyld has no special case for that (a Mac has no file there), so dyld
+is unchanged in that respect: the boot moves them away (`hide_elf`).
 
-* pearOS installs FreeBSD (ELF) binaries at Apple's framework paths (AppKit, Foundation, CoreFoundation and others).
-  With any `DYLD_FRAMEWORK_PATH` or `DYLD_INSERT_LIBRARIES`, dyld looks at the disk first, finds the ELF file and stops:
-  `tried: '.../AppKit.framework/Versions/C/AppKit' (slice is not valid mach-o file)`.  In the private VM these files were
-  renamed (`*.elf-aside`) before the run.  A Mac has no file there.
-* Without a `DYLD_*` variable, putting ours at `/System/Library/Frameworks/SwiftUI.framework/Versions/A/SwiftUI` does
-  not work either: the copy in the shared cache is still used.  So making ours the system's SwiftUI is not solved.
+Not done: no ISO was built; no Apple system application is on the cache disk, so none was run; a framework embedded in an
+application is not examined before the choice is made.
 
 ## Sheet, alert and the binary interface (2026-12-29)
 

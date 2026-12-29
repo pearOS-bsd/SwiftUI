@@ -12,6 +12,7 @@
 import AppKit
 #endif
 @_spi(ForSwiftUIOnly)
+public import Foundation
 public import SwiftUICore
 
 // MARK: - List

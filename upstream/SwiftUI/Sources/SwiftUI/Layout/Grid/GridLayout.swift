@@ -6,6 +6,7 @@
 //  It uses only public SwiftUI API, so tests/grid can compile it against
 //  Apple's SwiftUI and compare the frames with Apple's Grid.
 
+public import Foundation
 public import SwiftUICore
 
 // MARK: - Cell values
