@@ -138,3 +138,18 @@ Fixed on the way: any `TextField` stopped the program (`Appearance.swift`: `syst
 CI of this pass: GitHub's macOS runners were not available for every job, so `unmodified`, `compute`, `lists` and `grid`
 of the last commit were run on the macOS VM (x86_64): all pass, `lists` as on main before (53 of 55 scenes identical,
 the lazy rows differ).  `linux` and `macos` passed on GitHub.  arm64 was not checked for the last commit.
+
+## SF Symbols and system colours (2026-12-29)
+
+`Image(systemName:)` is found as Apple's SwiftUI finds it: `CoreGlyphs.bundle` (and `CoreGlyphsPrivate`), `CUICatalog`
+`namedVectorGlyphWithName:scaleFactor:deviceIdiom:layoutDirection:glyphSize:glyphWeight:glyphPointSize:appearanceName:locale:`,
+names, fill variants and aliases from `SFSymbols.framework`.  Layout is the glyph's `contentBounds`, `alignmentRect` and
+`baselineOffset`; the pixels are its `alignmentRect` bitmap as a template image.  The calls are made through the
+Objective-C runtime (`SystemSymbol.swift`), so the package still links no private framework.
+
+The system colours are the Mac's (`DefaultSystemColorDefinition_Mac`); before, a build without CoreUI used the iPhone's,
+and `.primary` was opaque black instead of 85 % black.
+
+`tests/symbols` (macOS 26.7.2 x86_64): sizes and baselines of 16 cases and 16 colours in both schemes equal Apple's; the
+ink of each symbol differs by at most 1 pixel row and about 1 % of coverage.  The bordered button (39x25, Apple 39x21)
+and the text of a `Label` under `ImageRenderer` are not equal (see `GAPS.md`).

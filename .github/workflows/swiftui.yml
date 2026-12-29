@@ -3,7 +3,7 @@ name: swiftui
 # program against both (tests/probe).  No Apple private frameworks are used or downloaded.
 on:
   push:
-    paths: ['upstream/**', 'tests/probe/**', 'tests/window/**', 'tools/**', '.github/workflows/swiftui.yml', 'tests/probe-lists/**', 'tests/grid/**', 'tests/containers/**', 'tests/presentation/**', 'tests/system/**', 'tests/names/**']
+    paths: ['upstream/**', 'tests/probe/**', 'tests/window/**', 'tools/**', '.github/workflows/swiftui.yml', 'tests/probe-lists/**', 'tests/grid/**', 'tests/containers/**', 'tests/presentation/**', 'tests/system/**', 'tests/names/**', 'tests/symbols/**']
   workflow_dispatch:
 
 # GitHub drops a macOS job when no runner takes it in time ("The job was not acquired by Runner of type hosted"):
@@ -179,6 +179,8 @@ jobs:
           x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$x"
       - name: Build, pack, run
         run: SWIFTUI_OPENATTRIBUTESHIMS_COMPUTE=1 sh tests/window/run-unmodified.sh out
+      - name: SF Symbols and system colours as Apple's
+        run: sh tests/symbols/run.sh out
       - uses: actions/upload-artifact@v4
         if: always()
         with:

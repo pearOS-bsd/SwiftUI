@@ -8,7 +8,13 @@
 | machrun: `_swift_getSingletonMetadata` unimplemented, Swift class instance sizes 8 short | machrun has no Swift runtime; the cache path is the right one | darwinator / dyld | by design |
 | CI image lacks `wsbsd_macdeps` / `wsbsd_macstack` (image of 2026-11-19) | the iso workflow runs of 2026-11-19 failed or were cancelled; no newer image | iso | open |
 | Clock is Mac Catalyst: it loads `/System/iOSSupport/System/Library/Frameworks/SwiftUI.framework`, so our macOS SwiftUI is never used for it (3 missing names use UIKit) | no macabi build of ours | SwiftUI | open |
-| Our SwiftUI draws no SF Symbols (`Label` with `systemImage`: 54x16 pt, Apple 70x19) | not linked with SFSymbols | SwiftUI | open |
+| Symbol rendering modes (hierarchical, palette, multicolour), `.background` symbol variants, symbol effects: monochrome only | the symbol is a template bitmap of the glyph | upstream/SwiftUI `SystemSymbol.swift` | open |
+| `ImageRenderer` draws no `Text` | `ORBDrawingStateBeginCGContext` not implemented | upstream/OpenRenderBox | open |
+| Tiled, nine-part and IOSurface-less images in OpenRenderBox | only `setORBImage` with a CGImage is written | upstream/OpenRenderBox | open |
+| pearOS' window server composites only 32-bit layer contents (a gray+alpha CGImage shows nothing) | SwiftUI converts its symbol bitmaps; Apple's compositor takes them | WindowServer | open |
+| Preview (signal 10) and Photos (abort) die on pearOS with Apple's SwiftUI too | not examined | pearOS | open |
+| Preview and Photos need `Hydra.framework` (a file, not in the shared cache) | not on the cache disk | macdeps | open |
+| `CoreGlyphs.car` of pearOS lacks many names Preview asks for | catalogue coverage | glyphs | open |
 | `_AllowsHitTestingModifier`: the witness table Apple exports is not emitted (the type is in our `SwiftUI` target, `ViewModifier` in the core) - the one name Freeform misses | module split | SwiftUI | open |
 | `upstream/SwiftUI` has no `List`, `ScrollView`, `NavigationStack` / `NavigationSplitView`, `TabView`, `Table`, `Form`, grids | not written upstream | upstream/SwiftUI | open (research `docs/openswiftui-coverage.md`) |
 | `upstream/SwiftUI` without Apple frameworks: OpenAttributeGraph's own backend has no value functions, OpenRenderBox draws nothing in the probe | upstream stubs | Compute / OpenRenderBox | open |

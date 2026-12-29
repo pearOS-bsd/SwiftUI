@@ -52,6 +52,9 @@ upstream project) and `SwiftUI_SPI/Resources/CoreDateProvider.strings` (six date
 observed on macOS, not Apple files.
 
 ## Modified for pearOS
+* `SwiftUICore/View/Image/SystemSymbol.swift` (new, BSD-2-Clause) and the call to it in `NamedImage.swift`: SF Symbols
+  without linking CoreUI.  `SystemColors.swift`: the Mac's system colours in that build.
+* `OpenRenderBox`: image paints (`ORBFill.m` `setORBImage:`, `ORBImage.m` `ORBImageSimpleTransform`, `ORBMetal.m`).
 * New files written for pearOS (BSD-2-Clause, not from upstream): `SwiftUI/Sources/SwiftUI/View/Scroll/ScrollView.swift`,
   `ScrollWheel.swift`, `View/List/List.swift`, `ListStyles.swift`, `ContainerRow.swift`, `View/Form/Form.swift`,
   `GroupedFormStyle.swift`.
