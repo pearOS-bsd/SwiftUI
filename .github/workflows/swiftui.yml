@@ -3,7 +3,7 @@ name: swiftui
 # program against both (tests/probe).  No Apple private frameworks are used or downloaded.
 on:
   push:
-    paths: ['upstream/**', 'tests/probe/**', 'tests/window/**', 'tools/**', '.github/workflows/swiftui.yml', 'tests/probe-lists/**', 'tests/grid/**', 'tests/containers/**', 'tests/presentation/**', 'tests/system/**']
+    paths: ['upstream/**', 'tests/probe/**', 'tests/window/**', 'tools/**', '.github/workflows/swiftui.yml', 'tests/probe-lists/**', 'tests/grid/**', 'tests/containers/**', 'tests/presentation/**', 'tests/system/**', 'tests/names/**']
   workflow_dispatch:
 
 # GitHub drops a macOS job when no runner takes it in time ("The job was not acquired by Runner of type hosted"):
