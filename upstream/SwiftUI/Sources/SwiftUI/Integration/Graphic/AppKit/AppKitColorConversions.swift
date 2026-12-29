@@ -104,6 +104,18 @@ extension Color {
     }
 }
 
+// MARK: - Color from an asset catalog
+
+#if !SWIFTUI_LINK_COREUI
+extension Color {
+    /// Without CoreUI's catalog reader (NamedColor.swift), AppKit reads the colour set.  A dynamic NSColor keeps its
+    /// light and dark variants.
+    public init(_ name: String, bundle: Bundle? = nil) {
+        self.init(nsColor: NSColor(named: name, bundle: bundle) ?? .clear)
+    }
+}
+#endif
+
 private let dynamicColorCache: NSMapTable<ObjcColor, NSColor> = NSMapTable.strongToWeakObjects()
 
 extension NSColor: ColorProvider {
