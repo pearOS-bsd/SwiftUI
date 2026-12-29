@@ -8,7 +8,7 @@
 //  toolbar), there is no transition, and navigationDestination(isPresented:) and
 //  navigationDestination(item:) are missing.
 
-#if OPENCOMBINE
+#if SWIFTUI_OPENCOMBINE
 import OpenCombine
 #else
 import Combine
