@@ -12,6 +12,25 @@ final class Model: ObservableObject {
 
 var sizes: [String: String] = [:]
 
+struct Values: View {
+    @Environment(\.defaultMinListRowHeight) private var row
+    @Environment(\.defaultMinListHeaderHeight) private var header
+    @Environment(\.sidebarRowSize) private var sidebar
+    @Environment(\.badgeProminence) private var badge
+    @Environment(\.undoManager) private var undo
+    @Environment(\.isSearching) private var searching
+
+    var body: some View {
+        let _ = (values = "row \(row), header \(String(describing: header)), sidebar \(sidebar), "
+            + "badge standard \(badge == .standard), undo manager \(undo != nil)")
+        let _ = (isSearching = searching)
+        Color.clear.frame(height: 1)
+    }
+}
+
+var values = ""
+var isSearching = false
+
 struct Root: View {
     @ObservedObject var model: Model
 
@@ -20,6 +39,7 @@ struct Root: View {
             TextField("name", text: $model.name)
                 .onSubmit { print("action: name submitted \(model.name)") }
                 .frame(width: 200)
+            Values()
             GeometryReader { proxy in
                 report("main", proxy.size)
             }
@@ -93,7 +113,8 @@ step(4) {
     print("search placeholder: \(searchItem()?.searchField.placeholderString ?? "-")")
 }
 step(1) { if let field = searchItem()?.searchField { type("abc", into: field) } }
-step(1) { print("query: \(model.query)") }
+step(1) { print("query: \(model.query), searching: \(isSearching)") }
+step(0) { print("environment: \(values)") }
 step(1) { if let field = searchItem()?.searchField { pressReturn(field) } }
 step(1) { model.query = "xyz" }
 step(1) { print("field: \(searchItem()?.searchField.stringValue ?? "-")") }

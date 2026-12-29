@@ -76,6 +76,7 @@ private struct SheetRoot<Content: View>: View {
                 set: { if !$0.isPresented { isPresented.wrappedValue = false } }
             ))
             .environment(\.self, environment)
+            .transformEnvironment(\.self) { $0.setSheetPresented() }
     }
 }
 

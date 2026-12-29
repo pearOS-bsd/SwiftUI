@@ -1612,6 +1612,7 @@ extension NSHostingView: ViewRendererHost {
         if accessibilityEnabled {
             environment.accessibilityEnabled = true
         }
+        environment.setUndoManager(window?.undoManager)
         delegate?.hostingView(self, willUpdate: &environment)
         focusBridge.updateEnvironment(&environment)
         popoverBridge.updateEnvironment(environment)

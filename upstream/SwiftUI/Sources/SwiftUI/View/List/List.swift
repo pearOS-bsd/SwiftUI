@@ -252,6 +252,7 @@ private struct ListBody<SelectionValue, Content>: View where SelectionValue: Has
 
     @Environment(\.listAppearance) private var appearance
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.setMinListRowHeight) private var setMinRowHeight
     @Environment(\.scrollContentBackgroundVisibility) private var backgroundVisibility
 
     private var background: Color {
@@ -360,7 +361,7 @@ private struct ListBody<SelectionValue, Content>: View where SelectionValue: Has
             trailing: insets.map { $0.trailing + margin } ?? metrics.row.trailing,
             top: insets?.top ?? metrics.row.vertical,
             bottom: insets?.bottom ?? metrics.row.vertical,
-            minHeight: metrics.row.minHeight
+            minHeight: setMinRowHeight ?? metrics.row.minHeight
         ) {
             if isSelected {
                 item.foregroundStyle(.white)

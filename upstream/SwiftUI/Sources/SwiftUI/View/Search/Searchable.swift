@@ -67,7 +67,10 @@ private struct SearchModifier: ViewModifier {
     @Environment(\.triggerSubmission) private var submit
 
     func body(content: Content) -> some View {
-        content.background(
+        content.transformEnvironment(\.self) { environment in
+            environment.setSearch(active: !text.isEmpty) { [binding = $text] in binding.wrappedValue = "" }
+        }
+        .background(
             PlatformItemListReader(flags: AllPlatformItemListFlags.self) { promptList in
                 SearchHost(text: $text, prompt: promptList.items.first?.text?.string, submit: submit)
             } source: {

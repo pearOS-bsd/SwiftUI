@@ -37,7 +37,6 @@ extension _HoverRegionModifier: Sendable {}
 @available(SwiftUI_v1_0, *)
 extension View {
     /// Adds an action to perform when the user moves the pointer over or away from the view's frame.
-    @_alwaysEmitIntoClient
     nonisolated public func onHover(perform action: @escaping (Bool) -> Void) -> some View {
         modifier(_HoverRegionModifier(action))
     }

@@ -113,3 +113,24 @@ Copied from a Mac into the test VM only.
 * **Contacts** (238 imports, none missing after `Color(_:bundle:)`): stops with Apple's SwiftUI already, inside
   `+[CNContactStore initialize]` (no contacts daemon; the Objective-C exception then crashes in `_Unwind_RaiseException`).
   Not run on ours; not a SwiftUI matter.
+
+## Names Mac applications import (2026-12-29, `tools/swiftui-app-symbols.py`, macOS 26.7.2 x86_64)
+
+2693 of 3598 names (74.8 %).  Contacts, Photos, Preview and QuickTime Player miss none; Freeform 1, Clock 3 (Catalyst),
+System Settings 61 (most of them private API: `PPTTestCase`, `WithCurrentWindowAction`, `PathToken`; also `Window`,
+`openWindow`, `ControlGroup`).  "None missing" means the program can load; none of these applications has been run
+on ours.
+
+`tests/names` is one program built with Apple's SwiftUI and run unchanged on ours.  Same output for: `searchable`
+(toolbar search field, placeholder, typing both ways, submit), `onSubmit` of a text field and of search,
+`confirmationDialog` (texts, buttons, action), `inspector` (270 pt column), `NSHostingMenu`, and the environment keys
+`defaultMinListRowHeight` (24), `defaultMinListHeaderHeight`, `sidebarRowSize`, `badgeProminence`, `undoManager`,
+`isSearching`.
+
+Written and building, behaviour NOT compared with Apple's: `ContentUnavailableView` (layout values are our own),
+`TextEditor`, `glassEffect` (NSGlassEffectView), `onScrollGeometryChange` (ScrollView only), `onContinuousHover`,
+`ShareLink` (the picker), `navigationSubtitle`, `dismissSearch`, `LazyState2`, the accessibility modifiers added here,
+`scrollContentBackground(_: ShapeStyle)`, `MutableCollection.move`.  `inspector` cannot be resized and has no animation.
+Symbol effects (`symbolEffect`) load and do nothing.
+
+Fixed on the way: any `TextField` stopped the program (`Appearance.swift`: `systemAccentColor` without CoreUI).

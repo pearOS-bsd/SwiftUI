@@ -44,6 +44,11 @@ def imports(path):
     return {m.group(1) for m in IMPORT.finditer(run.stdout)}
 
 
+def uses_catalyst_swiftui(path):
+    run = subprocess.run(['otool', '-arch', 'x86_64', '-L', path], capture_output=True, text=True)
+    return '/System/iOSSupport/System/Library/Frameworks/SwiftUI.framework/' in run.stdout
+
+
 def defined(paths):
     objects = []
     for path in paths:
@@ -103,6 +108,9 @@ def main():
     have = len(users) - len(missing)
 
     print(f'applications importing SwiftUI: {len(wanted)}')
+    catalyst = sorted(app for app, path in executables(args.apps) if app in wanted and uses_catalyst_swiftui(path))
+    if catalyst:
+        print('Mac Catalyst (they load /System/iOSSupport SwiftUI, which ours does not replace): ' + ', '.join(catalyst))
     print(f'distinct symbols imported: {len(users)}; defined by ours: {have} ({100 * have / len(users):.1f} %); '
           f'missing: {len(missing)}')
     print('\n| application | imported | defined | % |\n|---|---|---|---|')
