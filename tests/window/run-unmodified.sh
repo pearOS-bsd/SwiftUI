@@ -6,8 +6,10 @@ set -e
 mkdir -p "$1"
 out=$(cd "$1" && pwd)
 swiftc -O tests/window/ours/Sources/*.swift -o "$out/window-apple"
-swift build --package-path tests/window/ours
-build=$(swift build --package-path tests/window/ours --show-bin-path)
+# SCRATCH: build folder of another of our test packages, to reuse its SwiftUI (absolute path)
+scratch=${SCRATCH:-$PWD/tests/window/ours/.build}
+swift build --package-path tests/window/ours --scratch-path "$scratch"
+build=$(swift build --package-path tests/window/ours --scratch-path "$scratch" --show-bin-path)
 sh tools/pack-framework.sh "$build" Window "$out"
 # the program's imports from "SwiftUI" (all of them: also names that do not start with $s7SwiftUI)
 nm -um "$out/window-apple" | sed -n 's/.* external \([^ ]*\) (from SwiftUI)$/\1/p' | sort -u > "$out/want"
@@ -27,3 +29,4 @@ grep -v '^objc' "$out/run.err" | head -20
 test $alive = 1
 grep -q 'ViewRendererVendor: org.pearos.SwiftUI' "$out/run.out"
 grep -q '^window up' "$out/run.out"
+sh tests/presentation/run.sh "$out"
