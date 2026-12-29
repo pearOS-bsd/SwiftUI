@@ -80,3 +80,22 @@ SwiftUI needs:
 
 `View.sheet` is a window sheet with an `NSHostingController`, `View.alert` an `NSAlert`.  Not written:
 `confirmationDialog`, presentation detents, `interactiveDismissDisabled` on macOS sheets.
+
+## @Observable and NSAlert (2026-12-29)
+
+* **Observation.**  A program's `@Observable` classes conform to the system's `Observation.Observable`, and its imports
+  (`environment(_:)`, `@Environment(Model.self)`, `@Bindable`) name that protocol.  Ours used OpenObservation, so such
+  views never updated.  On Darwin we now link `libswiftObservation`, as Apple's SwiftUI does.  The SPI SwiftUI needs
+  (`ObservationTracking`, `_AccessList`) is declared in `upstream/SwiftUI/ObservationSPI` (written from the Apache-2.0
+  source).  The thread-specific slot the library fills the access list in is libpthread's reserved key 106
+  (`__PTK_FRAMEWORK_SWIFT_KEY6`); `ObservationRegistrar.access` reads `%gs:0x350` (lldb, macOS 26.7.2).
+* **NSAlert.**  AppKit links Apple's SwiftUICore, which dlopens SwiftUI.framework (ours), calls
+  `SwiftUIGlue2Class` and casts the object to its own `CoreGlue2`; ours was a subclass of ours and the program aborted
+  (`Could not cast value of type 'SwiftUI.SwiftUIGlue2' ... to 'SwiftUI.CoreGlue2'`).  `libPearAppleGlue.dylib`
+  (`upstream/SwiftUI/AppleGlue`, next to the framework's binary) holds a subclass of Apple's class; our own core looks
+  its glue up as `PearSwiftUIGlue2Class`.  It overrides `transformingEquivalentAttributes`, the only member an alert
+  calls; any other member of Apple's abstract class still traps.
+* **Still Apple's:** `SwiftUIGlueClass` (the first glue, `CoreGlue`) still answers with our class.  Nothing seen so far
+  casts it.
+* Test: `tests/system/run.sh` (both programs, run unchanged on ours; CI job `unmodified`).  Verified on the Mac VM:
+  same window pictures as with Apple's.  Not yet verified on pearOS.
