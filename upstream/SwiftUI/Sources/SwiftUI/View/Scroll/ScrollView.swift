@@ -168,6 +168,27 @@ private struct ScrollViewBody<Content>: View where Content: View {
     @Environment(\.scrollIndicatorVisibility) private var indicators
     @Environment(\.isScrollDisabled) private var isDisabled
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.scrollViewRegistry) private var registry
+    @Environment(\.scrollViewParent) private var parent
+    @State private var handle = ScrollViewHandle()
+
+    /// Offset that shows `frame`, given in the coordinates of the content.
+    private func offset(showing frame: CGRect, anchor: UnitPoint?) -> CGPoint {
+        let current = metrics.clamped(offset, axes: axes)
+        let viewport = metrics.viewport
+        func along(_ low: CGFloat, _ length: CGFloat, _ visible: CGFloat, _ now: CGFloat, _ unit: CGFloat?) -> CGFloat {
+            if let unit { return low + unit * length - unit * visible }
+            // As little movement as needed.
+            if low < now { return length > visible ? max(low, min(now, low + length - visible)) : low }
+            if low + length > now + visible { return length > visible ? low : low + length - visible }
+            return now
+        }
+        let target = CGPoint(
+            x: along(frame.minX, frame.width, viewport.width, current.x, anchor?.x),
+            y: along(frame.minY, frame.height, viewport.height, current.y, anchor?.y)
+        )
+        return metrics.clamped(target, axes: axes)
+    }
 
     private func shows(_ visibility: ScrollIndicatorVisibility) -> Bool {
         switch visibility.kind {
@@ -181,6 +202,7 @@ private struct ScrollViewBody<Content>: View where Content: View {
         // Opaque: the content must not show through a legacy scroller.
         let track = Color(.sRGB, white: colorScheme == .dark ? 0.17 : 0.93, opacity: 1)
         let thumb = Color.primary.opacity(0.35)
+        let _ = register()
         ScrollLayout(
             axes: axes,
             offset: offset,
@@ -189,13 +211,14 @@ private struct ScrollViewBody<Content>: View where Content: View {
             showsHorizontal: shows(indicators.horizontal),
             metrics: metrics
         ) {
-            VStack { content }
+            scrollContent
             track
             Capsule().fill(thumb)
             track
             Capsule().fill(thumb)
         }
         .clipped()
+        .background(originReader)
         .background(
             ScrollWheelReader { delta in
                 guard !isDisabled else { return false }
@@ -206,6 +229,41 @@ private struct ScrollViewBody<Content>: View where Content: View {
                 return true
             }
         )
+    }
+
+    /// Tells a reader where this scroll view is.
+    @ViewBuilder
+    private var originReader: some View {
+        if registry != nil {
+            GeometryReader { geometry in
+                let _ = (handle.origin = geometry.frame(in: .global).origin)
+                Color.clear
+            }
+        }
+    }
+
+    private func register() {
+        guard let registry else { return }
+        handle.parent = parent
+        handle.scroll = { frame, anchor in
+            offset = self.offset(showing: frame, anchor: anchor)
+        }
+        registry.register(handle)
+    }
+
+    @ViewBuilder
+    private var scrollContent: some View {
+        if registry != nil {
+            VStack { content }
+                .environment(\.scrollViewParent, handle)
+                .background(GeometryReader { geometry in
+                    let _ = (handle.contentOrigin = geometry.frame(in: .global).origin)
+                    Color.clear
+                })
+                .onPreferenceChange(ScrollViewItemsKey.self) { [handle] items in handle.items = items }
+        } else {
+            VStack { content }
+        }
     }
 }
 

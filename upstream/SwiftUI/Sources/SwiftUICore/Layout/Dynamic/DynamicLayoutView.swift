@@ -242,7 +242,7 @@ struct DynamicLayoutViewAdaptor: DynamicContainerAdaptor {
                 elementInputs.position = childGeometry.origin()
                 elementInputs.requestsLayoutComputer = true
             }
-            let outputs: _ViewOutputs
+            var outputs: _ViewOutputs
             if let transition {
                 var makeTransition = MakeTransition(
                     containerInfo: containerInfo,
@@ -256,6 +256,19 @@ struct DynamicLayoutViewAdaptor: DynamicContainerAdaptor {
                 outputs = makeTransition.outputs!
             } else {
                 outputs = body(elementInputs)
+            }
+            if elementInputs.needsGeometry, elementInputs.preferences.contains(ScrollViewItemsKey.self),
+               item.id.primaryExplicitID != nil {
+                outputs.preferences.makePreferenceTransformer(
+                    inputs: elementInputs.preferences,
+                    key: ScrollViewItemsKey.self,
+                    transform: Attribute(ScrollViewItemTransform(
+                        id: item.id,
+                        size: elementInputs.size,
+                        position: elementInputs.position,
+                        transform: elementInputs.transform
+                    ))
+                )
             }
             mutateLayoutMap({
                 $0[containerID] = LayoutProxyAttributes(

@@ -26,7 +26,8 @@ State (2026-12-25): 54 % of Apple's declared API and exported names; builds on t
 
 How OpenRenderBox draws, and how close it is to Apple: [docs/RENDERBOX.md](docs/RENDERBOX.md).
 
-`tests/probe` is one small program built against Apple's SwiftUI and against ours; `tools/probe-diff.py` compares layout, image size and pixels. `tools/interface-coverage.py` measures the declared API against Apple's `.swiftinterface`, `tools/stub-count.py` the stubs. CI: `.github/workflows/swiftui.yml`.
+`tests/probe` is one small program built against Apple's SwiftUI and against ours; `tools/probe-diff.py` compares layout, image size and pixels. `tools/interface-coverage.py` measures the declared API against Apple's `.swiftinterface`, `tools/stub-count.py` the stubs, `tools/swiftui-app-symbols.py` the
+symbols the Mac's applications import and we do not define. CI: `.github/workflows/swiftui.yml`.
 
 ### ScrollView, List, Form (pearOS code)
 
@@ -40,7 +41,11 @@ How they differ from Apple's:
 * Apple backs them with `NSScrollView` and `NSTableView`; ours stay in the view graph and move the content by an offset.
 * No row reuse, no momentum bounce, no pinned header shadow, no keyboard selection, no swipe actions, no row move or
   delete, no collapse control on sidebar sections, no `OutlineGroup` initialisers, no `Binding` collection initialisers.
-* `ScrollViewReader` and `ScrollViewProxy` are not written.
+* `ScrollViewReader` and `ScrollViewProxy.scrollTo(_:anchor:)` work as measured on Apple's (the `reader-` scenes of
+  `tests/probe-lists`): no movement for an unknown identifier, the least movement without an anchor, and only one scroll
+  view moves (the first that holds the view, the innermost of nested ones).  18 scenes give Apple's frames (in the `List` one, ours also creates the
+  rows Apple does not).  Animated scrolling, nested scroll views three deep and scroll views that overlap are not
+  measured.
 * Scroll wheel, scroller drawing, clicks and selection have not been tested by input; only layout and static drawing.
 
 `reef-src` (`SwiftUI.framework/Sources`) was checked first: its ScrollView, List and Form files declare the API with
