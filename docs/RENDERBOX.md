@@ -86,9 +86,19 @@ arm64; any run on pearOS / FreeBSD (needs `newLibraryWithSource:` of our Metal t
 CoreGraphics for the CoreGraphics path); layers, clips, radial gradients, rotated or skewed primitives, dashed and
 mitred strokes, unequal corner radii (no probe scene reaches them).
 
-The results below are from a debug build.  `swift build -c release` of `tests/probe/ours` (what the CI `probe` job
-runs) stops on the Mac VM with a Swift 6.3.3 compiler crash (`PerformanceSILLinker`, deserializing a `SwiftUI` SIL
-function); this work changes no Swift file, and the merge base was not built in release to confirm it crashes too.
+### Release builds and Apple's SwiftUICore
+
+`AppKit.swiftinterface` does `import SwiftUICore`.  Our core has the same ABI name (`-module-abi-name SwiftUI`), so a
+program that loads Apple's module next to ours sees two SIL functions per mangled name, and the compiler may take
+Apple's body for our declaration.  It then aborts with `DESERIALIZATION FAILURE ... SILFunction type mismatch`: in a
+debug build in the mandatory SIL linker, in a release build in `PerformanceSILLinker` (seen for `AnyView.init` in the
+`Containers` target).  `upstream/SwiftUI` already compiles its own targets with
+`-module-alias SwiftUICore=SwiftUIKernel`, so AppKit's import resolves to our core.  Every program built from source
+against our SwiftUI needs the same flag (`tests/*/ours/Package.swift`).  It replaces the former
+`-sil-disable-pass=mandatory-linker`, which did not cover the release pipeline.  With the alias, inlinable calls such
+as `ProposedViewSize(CGSize)` and string interpolation in `Text` compile too.
+
+The results below are the same in debug and release builds.
 
 ## Results (2026-12-28, Mac VM, x86_64, `tests/probe` built with Compute)
 

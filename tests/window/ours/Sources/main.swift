@@ -1,6 +1,5 @@
 // Window smoke program: Text, Button and a VStack of rows in an NSHostingView.
 // One source for both worlds: Apple's SwiftUI (swiftc) and ours (../ours/Package.swift).
-// No interpolation in Text literals: it is inlinable in Apple's SwiftUICore interface and aborts the compiler (see Package.swift).
 import AppKit
 import SwiftUI
 

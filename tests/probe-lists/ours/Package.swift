@@ -11,10 +11,11 @@ let package = Package(
             name: "Probe",
             dependencies: [.product(name: "SwiftUI", package: "SwiftUI")],
             path: "Sources",
-            // AppKit imports Apple's SwiftUICore; without the flag the mandatory SIL linker takes bodies of equal
-            // mangled names from it and aborts (DESERIALIZATION FAILURE).
+            // AppKit imports a module named SwiftUICore. Give it ours, as upstream/SwiftUI does for its own targets:
+            // with Apple's loaded too, the compiler takes function bodies of equal mangled names from it and
+            // aborts (DESERIALIZATION FAILURE ... SILFunction type mismatch).
             swiftSettings: [.define("USE_OUR_SWIFTUI"), .swiftLanguageMode(.v5),
-                            .unsafeFlags(["-Xllvm", "-sil-disable-pass=mandatory-linker"])]
+                            .unsafeFlags(["-module-alias", "SwiftUICore=SwiftUIKernel"])]
         ),
     ]
 )
