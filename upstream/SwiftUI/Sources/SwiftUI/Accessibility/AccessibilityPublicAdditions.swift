@@ -4,6 +4,7 @@
 //
 //  pearOS: the label, value, hint and identifier modifiers that Mac applications import.
 
+public import Foundation
 public import SwiftUICore
 
 // MARK: - View

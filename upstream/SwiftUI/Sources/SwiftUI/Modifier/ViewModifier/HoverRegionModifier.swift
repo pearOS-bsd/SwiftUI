@@ -8,6 +8,7 @@
 #if os(macOS)
 import AppKit
 #endif
+public import Foundation
 @_spi(ForSwiftUIOnly)
 public import SwiftUICore
 

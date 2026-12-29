@@ -5,8 +5,7 @@
 //  Written for pearOS (BSD-2-Clause).  `View.onScrollGeometryChange` for our ScrollView.  List does not report its
 //  geometry.
 
-#if os(macOS)
-
+public import Foundation
 @_spi(ForSwiftUIOnly)
 public import SwiftUICore
 
@@ -58,5 +57,3 @@ extension View {
         modifier(ScrollGeometryModifier(transform: transform, action: action))
     }
 }
-
-#endif
