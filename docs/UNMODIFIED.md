@@ -134,3 +134,7 @@ Written and building, behaviour NOT compared with Apple's: `ContentUnavailableVi
 Symbol effects (`symbolEffect`) load and do nothing.
 
 Fixed on the way: any `TextField` stopped the program (`Appearance.swift`: `systemAccentColor` without CoreUI).
+
+CI of this pass: GitHub's macOS runners were not available for every job, so `unmodified`, `compute`, `lists` and `grid`
+of the last commit were run on the macOS VM (x86_64): all pass, `lists` as on main before (53 of 55 scenes identical,
+the lazy rows differ).  `linux` and `macos` passed on GitHub.  arm64 was not checked for the last commit.
