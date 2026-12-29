@@ -8,6 +8,7 @@
 //  Gaps: every item is created at once (no lazy creation), and pinnedViews is
 //  accepted but headers and footers do not stick while scrolling.
 
+public import Foundation
 public import SwiftUICore
 
 extension LazyGridLayout {

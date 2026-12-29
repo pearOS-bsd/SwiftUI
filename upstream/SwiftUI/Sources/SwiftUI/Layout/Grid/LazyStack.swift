@@ -8,6 +8,7 @@
 //  As Apple's, the lazy stacks take all the width (height) offered across their axis.
 
 @_spi(ForSwiftUIOnly)
+public import Foundation
 public import SwiftUICore
 
 /// A view that arranges its children in a line that grows vertically.

@@ -5,6 +5,7 @@
 //  pearOS (BSD-2-Clause). Grid, GridRow and the grid cell modifiers.
 //  Declarations follow Apple's public interface; the layout is in GridLayout.swift.
 
+public import Foundation
 public import SwiftUICore
 
 // MARK: - Grid

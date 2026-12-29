@@ -7,6 +7,7 @@
 //
 //  Not lazy yet: every subview is created and placed.
 
+public import Foundation
 public import SwiftUICore
 
 // MARK: - GridItem
