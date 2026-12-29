@@ -11,19 +11,20 @@ import SwiftUICore
 
 // MARK: - SubmitTriggers
 
-// TODO: Expose SubmitTriggers, View.onSubmit(of:_:), and View.submitScope(_:) as public API.
-struct SubmitTriggers: OptionSet, Sendable {
-    let rawValue: Int
+// TODO: View.submitScope(_:)
+@available(SwiftUI_v3_0, *)
+public struct SubmitTriggers: OptionSet, Sendable {
+    public let rawValue: Int
 
-    init(rawValue: Int) {
+    public init(rawValue: Int) {
         self.rawValue = rawValue
     }
 
-    static var text: SubmitTriggers {
+    public static var text: SubmitTriggers {
         SubmitTriggers(rawValue: 1 << 0)
     }
 
-    static var search: SubmitTriggers {
+    public static var search: SubmitTriggers {
         SubmitTriggers(rawValue: 1 << 2)
     }
 
@@ -32,6 +33,32 @@ struct SubmitTriggers: OptionSet, Sendable {
     }
 
     static let all: SubmitTriggers = [.text, .search]
+}
+
+// MARK: - View + onSubmit
+
+@available(SwiftUI_v3_0, *)
+extension View {
+    /// Adds an action to run when the user submits a value from a view below this one.
+    nonisolated public func onSubmit(of triggers: SubmitTriggers = .text, _ action: @escaping () -> Void) -> some View {
+        modifier(OnSubmitModifier(triggers: triggers, action: action))
+    }
+}
+
+private struct OnSubmitModifier: ViewModifier {
+    var triggers: SubmitTriggers
+    var action: () -> Void
+    @Environment(\.triggerSubmission) private var outer
+
+    func body(content: Content) -> some View {
+        let outer = outer
+        return content.environment(\.triggerSubmission, TriggerSubmitAction { fired in
+            if !triggers.isDisjoint(with: fired) {
+                action()
+            }
+            outer?(fired)
+        })
+    }
 }
 
 // MARK: - TriggerSubmitAction

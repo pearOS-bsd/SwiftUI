@@ -79,36 +79,18 @@ extension MutableCollection {
 }
 
 @available(SwiftUI_v1_0, *)
-extension MutableCollection where Self: RangeReplaceableCollection {
+extension MutableCollection {
     public mutating func move(fromOffsets source: IndexSet, toOffset destination: Int) {
-        guard !source.isEmpty else { return }
-        guard destination >= 0 && destination <= count else { return }
-        
-        let sourceIndices = source.compactMap { offset -> Index? in
-            guard offset >= 0 && offset < count else { return nil }
-            return index(startIndex, offsetBy: offset)
-        }
-        
-        guard !sourceIndices.isEmpty else { return }
-        
-        let sourceElements = sourceIndices.map { self[$0] }
-        
-        var adjustedDestination = destination
-        for offset in source.sorted() {
-            if offset < destination {
-                adjustedDestination -= 1
-            }
-        }
-        
-        for offset in source.sorted(by: >) {
-            guard offset >= 0 && offset < count else { continue }
-            let indexToRemove = index(startIndex, offsetBy: offset)
-            remove(at: indexToRemove)
-        }
-        
-        if adjustedDestination >= 0 && adjustedDestination <= count {
-            let insertionIndex = index(startIndex, offsetBy: adjustedDestination)
-            insert(contentsOf: sourceElements, at: insertionIndex)
+        let elements = Array(self)
+        let moved = source.filter { elements.indices.contains($0) }
+        guard !moved.isEmpty, destination >= 0, destination <= elements.count else { return }
+        var rest = elements.indices.filter { !source.contains($0) }.map { elements[$0] }
+        let insertion = destination - moved.filter { $0 < destination }.count
+        rest.insert(contentsOf: moved.map { elements[$0] }, at: insertion)
+        var index = startIndex
+        for element in rest {
+            self[index] = element
+            formIndex(after: &index)
         }
     }
 

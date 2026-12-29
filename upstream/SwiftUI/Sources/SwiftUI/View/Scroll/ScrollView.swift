@@ -32,6 +32,9 @@ public struct ScrollView<Content>: View where Content: View {
     /// platform.
     public var showsIndicators: Bool
 
+    // pearOS: kept, ours does not bounce
+    public var _alwaysBounceAxes: Axis.Set = []
+
     /// Creates a new instance that's scrollable in the direction of the given
     /// axis and can show indicators while scrolling.
     public init(_ axes: Axis.Set = .vertical, showsIndicators: Bool = true, @ViewBuilder content: () -> Content) {
@@ -171,6 +174,7 @@ private struct ScrollViewBody<Content>: View where Content: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scrollViewRegistry) private var registry
     @Environment(\.scrollViewParent) private var parent
+    @Environment(\.scrollGeometryObservers) private var geometryObservers
     @State private var handle = ScrollViewHandle()
 
     /// Offset that shows `frame`, given in the coordinates of the content.
@@ -262,8 +266,30 @@ private struct ScrollViewBody<Content>: View where Content: View {
                     Color.clear
                 })
                 .onPreferenceChange(ScrollViewItemsKey.self) { [handle] items in handle.items = items }
+        } else if !geometryObservers.isEmpty {
+            VStack { content }
+                .background(GeometryReader { geometry in
+                    let _ = report(contentSize: geometry.size)
+                    Color.clear
+                })
         } else {
             VStack { content }
+        }
+    }
+
+    /// Tells the observers of onScrollGeometryChange, after the layout pass.
+    private func report(contentSize: CGSize) {
+        let offset = offset
+        DispatchQueue.main.async { [metrics, geometryObservers] in
+            let geometry = ScrollGeometry(
+                contentOffset: metrics.clamped(offset, axes: axes),
+                contentSize: contentSize,
+                contentInsets: EdgeInsets(),
+                containerSize: metrics.viewport
+            )
+            for observer in geometryObservers {
+                observer.changed(geometry)
+            }
         }
     }
 }

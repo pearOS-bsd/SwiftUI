@@ -3,7 +3,7 @@
 //  SwiftUI
 //
 //  pearOS: View.sheet and View.alert for macOS.  Apple presents both as window sheets (the alert is an NSAlert);
-//  so do these.  Presentation options (detents, dismissal policy) and confirmation dialogs are not written.
+//  so do these.  Presentation options (detents, dismissal policy) are not written.
 
 #if os(macOS)
 
@@ -270,9 +270,176 @@ extension View {
     }
 }
 
+// MARK: - View + confirmationDialog
+
+// On macOS a confirmation dialog is an alert sheet, so it is presented as the alert is.
+@available(SwiftUI_v3_0, *)
+extension View {
+    nonisolated public func confirmationDialog<A>(
+        _ titleKey: LocalizedStringKey,
+        isPresented: Binding<Bool>,
+        titleVisibility: Visibility = .automatic,
+        @ViewBuilder actions: () -> A
+    ) -> some View where A: View {
+        modifier(AlertModifier(
+            title: Text(titleKey), visibility: titleVisibility, isPresented: isPresented,
+            actions: actions(), message: EmptyView()
+        ))
+    }
+
+    nonisolated public func confirmationDialog<A, M>(
+        _ titleKey: LocalizedStringKey,
+        isPresented: Binding<Bool>,
+        titleVisibility: Visibility = .automatic,
+        @ViewBuilder actions: () -> A,
+        @ViewBuilder message: () -> M
+    ) -> some View where A: View, M: View {
+        modifier(AlertModifier(
+            title: Text(titleKey), visibility: titleVisibility, isPresented: isPresented,
+            actions: actions(), message: message()
+        ))
+    }
+
+    nonisolated public func confirmationDialog<A, T>(
+        _ titleKey: LocalizedStringKey,
+        isPresented: Binding<Bool>,
+        titleVisibility: Visibility = .automatic,
+        presenting data: T?,
+        @ViewBuilder actions: (T) -> A
+    ) -> some View where A: View {
+        modifier(AlertModifier(
+            title: Text(titleKey), visibility: titleVisibility, isPresented: isPresented,
+            actions: data.map(actions), message: EmptyView()
+        ))
+    }
+
+    nonisolated public func confirmationDialog<A, M, T>(
+        _ titleKey: LocalizedStringKey,
+        isPresented: Binding<Bool>,
+        titleVisibility: Visibility = .automatic,
+        presenting data: T?,
+        @ViewBuilder actions: (T) -> A,
+        @ViewBuilder message: (T) -> M
+    ) -> some View where A: View, M: View {
+        modifier(AlertModifier(
+            title: Text(titleKey), visibility: titleVisibility, isPresented: isPresented,
+            actions: data.map(actions), message: data.map(message)
+        ))
+    }
+
+    @_disfavoredOverload
+    nonisolated public func confirmationDialog<S, A>(
+        _ title: S,
+        isPresented: Binding<Bool>,
+        titleVisibility: Visibility = .automatic,
+        @ViewBuilder actions: () -> A
+    ) -> some View where S: StringProtocol, A: View {
+        modifier(AlertModifier(
+            title: Text(title), visibility: titleVisibility, isPresented: isPresented,
+            actions: actions(), message: EmptyView()
+        ))
+    }
+
+    @_disfavoredOverload
+    nonisolated public func confirmationDialog<S, A, M>(
+        _ title: S,
+        isPresented: Binding<Bool>,
+        titleVisibility: Visibility = .automatic,
+        @ViewBuilder actions: () -> A,
+        @ViewBuilder message: () -> M
+    ) -> some View where S: StringProtocol, A: View, M: View {
+        modifier(AlertModifier(
+            title: Text(title), visibility: titleVisibility, isPresented: isPresented,
+            actions: actions(), message: message()
+        ))
+    }
+
+    @_disfavoredOverload
+    nonisolated public func confirmationDialog<S, A, T>(
+        _ title: S,
+        isPresented: Binding<Bool>,
+        titleVisibility: Visibility = .automatic,
+        presenting data: T?,
+        @ViewBuilder actions: (T) -> A
+    ) -> some View where S: StringProtocol, A: View {
+        modifier(AlertModifier(
+            title: Text(title), visibility: titleVisibility, isPresented: isPresented,
+            actions: data.map(actions), message: EmptyView()
+        ))
+    }
+
+    @_disfavoredOverload
+    nonisolated public func confirmationDialog<S, A, M, T>(
+        _ title: S,
+        isPresented: Binding<Bool>,
+        titleVisibility: Visibility = .automatic,
+        presenting data: T?,
+        @ViewBuilder actions: (T) -> A,
+        @ViewBuilder message: (T) -> M
+    ) -> some View where S: StringProtocol, A: View, M: View {
+        modifier(AlertModifier(
+            title: Text(title), visibility: titleVisibility, isPresented: isPresented,
+            actions: data.map(actions), message: data.map(message)
+        ))
+    }
+
+    nonisolated public func confirmationDialog<A>(
+        _ title: Text,
+        isPresented: Binding<Bool>,
+        titleVisibility: Visibility = .automatic,
+        @ViewBuilder actions: () -> A
+    ) -> some View where A: View {
+        modifier(AlertModifier(
+            title: title, visibility: titleVisibility, isPresented: isPresented,
+            actions: actions(), message: EmptyView()
+        ))
+    }
+
+    nonisolated public func confirmationDialog<A, M>(
+        _ title: Text,
+        isPresented: Binding<Bool>,
+        titleVisibility: Visibility = .automatic,
+        @ViewBuilder actions: () -> A,
+        @ViewBuilder message: () -> M
+    ) -> some View where A: View, M: View {
+        modifier(AlertModifier(
+            title: title, visibility: titleVisibility, isPresented: isPresented,
+            actions: actions(), message: message()
+        ))
+    }
+
+    nonisolated public func confirmationDialog<A, T>(
+        _ title: Text,
+        isPresented: Binding<Bool>,
+        titleVisibility: Visibility = .automatic,
+        presenting data: T?,
+        @ViewBuilder actions: (T) -> A
+    ) -> some View where A: View {
+        modifier(AlertModifier(
+            title: title, visibility: titleVisibility, isPresented: isPresented,
+            actions: data.map(actions), message: EmptyView()
+        ))
+    }
+
+    nonisolated public func confirmationDialog<A, M, T>(
+        _ title: Text,
+        isPresented: Binding<Bool>,
+        titleVisibility: Visibility = .automatic,
+        presenting data: T?,
+        @ViewBuilder actions: (T) -> A,
+        @ViewBuilder message: (T) -> M
+    ) -> some View where A: View, M: View {
+        modifier(AlertModifier(
+            title: title, visibility: titleVisibility, isPresented: isPresented,
+            actions: data.map(actions), message: data.map(message)
+        ))
+    }
+}
+
 // The title, the buttons and the message are read as platform item lists, as menus do.
 private struct AlertModifier<Actions: View, Message: View>: ViewModifier {
     var title: Text
+    var visibility: Visibility = .automatic
     @Binding var isPresented: Bool
     var actions: Actions
     var message: Message
@@ -284,7 +451,7 @@ private struct AlertModifier<Actions: View, Message: View>: ViewModifier {
                     PlatformItemListReader(flags: AllPlatformItemListFlags.self) { messageList in
                         AlertHost(
                             isPresented: $isPresented,
-                            title: titleList.items.first?.text?.string ?? "",
+                            title: visibility == .hidden ? "" : titleList.items.first?.text?.string ?? "",
                             actions: actionList.items,
                             message: messageList.items.compactMap { $0.text?.string }.joined(separator: "\n")
                         )

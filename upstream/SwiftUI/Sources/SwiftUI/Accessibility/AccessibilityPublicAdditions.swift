@@ -171,3 +171,54 @@ extension ModifiedContent where Modifier == AccessibilityAttachmentModifier {
         update(AccessibilityProperties.IdentifierKey.self, replacing: AccessibilityIdentifierStorage(identifier))
     }
 }
+
+// MARK: - Input labels, sort priority, custom attribute
+
+@available(SwiftUI_v2_0, *)
+extension ModifiedContent where Modifier == AccessibilityAttachmentModifier {
+    @_disfavoredOverload
+    nonisolated public func accessibilityInputLabels<S>(
+        _ inputLabels: [S]
+    ) -> ModifiedContent<Content, Modifier> where S: StringProtocol {
+        modifier.storage.value.properties.inputLabels = inputLabels.map { Text($0) }
+        return self
+    }
+
+    nonisolated public func accessibilitySortPriority(_ sortPriority: Double) -> ModifiedContent<Content, Modifier> {
+        modifier.storage.value.properties.sortPriority = sortPriority
+        return self
+    }
+
+    nonisolated public func accessibilityCustomAttribute(
+        _ name: String,
+        value: Bool
+    ) -> ModifiedContent<Content, Modifier> {
+        var attributes = modifier.storage.value.properties.customAttributes ?? AccessibilityCustomAttributes()
+        attributes[name] = .nsNumber(NSNumber(value: value))
+        modifier.storage.value.properties.customAttributes = attributes
+        return self
+    }
+}
+
+@available(SwiftUI_v2_0, *)
+extension View {
+    @_disfavoredOverload
+    nonisolated public func accessibilityInputLabels<S>(
+        _ inputLabels: [S]
+    ) -> ModifiedContent<Self, AccessibilityAttachmentModifier> where S: StringProtocol {
+        accessibility().accessibilityInputLabels(inputLabels)
+    }
+
+    nonisolated public func accessibilitySortPriority(
+        _ sortPriority: Double
+    ) -> ModifiedContent<Self, AccessibilityAttachmentModifier> {
+        accessibility().accessibilitySortPriority(sortPriority)
+    }
+
+    nonisolated public func accessibilityCustomAttribute(
+        _ name: String,
+        value: Bool
+    ) -> ModifiedContent<Self, AccessibilityAttachmentModifier> {
+        accessibility().accessibilityCustomAttribute(name, value: value)
+    }
+}

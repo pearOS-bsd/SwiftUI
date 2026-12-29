@@ -145,7 +145,9 @@ package protocol DefaultAccentColorProvider {
 
 extension EnvironmentValues {
     package var systemAccentColor: Color {
-        #if os(macOS)
+        // pearOS: the accent colour's asset is read through CoreUI; without it appearance(allowsVibrantBlending:) is a
+        // trap, so every TextField stopped the program
+        #if os(macOS) && SWIFTUI_LINK_COREUI
         guard let systemAccentValueProvider else {
             return .blue
         }

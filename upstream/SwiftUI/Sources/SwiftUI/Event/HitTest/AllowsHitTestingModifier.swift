@@ -110,3 +110,7 @@ private struct AllowsHitTestingFilter: StatefulRule {
         }
     }
 }
+
+// pearOS: Mac applications import the witness table of this conformance
+@available(SwiftUI_v1_0, *)
+extension _AllowsHitTestingModifier: ViewModifier {}

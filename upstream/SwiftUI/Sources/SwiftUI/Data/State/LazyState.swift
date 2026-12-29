@@ -114,6 +114,33 @@ extension LazyState where Value: ExpressibleByNilLiteral {
 @available(*, unavailable)
 extension LazyState.Storage: Sendable {}
 
+// MARK: - LazyState2
+
+// pearOS: the wrapper Preview imports: LazyState under its second name, without initialisers for nil.
+@_spi(Private)
+@available(SwiftUI_v5_0, *)
+@propertyWrapper
+public struct LazyState2<Value>: DynamicProperty {
+    private var state: LazyState<Value>
+
+    public init(wrappedValue thunk: @autoclosure @escaping () -> Value) {
+        state = LazyState(wrappedValue: thunk())
+    }
+
+    public var wrappedValue: Value {
+        get { state.wrappedValue }
+        nonmutating set { state.wrappedValue = newValue }
+    }
+
+    public var projectedValue: Binding<Value> {
+        state.projectedValue
+    }
+}
+
+@_spi(Private)
+@available(*, unavailable)
+extension LazyState2: Sendable {}
+
 // MARK: - LazyStatePropertyBox
 
 private struct LazyStatePropertyBox<Value>: DynamicPropertyBox {
