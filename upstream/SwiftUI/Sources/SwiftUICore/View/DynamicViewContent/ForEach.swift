@@ -8,7 +8,11 @@
 
 import Foundation
 package import OpenAttributeGraphShims
+#if canImport(Darwin)
+@_spi(SwiftUI) import Observation
+#else
 @_spi(SwiftUI) import OpenObservation
+#endif
 
 // MARK: - ForEach
 

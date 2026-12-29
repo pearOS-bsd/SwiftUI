@@ -16,6 +16,10 @@ Source snapshots taken on 2026-12-25, without upstream git history.
 
 Headers from Apple open source inside these trees (APSL-2.0, Apache-2.0) keep their own notices.
 
+`SwiftUI/ObservationSPI/` is ours: an interface of the system's Observation module written from
+https://github.com/swiftlang/swift `stdlib/public/Observation` (Apache-2.0 with Runtime Library Exception).  On Darwin
+our SwiftUI links the system's Observation, as Apple's does; `OpenObservation` is used only elsewhere.
+
 ## Renamed
 In file and directory names and file contents, except in `LICENSE` / `NOTICE` files and in every line containing
 `Copyright`:

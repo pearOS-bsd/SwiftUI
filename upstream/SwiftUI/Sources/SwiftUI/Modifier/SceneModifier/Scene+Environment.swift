@@ -10,7 +10,11 @@ public import OpenCombine
 #else
 public import Combine
 #endif
+#if canImport(Darwin)
+public import Observation
+#else
 public import OpenObservation
+#endif
 import SwiftUICore
 
 extension Scene {

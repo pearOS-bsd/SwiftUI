@@ -8,8 +8,27 @@
 
 import Foundation
 package import OpenAttributeGraphShims
+#if canImport(Darwin)
+@_spi(SwiftUI)
+package import Observation
+#else
 @_spi(SwiftUI)
 package import OpenObservation
+#endif
+
+// MARK: - _ThreadLocal
+
+#if canImport(Darwin)
+// libswiftObservation keeps the access list being filled in the thread-specific slot that libpthread reserves for it
+// (__PTK_FRAMEWORK_SWIFT_KEY6 = 106, tls_key::observation_transaction in swift/Threading/TLSKeys.h); its
+// ObservationRegistrar.access(_:keyPath:) reads %gs:0x350 (macOS 26.7.2 x86_64).  The accessor is not exported.
+private struct _ThreadLocal {
+    static var value: UnsafeMutableRawPointer? {
+        get { pthread_getspecific(pthread_key_t(106)) }
+        set { pthread_setspecific(pthread_key_t(106), newValue) }
+    }
+}
+#endif
 
 // MARK: - ObservationEntry
 

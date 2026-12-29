@@ -16,7 +16,11 @@ import OpenCombine
 #else
 import Combine
 #endif
+#if canImport(Darwin)
+import Observation
+#else
 import OpenObservation
+#endif
 
 // MARK: - AppDelegate [TODO]
 

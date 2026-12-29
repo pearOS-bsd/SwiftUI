@@ -8,7 +8,11 @@
 //  ID: F6975D1F800AFE6093C23B3DBD777BCF (SwiftUICore)
 
 import OpenAttributeGraphShims
+#if canImport(Darwin)
+public import Observation
+#else
 public import OpenObservation
+#endif
 
 // MARK: State
 

@@ -5,7 +5,11 @@
 //  Audited for 6.5.4
 //  Status: Complete
 
+#if canImport(Darwin)
+public import Observation
+#else
 public import OpenObservation
+#endif
 
 // MARK: - Environment + Observable
 

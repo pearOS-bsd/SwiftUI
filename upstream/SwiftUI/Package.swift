@@ -223,6 +223,9 @@ var sharedSwiftSettings: [SwiftSetting] = [
     .unsafeFlags(["-Xfrontend", "-experimental-spi-only-imports"]),
     // Apple's AppKit imports a module named SwiftUICore; our core is compiled under another name (same ABI name)
     .unsafeFlags(["-module-alias", "SwiftUICore=SwiftUIKernel"]),
+    // Apple's SwiftUI observes with the system's Observation module (programs' @Observable classes conform to its
+    // protocol) and uses its SPI, which the SDK's interface leaves out.
+    .unsafeFlags(["-I", "\(Context.packageDirectory)/ObservationSPI"], .when(platforms: .darwinPlatforms)),
     // Swift 6.3.3 can crash while indexing UIKit or AppKit with the private framework shims.
     // Keep source indexing enabled while skipping imported system modules.
     .unsafeFlags(["-index-ignore-system-modules"], .when(platforms: [.macOS, .iOS, .visionOS])),
@@ -683,7 +686,7 @@ let swiftUICoreTarget = Target.target(
         .product(name: "OpenQuartzCoreShims", package: "OpenCoreGraphics"),
         .product(name: "OpenAttributeGraphShims", package: "OpenAttributeGraph"),
         .product(name: "OpenRenderBoxShims", package: "OpenRenderBox"),
-        .product(name: "OpenObservation", package: "OpenObservation"),
+        .product(name: "OpenObservation", package: "OpenObservation", condition: .when(platforms: .nonDarwinPlatforms)),
     ] + (swiftUIRenderCondition && symbolLocatorCondition ? ["SwiftUISymbolDualTestsSupport"] : []),
     path: "Sources/SwiftUICore",
     cSettings: sharedCSettings,

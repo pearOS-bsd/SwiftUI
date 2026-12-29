@@ -13,7 +13,11 @@ public import OpenCombine
 #else
 public import Combine
 #endif
+#if canImport(Darwin)
+public import Observation
+#else
 public import OpenObservation
+#endif
 
 /// A property wrapper type that you use to create an AppKit app delegate.
 ///

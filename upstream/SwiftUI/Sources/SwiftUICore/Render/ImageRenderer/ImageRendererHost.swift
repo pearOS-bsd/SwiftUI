@@ -14,7 +14,11 @@ public import OpenCombine
 public import Combine
 #endif
 public import OpenCoreGraphicsShims
+#if canImport(Darwin)
+public import Observation
+#else
 public import OpenObservation
+#endif
 import OpenRenderBoxShims
 
 // MARK: - ImageRenderer
