@@ -98,4 +98,18 @@ SwiftUI needs:
 * **Still Apple's:** `SwiftUIGlueClass` (the first glue, `CoreGlue`) still answers with our class.  Nothing seen so far
   casts it.
 * Test: `tests/system/run.sh` (both programs, run unchanged on ours; CI job `unmodified`).  Verified on the Mac VM:
-  same window pictures as with Apple's.  Not yet verified on pearOS.
+  same window pictures as with Apple's.
+* pearOS (private `dv26` VM, current dyld, `tools/swiftui.sh` with the branch's package artifact): both programs
+  choose ours; the `@Observable` program's body follows every change, the alert stays up without aborting.  Their
+  windows did not show in the screenshots (with Apple's SwiftUI neither), so pictures are not compared there.
+
+## First Apple applications on pearOS (2026-12-29)
+
+Copied from a Mac into the test VM only.
+
+* **QuickTime Player** (34 imports, none missing) runs on our SwiftUI (release from `main`): opens an MP4, the
+  controls are drawn as with Apple's, the play button works and the time advances.  The video picture is not drawn,
+  with either SwiftUI.
+* **Contacts** (238 imports, none missing after `Color(_:bundle:)`): stops with Apple's SwiftUI already, inside
+  `+[CNContactStore initialize]` (no contacts daemon; the Objective-C exception then crashes in `_Unwind_RaiseException`).
+  Not run on ours; not a SwiftUI matter.
