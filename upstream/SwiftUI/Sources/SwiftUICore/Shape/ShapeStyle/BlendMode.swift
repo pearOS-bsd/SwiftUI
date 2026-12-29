@@ -9,6 +9,7 @@
 
 /// Modes for compositing a view with overlapping content.
 @available(SwiftUI_v1_0, *)
+@frozen
 public enum BlendMode: Sendable {
     case normal
     case multiply

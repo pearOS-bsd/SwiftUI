@@ -72,6 +72,7 @@ public import class Foundation.UserDefaults
 @available(SwiftUI_v1_0, *)
 @propertyWrapper
 @dynamicMemberLookup
+@frozen
 public struct Binding<Value> {
 
     /// The binding's transaction.

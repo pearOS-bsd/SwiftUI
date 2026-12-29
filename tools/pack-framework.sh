@@ -17,10 +17,17 @@ name=/System/Library/Frameworks/SwiftUI.framework/Versions/A/SwiftUI
 grep -v "/$program\\.build/" "$build/$program.product/Objects.LinkFileList" | sed "s/^'//; s/'\$//" > "$out/objects"
 F="$out/SwiftUI.framework"
 mkdir -p "$F/Versions/A"
+# Apple moved SwiftUICore's types out of SwiftUI (@_originallyDefinedIn), so SwiftUI's extensions of them are mangled as
+# if in the same module (EnvironmentValuesV7dismiss); ours carry the extension mark (EnvironmentValuesVAAE7dismiss).
+# Export both names for one function.
+xargs nm -gUj < "$out/objects" | grep '^_' | sort -u > "$out/defined"
+sed -n 's/^\(_\$s7SwiftUI[0-9][0-9]*[A-Za-z0-9_]*[VOC]\)AAE\(.*\)$/\1AAE\2 \1\2/p' "$out/defined" |
+    awk 'NR==FNR { have[$1]=1; next } !($2 in have) && !seen[$2]++' "$out/defined" - > "$out/aliases"
 # -not_for_dyld_shared_cache: the objects carry interposing tuples, which ld refuses for an install name in /System.
 swiftc -emit-library -o "$F/Versions/A/SwiftUI" -module-name SwiftUIPack @"$out/objects" -lc++ \
     -Xlinker -install_name -Xlinker "$name" -Xlinker -current_version -Xlinker 7.5.3 \
     -Xlinker -compatibility_version -Xlinker 1.0 -Xlinker -not_for_dyld_shared_cache \
+    -Xlinker -alias_list -Xlinker "$out/aliases" \
     -framework Foundation -framework AppKit -framework CoreGraphics -framework CoreText -framework QuartzCore \
     -framework CoreFoundation -framework ApplicationServices \
     -L "$(xcode-select -p)/usr/lib" -lswiftDemangle -lAccessibility -lMobileGestalt

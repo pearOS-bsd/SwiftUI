@@ -102,6 +102,7 @@ extension TableColumn where Sort == Never, Label == Text {
 }
 
 @available(SwiftUI_v3_0, *)
+@frozen
 public struct TupleTableColumnContent<RowValue, Sort, T>: TableColumnContent
     where RowValue: Identifiable, Sort: SortComparator {
     public typealias TableRowValue = RowValue
