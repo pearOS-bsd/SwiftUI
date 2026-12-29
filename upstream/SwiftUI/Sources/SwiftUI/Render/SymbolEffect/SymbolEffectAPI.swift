@@ -677,4 +677,53 @@ extension _SymbolEffect.ReplaceConfiguration {
         }
     }
 }
+#elseif canImport(Symbols)
+
+// pearOS: without SWIFTUI_LINK_SYMBOLS symbol effects are not animated, but programs that use them must load.  The
+// stored properties are Apple's: programs set them themselves (the initialiser is emitted into them).
+
+@_spi(Private) public import SwiftUICore
+public import Symbols
+
+@available(SwiftUI_v5_0, *)
+@frozen
+public struct _IndefiniteSymbolEffectModifier: ViewModifier {
+    @usableFromInline
+    var config: SymbolEffectConfiguration
+
+    @usableFromInline
+    var options: SymbolEffectOptions
+
+    @usableFromInline
+    var isActive: Bool
+
+    @usableFromInline
+    init(config: SymbolEffectConfiguration, options: SymbolEffectOptions, isActive: Bool) {
+        self.config = config
+        self.options = options
+        self.isActive = isActive
+    }
+
+    public func body(content: Content) -> some View {
+        content
+    }
+}
+
+@available(*, unavailable)
+extension _IndefiniteSymbolEffectModifier: Sendable {}
+
+@available(SwiftUI_v5_0, *)
+extension View {
+    @_alwaysEmitIntoClient
+    nonisolated public func symbolEffect<T>(
+        _ effect: T,
+        options: SymbolEffectOptions = .default,
+        isActive: Bool = true
+    ) -> some View where T: IndefiniteSymbolEffect, T: Symbols.SymbolEffect {
+        modifier(_IndefiniteSymbolEffectModifier(
+            config: effect.configuration, options: options, isActive: isActive
+        ))
+    }
+}
+
 #endif
