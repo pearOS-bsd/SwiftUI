@@ -3,7 +3,7 @@ name: package
 # iso tools/swiftui.sh downloads.  Published from main only; other runs keep it as an artifact.
 on:
   push:
-    branches: [main]
+    branches: [main, feat/swiftui-system]
     paths: ['upstream/**', 'tools/pack-framework.sh', 'tools/package-framework.sh', '.github/workflows/package.yml']
   workflow_dispatch:
 
