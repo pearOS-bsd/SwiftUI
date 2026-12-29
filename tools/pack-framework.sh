@@ -31,6 +31,16 @@ swiftc -emit-library -o "$F/Versions/A/SwiftUI" -module-name SwiftUIPack @"$out/
     -framework Foundation -framework AppKit -framework CoreGraphics -framework CoreText -framework QuartzCore \
     -framework CoreFoundation -framework ApplicationServices \
     -L "$(xcode-select -p)/usr/lib" -lswiftDemangle -lAccessibility -lMobileGestalt
+# what Apple's SwiftUICore (loaded for AppKit) asks of SwiftUI.framework: a separate image, so that its references
+# bind to Apple's core and not to ours.  SwiftUICore lets the client named SwiftUI link it.
+root=$(cd "$(dirname "$0")/.." && pwd)
+swiftc -c -O -parse-as-library -module-name PearAppleGlue -I "$root/upstream/SwiftUI/AppleGlue" \
+    -o "$out/glue.o" "$root/upstream/SwiftUI/AppleGlue/Glue.swift"
+# a bundle: ld takes -client_name only for bundles and programs
+clang -bundle -o "$F/Versions/A/libPearAppleGlue.dylib" "$out/glue.o" -isysroot "$(xcrun --show-sdk-path)" \
+    -L "$(xcrun --show-sdk-path)/usr/lib/swift" -F "$(xcrun --show-sdk-path)/System/Library/Frameworks" \
+    -Wl,-client_name,SwiftUI -framework SwiftUICore -framework Foundation
+codesign -f -s - "$F/Versions/A/libPearAppleGlue.dylib"
 ln -sfh A "$F/Versions/Current"
 ln -sf Versions/Current/SwiftUI "$F/SwiftUI"
 # the resources of the packages (materials, strings) where Bundle(identifier: "org.pearos.SwiftUI") finds them

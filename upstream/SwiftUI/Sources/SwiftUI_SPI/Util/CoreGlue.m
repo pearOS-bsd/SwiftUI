@@ -49,7 +49,7 @@ void *getSwiftUIGlue2ClassSymbolLoc() {
     static void *ptr;
     if (ptr == NULL) {
         @try {
-            ptr = dlsym(SwiftUILibrary(), "SwiftUIGlue2Class");
+            ptr = dlsym(SwiftUILibrary(), "PearSwiftUIGlue2Class");
         } @finally {
         }
     }

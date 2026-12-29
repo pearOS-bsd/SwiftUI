@@ -141,11 +141,34 @@ final public class SwiftUIGlue: CoreGlue {
 
 // MARK: - SwiftUIGlue2
 
+#if !canImport(Darwin)
 @_spi(ForSwiftUIOnly)
 @_silgen_name("SwiftUIGlue2Class")
 public func SwiftUIGlue2Class() -> CoreGlue2.Type {
     SwiftUIGlue2.self
 }
+#else
+// Our core asks for its glue under a name of its own: "SwiftUIGlue2Class" is what Apple's SwiftUICore (loaded for
+// AppKit) looks up in SwiftUI.framework, and it needs a subclass of its own CoreGlue2 (../../AppleGlue).
+@_spi(ForSwiftUIOnly)
+@_silgen_name("PearSwiftUIGlue2Class")
+public func PearSwiftUIGlue2Class() -> CoreGlue2.Type {
+    SwiftUIGlue2.self
+}
+
+@_spi(ForSwiftUIOnly)
+@_silgen_name("SwiftUIGlue2Class")
+public func SwiftUIGlue2Class() -> AnyClass {
+    var info = Dl_info()
+    guard dladdr(#dsohandle, &info) != 0, let image = info.dli_fname else { return SwiftUIGlue2.self }
+    let glue = URL(fileURLWithPath: String(cString: image)).deletingLastPathComponent()
+        .appendingPathComponent("libPearAppleGlue.dylib").path
+    guard let handle = dlopen(glue, RTLD_NOW), let make = dlsym(handle, "PearAppleCoreGlue2Class") else {
+        return SwiftUIGlue2.self
+    }
+    return unsafeBitCast(make, to: (@convention(c) () -> AnyClass).self)()
+}
+#endif
 
 @_spi(ForSwiftUIOnly)
 #if canImport(ObjectiveC)

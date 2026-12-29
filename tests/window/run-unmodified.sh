@@ -30,3 +30,4 @@ test $alive = 1
 grep -q 'ViewRendererVendor: org.pearos.SwiftUI' "$out/run.out"
 grep -q '^window up' "$out/run.out"
 sh tests/presentation/run.sh "$out"
+sh tests/system/run.sh "$out"
