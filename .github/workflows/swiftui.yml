@@ -6,6 +6,12 @@ on:
     paths: ['upstream/**', 'tests/probe/**', 'tests/window/**', 'tools/**', '.github/workflows/swiftui.yml', 'tests/probe-lists/**', 'tests/grid/**', 'tests/containers/**']
   workflow_dispatch:
 
+# GitHub drops a macOS job when no runner takes it in time ("The job was not acquired by Runner of type hosted"):
+# do not let runs of older commits of the same branch compete for the runners.
+concurrency:
+  group: swiftui-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   macos:
     runs-on: macos-26
@@ -58,6 +64,9 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 120
     continue-on-error: true
+    env:
+      # without it OpenAttributeGraph uses its own unfinished backend and the program crashes
+      SWIFTUI_OPENATTRIBUTESHIMS_COMPUTE: 1
     steps:
       - uses: actions/checkout@v4
       - name: Select the newest Xcode
