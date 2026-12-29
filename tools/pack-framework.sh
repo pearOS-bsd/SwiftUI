@@ -1,0 +1,30 @@
+#!/bin/sh
+# Make SwiftUI.framework, under Apple's install name, from the objects of a built program package (macOS only).
+# Already compiled programs that import Apple's SwiftUI then load ours with
+#   DYLD_FRAMEWORK_PATH=<out-dir> ./program
+# usage: pack-framework.sh <package .build/<triple>/<config>> <program target to leave out> <out-dir>
+#   e.g. swift build --package-path tests/window/ours
+#        sh tools/pack-framework.sh tests/window/ours/.build/x86_64-apple-macosx/debug Window out
+# Everything (SwiftUI, SwiftUICore's sources, Compute, OpenRenderBox) goes into the one image: a program built with the
+# SDK binds its symbols to "SwiftUI" (the SDK's SwiftUI re-exports SwiftUICore).  Apple's SwiftUICore stays loaded for
+# AppKit, so the runtime reports duplicate class names.
+set -e
+build=$(cd "$1" && pwd)
+program=$2
+mkdir -p "$3"
+out=$(cd "$3" && pwd)
+name=/System/Library/Frameworks/SwiftUI.framework/Versions/A/SwiftUI
+grep -v "/$program\\.build/" "$build/$program.product/Objects.LinkFileList" | sed "s/^'//; s/'\$//" > "$out/objects"
+F="$out/SwiftUI.framework"
+mkdir -p "$F/Versions/A"
+# -not_for_dyld_shared_cache: the objects carry interposing tuples, which ld refuses for an install name in /System.
+swiftc -emit-library -o "$F/Versions/A/SwiftUI" -module-name SwiftUIPack @"$out/objects" -lc++ \
+    -Xlinker -install_name -Xlinker "$name" -Xlinker -current_version -Xlinker 7.5.3 \
+    -Xlinker -compatibility_version -Xlinker 1.0 -Xlinker -not_for_dyld_shared_cache \
+    -framework Foundation -framework AppKit -framework CoreGraphics -framework CoreText -framework QuartzCore \
+    -framework CoreFoundation -framework ApplicationServices \
+    -L "$(xcode-select -p)/usr/lib" -lswiftDemangle -lAccessibility -lMobileGestalt
+ln -sfh A "$F/Versions/Current"
+ln -sf Versions/Current/SwiftUI "$F/SwiftUI"
+codesign -f -s - "$F/Versions/A/SwiftUI"
+echo "$F"
