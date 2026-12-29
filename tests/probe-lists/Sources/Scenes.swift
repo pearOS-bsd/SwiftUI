@@ -217,3 +217,15 @@ struct Numbers: View {
         }),
     ]
 }
+
+// MARK: - Lazy stacks
+
+@MainActor var moreScenes: [Scene0] {
+    [
+        Scene0("lazy-v", 200, 100, LazyVStack { box("a", 40, 20); box("b", 60, 30) }.rec("stack")),
+        Scene0("lazy-v-leading", 200, 100, LazyVStack(alignment: .leading, spacing: 4) { box("a", 40, 20); box("b", 60, 30) }.rec("stack")),
+        Scene0("lazy-h", 200, 100, LazyHStack { box("a", 40, 20); box("b", 60, 30) }.rec("stack")),
+        Scene0("lazy-h-top", 200, 100, LazyHStack(alignment: .top, spacing: 4) { box("a", 40, 20); box("b", 60, 30) }.rec("stack")),
+        Scene0("lazy-v-scroll", 200, 100, ScrollView { LazyVStack(spacing: 0) { box("a", 40, 20); box("b", 60, 30) }.rec("stack") }),
+    ]
+}

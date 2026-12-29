@@ -52,7 +52,7 @@ func f(_ v: CGFloat) -> String { String(format: "%.2f", Double(v)) }
 MainActor.assumeIsolated {
     NSApplication.shared.setActivationPolicy(.accessory)
     let only = option("--only") ?? ""
-    for scene in scrollScenes + listScenes + formScenes + readerScenes where scene.name.hasPrefix(only) {
+    for scene in scrollScenes + listScenes + formScenes + readerScenes + moreScenes where scene.name.hasPrefix(only) {
         run(scene)
     }
 }
