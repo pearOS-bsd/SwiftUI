@@ -91,6 +91,17 @@ final class WindowController<Content>: NSWindowController, NSWindowDelegate wher
         }
         let proposal = item.defaultSize.map { _ProposedSize($0) } ?? WindowSizeConstants.defaultProposedSize
         window.setContentSize(hostingVC.host.sizeThatFits(proposal))
+        // `.windowResizability(.contentSize)`: the window has the sizes its content can have.
+        if item.resizability == .contentSize {
+            let minimum = hostingVC.host.sizeThatFits(_ProposedSize(width: 0, height: 0))
+            let maximum = hostingVC.host.sizeThatFits(_ProposedSize(width: .infinity, height: .infinity))
+            if minimum == maximum {
+                window.styleMask.remove(.resizable)
+            } else {
+                window.contentMinSize = minimum
+                window.contentMaxSize = maximum
+            }
+        }
         placeWindow(window)
     }
 

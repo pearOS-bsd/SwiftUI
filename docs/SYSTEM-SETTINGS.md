@@ -28,4 +28,6 @@ Apple's SwiftUI 26.7.2 (dyld cache of the Mac VM, decompiled with Zword) and pro
 - Search suggestions are shown in a panel under the field, only for the menu placement; `searchCompletion` is not written.
 - `onReselect` works on rows of a `List`, not on tabs.
 - `PPTTestCase` writes its start and end to the log; Apple reports them to its harness.
+- A window of ours has its content below the title bar, Apple's reaches under it: a new window group window is 900x482
+  here and 900x450 there. `GeometryReader` global frames differ with it (seen in tests/settings).
 - `PathToken` is encoded as Swift encodes an enum; Apple's stored form was not compared.
