@@ -18,6 +18,8 @@ echo "imports $(wc -l < "$out/settings.want"), missing $(wc -l < "$out/settings.
 test ! -s "$out/settings.missing" || { cat "$out/settings.missing"; exit 1; }
 # Both programs click and type in a real window: on a busy machine a step can come late (Apple's too).  Run the pair up
 # to three times; it passes when one run of ours says what Apple's run just before it said.
+# the steps wait three times as long: a runner under load delivers clicks and focus changes late
+export SETTINGS_SLOW="${SETTINGS_SLOW:-3}"
 for attempt in 1 2 3
 do
     "$out/settings" > "$out/settings.apple" 2> "$out/settings.apple.err" ||

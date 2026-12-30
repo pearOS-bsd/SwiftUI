@@ -44,6 +44,21 @@ struct XTagKey<V: Hashable>: _ViewTraitKey {
     static var defaultValue: Value { .untagged }
 }
 
+struct FixedSidebarTraitKey: _ViewTraitKey {
+    static var defaultValue: Bool { false }
+}
+
+private struct FixedSidebarKey: EnvironmentKey {
+    static var defaultValue: Bool { false }
+}
+
+extension EnvironmentValues {
+    var isSidebarFixed: Bool {
+        get { self[FixedSidebarKey.self] }
+        set { self[FixedSidebarKey.self] = newValue }
+    }
+}
+
 extension View {
     func xtag<V: Hashable>(_ tag: V) -> some View { _trait(XTagKey<V>.self, .tagged(tag)) }
 }
