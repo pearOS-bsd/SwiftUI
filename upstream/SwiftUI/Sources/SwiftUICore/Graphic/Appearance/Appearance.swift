@@ -206,18 +206,19 @@ package struct SystemColorAppearance: _ResolvedAppearance, Hashable {
         defer { _ = object(appearanceClass, "setCurrentAppearance:", previous) }
         guard let dynamic = object(colorClass, name),
               let space = object(spaceClass, "sRGBColorSpace"),
-              let color = object(dynamic, "colorUsingColorSpace:", space),
-              let value = (color as? NSObject)?.value(forKey: "CGColor")
+              let color = object(dynamic, "colorUsingColorSpace:", space) as? NSObject
         else {
             return nil
         }
-        let cgColor = value as! CGColor
-        guard let components = cgColor.components, components.count == 4 else { return nil }
+        // Key-value coding answers CGFloat properties, not CGColor.
+        func component(_ key: String) -> Float {
+            Float((color.value(forKey: key) as? Double) ?? 0)
+        }
         return Color.Resolved(
-            red: Float(components[0]),
-            green: Float(components[1]),
-            blue: Float(components[2]),
-            opacity: Float(components[3])
+            red: component("redComponent"),
+            green: component("greenComponent"),
+            blue: component("blueComponent"),
+            opacity: component("alphaComponent")
         )
     }
 

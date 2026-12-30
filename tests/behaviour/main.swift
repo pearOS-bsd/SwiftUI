@@ -35,6 +35,7 @@ func run(_ index: Int) {
     window.isReleasedWhenClosed = false
     window.backgroundColor = .white
     window.contentView = host
+    window.initialFirstResponder = host
     window.orderFrontRegardless()
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
         host.layoutSubtreeIfNeeded()
