@@ -61,15 +61,24 @@ class AppDelegate: NSResponder, NSApplicationDelegate {
         makeMainMenu(updateImmediately: true)
         commandsListVersion = (graph.rootCommandsList ?? CommandsList(items: [])).version
         graph.addObserver(self)
-        // The first scene that is not hidden at launch is the primary one.
-        guard let item = graph.rootSceneList?.items.first(where: { $0.defaultVisibility != .hidden && $0.kind != .settings }) else { return }
-        makeWindow(item)
+        // The first scene that is not hidden at launch is the primary one.  When every scene is hidden, the first one
+        // still gets its window, which is not put on screen: its content runs, and `openWindow` shows that window
+        // (System Settings starts so).
+        let items = graph.rootSceneList?.items.filter { $0.kind != .settings } ?? []
+        if let item = items.first(where: { $0.defaultVisibility != .hidden }) {
+            makeWindow(item)
+        } else if let item = items.first {
+            makeWindow(item, shown: false)
+        }
     }
 
     /// The windows the scenes have open.
     private var windows: [(id: SceneID, value: AnyHashable?, controller: NSWindowController)] = []
 
-    private func makeWindow(_ item: SceneList.Item, value: AnyHashable? = nil) {
+    /// The window of a hidden scene that was not put on screen yet.
+    private weak var unshownWindow: NSWindow?
+
+    private func makeWindow(_ item: SceneList.Item, value: AnyHashable? = nil, shown: Bool = true) {
         let sizingOptions: NSHostingSizingOptions = item.resizability == .contentSize
             ? [.minSize, .maxSize]
             : (_SemanticFeature_v4.isEnabled ? .minSize : .standardBounds)
@@ -90,15 +99,25 @@ class AppDelegate: NSResponder, NSApplicationDelegate {
         /* SwiftUI Addition End */
         let windowVC = WindowController(hostingVC, item: item, sceneStorageValues: sceneStorageValues)
         windows.append((item.id, value, windowVC))
-        windowVC.showWindow(nil)
+        if shown {
+            windowVC.showWindow(nil)
+        } else {
+            unshownWindow = windowVC.window
+        }
         windowVC.applyPlacement()
     }
 
     private func forgetClosedWindows() {
-        windows.removeAll { !($0.controller.window.map { $0.isVisible || $0.isMiniaturized } ?? false) }
+        windows.removeAll { entry in
+            guard let window = entry.controller.window else { return true }
+            return !(window.isVisible || window.isMiniaturized || window === unshownWindow)
+        }
     }
 
     private func show(_ window: NSWindow) {
+        if window === unshownWindow {
+            unshownWindow = nil
+        }
         window.deminiaturize(nil)
         window.makeKeyAndOrderFront(nil)
     }
@@ -137,8 +156,8 @@ class AppDelegate: NSResponder, NSApplicationDelegate {
     func openWindow(id: String) -> Bool {
         guard let item = graph.rootSceneList?.items.first(where: { $0.id == .string(id) }) else { return false }
         forgetClosedWindows()
-        if item.kind == .singleWindow,
-           let window = windows.first(where: { $0.id == item.id })?.controller.window {
+        if let window = windows.first(where: { $0.id == item.id })?.controller.window,
+           item.kind == .singleWindow || window === unshownWindow {
             show(window)
             return true
         }
