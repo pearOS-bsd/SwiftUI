@@ -208,6 +208,8 @@ struct Program: App {
         WindowGroup("Primary") {
             Primary()
         }
+        // onChange of a Scene runs in the app's graph (System Settings uses it)
+        .onChange(of: 0) {}
         Window("Hidden", id: "hidden") {
             Text("hidden").frame(width: 100, height: 100)
         }
