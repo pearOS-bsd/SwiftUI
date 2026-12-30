@@ -55,6 +55,8 @@ class AppDelegate: NSResponder, NSApplicationDelegate {
     }
 
     func applicationWillFinishLaunching(_ notification: Notification) {
+        // The application's own delegate hears it too; only what we do not implement is forwarded by itself.
+        appDelegate?.applicationWillFinishLaunching?(notification)
         Update.begin()
         defer { Update.end() }
         // FIXME
