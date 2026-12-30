@@ -33,14 +33,32 @@ public struct HelpLink: View {
     }
 
     public var body: some View {
-        HelpButton(action: action).fixedSize()
+        HelpButtonView(action: action).fixedSize()
     }
 }
 
 @available(*, unavailable)
 extension HelpLink: Sendable {}
 
-private struct HelpButton: NSViewRepresentable {
+/// The round button with a question mark that opens a page of a help book.
+public struct HelpButton: View {
+    var anchor: String
+    var book: String
+
+    public init(anchor: String, book: String) {
+        self.anchor = anchor
+        self.book = book
+    }
+
+    public var body: some View {
+        HelpLink(anchor: anchor, book: book)
+    }
+}
+
+@available(*, unavailable)
+extension HelpButton: Sendable {}
+
+private struct HelpButtonView: NSViewRepresentable {
     var action: () -> Void
 
     @MainActor

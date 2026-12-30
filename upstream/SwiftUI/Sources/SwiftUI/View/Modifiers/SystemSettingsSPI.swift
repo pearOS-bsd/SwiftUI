@@ -203,6 +203,37 @@ public struct PPTTestCase {
 @available(*, unavailable)
 extension PPTTestCase: Sendable {}
 
+extension PPTTestCase {
+    /// Scrolls as `performScrollTest(_:)` does, then calls `onComplete`.
+    public func performScrollTest(_ proxy: ScrollViewProxy, onComplete: ((PPTTestCase) -> Void)?) {
+        performScrollTest(proxy)
+        let test = self
+        // after the scroll to the end and back
+        DispatchQueue.main.async {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { onComplete?(test) }
+        }
+    }
+
+    /// Resizes the key window to a smaller frame and back, then finishes the test.
+    public func performResizeTest(onComplete: ((PPTTestCase) -> Void)?) {
+        startTest()
+        let test = self
+        DispatchQueue.main.async {
+            let window = NSApp.keyWindow ?? NSApp.mainWindow
+            let frame = window?.frame ?? .zero
+            var smaller = frame
+            smaller.size.width *= 0.75
+            smaller.size.height *= 0.75
+            window?.setFrame(smaller, display: true)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                window?.setFrame(frame, display: true)
+                test.finishTest()
+                onComplete?(test)
+            }
+        }
+    }
+}
+
 /// The test cases of the views that are on screen.
 @MainActor
 enum PPTTests {

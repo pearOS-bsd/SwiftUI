@@ -63,6 +63,47 @@ extension View {
     }
 }
 
+// MARK: - GlassEffectContainer
+
+/// Glass shapes that are near each other merge in Apple's; here each view draws its own glass.
+@available(SwiftUI_v6_0, *)
+public struct GlassEffectContainer<Content>: View where Content: View {
+    var spacing: CGFloat?
+    var content: Content
+
+    public init(spacing: CGFloat? = nil, @ViewBuilder content: () -> Content) {
+        self.spacing = spacing
+        self.content = content()
+    }
+
+    public var body: some View {
+        content
+    }
+}
+
+// MARK: - GlassEffectTransition
+
+/// How glass comes and goes.  Ours appears and disappears at once, which is what `identity` asks for.
+@available(SwiftUI_v6_0, *)
+public struct GlassEffectTransition: Sendable {
+    enum Kind: Sendable {
+        case matchedGeometry, materialize, identity
+    }
+
+    var kind: Kind
+
+    public static var matchedGeometry: GlassEffectTransition { .init(kind: .matchedGeometry) }
+    public static var materialize: GlassEffectTransition { .init(kind: .materialize) }
+    public static var identity: GlassEffectTransition { .init(kind: .identity) }
+}
+
+@available(SwiftUI_v6_0, *)
+extension View {
+    nonisolated public func glassEffectTransition(_ transition: GlassEffectTransition) -> some View {
+        self
+    }
+}
+
 private func glassCornerRadius(of shape: some Shape, in size: CGSize) -> CGFloat {
     if let rounded = shape as? RoundedRectangle {
         return rounded.cornerSize.width

@@ -44,6 +44,45 @@ extension HorizontalAlignment {
     public static let listRowSeparatorLeading = HorizontalAlignment(ListRowSeparatorLeadingAlignment.self)
 }
 
+private enum ListRowSeparatorTrailingAlignment: AlignmentID {
+    static func defaultValue(in context: ViewDimensions) -> CGFloat {
+        context[.trailing]
+    }
+}
+
+@available(SwiftUI_v4_0, *)
+extension HorizontalAlignment {
+    public static let listRowSeparatorTrailing = HorizontalAlignment(ListRowSeparatorTrailingAlignment.self)
+}
+
+// MARK: - listRowSeparator
+
+@available(SwiftUI_v3_0, *)
+extension View {
+    nonisolated public func listRowSeparator(_ visibility: Visibility, edges: VerticalEdge.Set = .all) -> some View {
+        modifier(ListRowSeparatorModifier(hidden: visibility == .hidden ? edges : [], tint: nil))
+    }
+
+    nonisolated public func listRowSeparatorTint(_ color: Color?, edges: VerticalEdge.Set = .all) -> some View {
+        modifier(ListRowSeparatorModifier(hidden: [], tint: edges.contains(.bottom) ? color : nil))
+    }
+}
+
+/// Adds to what another of these modifiers has set on the same row.
+private struct ListRowSeparatorModifier: ViewModifier {
+    var hidden: VerticalEdge.Set
+    var tint: Color?
+
+    func body(content: Content) -> some View {
+        content.transformTrait(ListRowSeparatorTraitKey.self) { value in
+            value.hidden.formUnion(hidden)
+            if let tint {
+                value.tint = tint
+            }
+        }
+    }
+}
+
 // MARK: - accessibilityIgnoresInvertColors
 
 // pearOS has no colour inversion, so there is nothing to keep from being inverted.

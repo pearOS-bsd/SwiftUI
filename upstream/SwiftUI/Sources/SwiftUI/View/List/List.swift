@@ -326,6 +326,7 @@ private struct ListBody<SelectionValue, Content>: View where SelectionValue: Has
         }
         ForEach(rows) { item in
             row(item, metrics: metrics, isLast: isLast && !showsFooter && item.id == rows.last?.id,
+                hiddenBelow: separatorHidden(above: item, in: rows),
                 odd: alternates == true && (rows.firstIndex { $0.id == item.id }.map { rows.distance(from: rows.startIndex, to: $0) % 2 == 1 } ?? false))
         }
         if showsFooter {
@@ -352,7 +353,7 @@ private struct ListBody<SelectionValue, Content>: View where SelectionValue: Has
         }
     }
 
-    private func row(_ item: Subview, metrics: ListMetrics, isLast: Bool, odd: Bool) -> some View {
+    private func row(_ item: Subview, metrics: ListMetrics, isLast: Bool, hiddenBelow: Bool, odd: Bool) -> some View {
         let insets = item[ListRowInsetsTraitKey.self]
         let tag: SelectionValue? = item.containerValues.tag(for: SelectionValue.self)
         let isSelected = tag.map { selection.contains($0) } ?? false
@@ -393,10 +394,12 @@ private struct ListBody<SelectionValue, Content>: View where SelectionValue: Has
             }
         }
         .overlay(alignment: .bottom) {
-            if metrics.separators, !isLast {
-                separatorLine(metrics)
+            let separator = item[ListRowSeparatorTraitKey.self]
+            if metrics.separators, !isLast, !hiddenBelow, !separator.hidden.contains(.bottom) {
+                separatorLine(metrics, tint: separator.tint)
             }
         }
+        .tint(item[ListItemTintTraitKey.self]?.color)
         .contentShape(Rectangle())
         .onTapGesture {
             guard let tag else { return }
@@ -424,8 +427,15 @@ private struct ListBody<SelectionValue, Content>: View where SelectionValue: Has
         #endif
     }
 
-    private func separatorLine(_ metrics: ListMetrics) -> some View {
-        Color.primary.opacity(0.1)
+    /// Whether the row under `item` hides its top separator, which is the one under `item`.
+    private func separatorHidden(above item: Subview, in rows: SubviewsCollection) -> Bool {
+        guard let index = rows.firstIndex(where: { $0.id == item.id }) else { return false }
+        let next = rows.index(after: index)
+        return next < rows.endIndex && rows[next][ListRowSeparatorTraitKey.self].hidden.contains(.top)
+    }
+
+    private func separatorLine(_ metrics: ListMetrics, tint: Color? = nil) -> some View {
+        (tint ?? Color.primary.opacity(0.1))
             .frame(height: 1)
             .padding(.leading, metrics.separatorMargin.leading)
             .padding(.trailing, metrics.separatorMargin.trailing)

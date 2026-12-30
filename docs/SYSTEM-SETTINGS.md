@@ -25,7 +25,7 @@ Apple's SwiftUI 26.7.2 (dyld cache of the Mac VM, decompiled with Zword) and pro
 - The Window menu entry of a `Window` is not written.
 - `NavigationControlGroupStyle` looks like the automatic one.
 - `fixedSidebar` keeps the sidebar whatever the column visibility says; our split view has no divider to drag there.
-- Search suggestions are shown in a panel under the field, only for the menu placement; `searchCompletion` is not written.
+- Search suggestions are shown in a panel under the field, only for the menu placement; a click on a suggestion with `searchCompletion` puts its text in the field.
 - `onReselect` works on rows of a `List`, not on tabs.
 - `PPTTestCase` writes its start and end to the log; Apple reports them to its harness.
 - A window of ours has its content below the title bar, Apple's reaches under it: a new window group window is 900x482

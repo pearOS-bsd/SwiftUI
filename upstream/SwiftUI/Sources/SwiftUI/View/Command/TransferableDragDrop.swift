@@ -31,18 +31,18 @@ extension View {
 }
 
 /// Runs the run loop until `done`, for a second at most: AppKit asks for the data of a drag at once.
-private func wait(_ done: () -> Bool) {
+func waitForDrag(_ done: () -> Bool) {
     let limit = Date(timeIntervalSinceNow: 1)
     while !done(), Date() < limit {
         RunLoop.current.run(mode: .default, before: Date(timeIntervalSinceNow: 0.005))
     }
 }
 
-private final class Box<Value>: @unchecked Sendable {
+final class DragBox<Value>: @unchecked Sendable {
     var value: Value?
 }
 
-private final class DragSource: NSObject, NSDraggingSource {
+final class DragSource: NSObject, NSDraggingSource {
     weak var view: NSView?
     var dragging = false
 
@@ -56,19 +56,24 @@ private final class DragSource: NSObject, NSDraggingSource {
 
     @MainActor
     func begin<T: Transferable>(_ payload: T, image: NSImage?) {
-        guard !dragging, let view, let event = NSApp.currentEvent,
-              event.type == .leftMouseDragged || event.type == .leftMouseDown else { return }
         let provider = NSItemProvider()
         provider.register(payload)
+        begin(provider, image: image)
+    }
+
+    @MainActor
+    func begin(_ provider: NSItemProvider, image: NSImage?) {
+        guard !dragging, let view, let event = NSApp.currentEvent,
+              event.type == .leftMouseDragged || event.type == .leftMouseDown else { return }
         let item = NSPasteboardItem()
         for type in provider.registeredTypeIdentifiers {
-            let data = Box<Data>()
-            let finished = Box<Bool>()
+            let data = DragBox<Data>()
+            let finished = DragBox<Bool>()
             _ = provider.loadDataRepresentation(forTypeIdentifier: type) { result, _ in
                 data.value = result
                 finished.value = true
             }
-            wait { finished.value == true }
+            waitForDrag { finished.value == true }
             if let value = data.value {
                 item.setData(value, forType: NSPasteboard.PasteboardType(type))
             }
@@ -81,7 +86,7 @@ private final class DragSource: NSObject, NSDraggingSource {
     }
 }
 
-private struct DragSourceView: NSViewRepresentable {
+struct DragSourceView: NSViewRepresentable {
     var source: DragSource
 
     func makeNSView(context: Context) -> NSView { NSView() }
@@ -158,13 +163,13 @@ private struct DropArea<T: Transferable>: NSViewRepresentable {
                         return nil
                     }
                 }
-                let value = Box<T>()
-                let finished = Box<Bool>()
+                let value = DragBox<T>()
+                let finished = DragBox<Bool>()
                 _ = provider.loadTransferable(type: T.self) { result in
                     value.value = try? result.get()
                     finished.value = true
                 }
-                wait { finished.value == true }
+                waitForDrag { finished.value == true }
                 if let loaded = value.value {
                     values.append(loaded)
                 }

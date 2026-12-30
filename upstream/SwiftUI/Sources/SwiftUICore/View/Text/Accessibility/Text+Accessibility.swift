@@ -384,3 +384,13 @@ extension Text {
         return nil
     }
 }
+
+// MARK: - Text + accessibilityLabel
+
+@available(SwiftUI_v3_0, *)
+extension Text {
+    /// The text that VoiceOver reads in place of this one.
+    public func accessibilityLabel(_ label: Text) -> Text {
+        modified(with: .anyTextModifier(AccessibilityTextModifier(.init(label: label))))
+    }
+}

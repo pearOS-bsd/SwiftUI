@@ -112,6 +112,12 @@ final class ScrollViewRegistry: @unchecked Sendable {
         }
     }
 
+    func scroll(toRect rect: CGRect, anchor: UnitPoint?) {
+        for handle in entries.compactMap(\.handle) {
+            handle.scroll?(rect, anchor)
+        }
+    }
+
     /// Scrolls every scroll view to the top or to the bottom of its content.
     func scrollAll(to anchor: UnitPoint) {
         let y: CGFloat = anchor == .top ? 0 : 1_000_000

@@ -198,3 +198,56 @@ extension View {
         _trait(ListRowBackgroundTraitKey.self, view.map { AnyView($0) })
     }
 }
+
+// MARK: - ListRowSeparatorTraitKey
+
+/// The separators of a row that are hidden, and the colour of those that are not.
+struct ListRowSeparatorTraitKey: _ViewTraitKey {
+    struct Value {
+        var hidden: VerticalEdge.Set = []
+        var tint: Color?
+    }
+
+    static var defaultValue: Value { .init() }
+}
+
+extension ListRowSeparatorTraitKey: Sendable {}
+
+// MARK: - listItemTint
+
+@available(SwiftUI_v2_0, *)
+public struct ListItemTint: Sendable {
+    var color: Color
+
+    public static func fixed(_ tint: Color) -> ListItemTint {
+        ListItemTint(color: tint)
+    }
+
+    public static func preferred(_ tint: Color) -> ListItemTint {
+        ListItemTint(color: tint)
+    }
+
+    public static let monochrome = ListItemTint(color: .primary)
+}
+
+@usableFromInline
+struct ListItemTintTraitKey: _ViewTraitKey {
+    @inlinable
+    static var defaultValue: ListItemTint? { nil }
+
+    @usableFromInline
+    typealias Value = ListItemTint?
+}
+
+@available(SwiftUI_v2_0, *)
+extension View {
+    @inlinable
+    nonisolated public func listItemTint(_ tint: ListItemTint?) -> some View {
+        _trait(ListItemTintTraitKey.self, tint)
+    }
+
+    @inlinable
+    nonisolated public func listItemTint(_ tint: Color?) -> some View {
+        listItemTint(tint.map { .fixed($0) })
+    }
+}

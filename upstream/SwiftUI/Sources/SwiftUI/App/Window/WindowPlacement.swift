@@ -86,6 +86,28 @@ extension Scene {
     }
 }
 
+// MARK: - windowShouldClose
+
+/// What `windowShouldClose` of a scene gave; two are equal only if they are the same one.
+final class WindowCloseProvider: Equatable {
+    let shouldClose: () -> Bool
+
+    init(_ shouldClose: @escaping () -> Bool) {
+        self.shouldClose = shouldClose
+    }
+
+    static func == (lhs: WindowCloseProvider, rhs: WindowCloseProvider) -> Bool {
+        lhs === rhs
+    }
+}
+
+extension Scene {
+    /// Asked when the user closes a window of the scene.
+    nonisolated public func windowShouldClose(_ shouldClose: @escaping () -> Bool) -> some Scene {
+        modifier(SceneItemModifier(change: SceneItemChange(shouldClose: WindowCloseProvider(shouldClose))))
+    }
+}
+
 extension NSScreen {
     /// AppKit measures from the bottom left corner of the first screen, a placement from the top left one.
     var displayProxy: DisplayProxy {

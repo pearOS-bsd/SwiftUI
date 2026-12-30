@@ -24,6 +24,7 @@ extension View {
 private struct InspectorModifier<Column: View>: ViewModifier {
     @Binding var isPresented: Bool
     var column: Column
+    @State private var width: CGFloat?
 
     func body(content: Content) -> some View {
         HStack(spacing: 0) {
@@ -31,7 +32,8 @@ private struct InspectorModifier<Column: View>: ViewModifier {
             if isPresented {
                 // 270 pt, the separator included: measured on Apple's (tests/names)
                 column
-                    .frame(width: 270)
+                    .onPreferenceChange(InspectorWidthKey.self) { width = $0 }
+                    .frame(width: width ?? 270)
                     .frame(maxHeight: .infinity)
                     .overlay(Divider(), alignment: .leading)
             }

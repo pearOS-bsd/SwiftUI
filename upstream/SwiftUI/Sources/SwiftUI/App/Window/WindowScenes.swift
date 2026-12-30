@@ -110,6 +110,7 @@ struct SceneItemChange: Equatable {
     var restorable: Bool?
     var accessibilityIdentifier: String?
     var placement: WindowPlacementProvider?
+    var shouldClose: WindowCloseProvider?
     #endif
 
     /// Adds the values of `other`.
@@ -126,6 +127,7 @@ struct SceneItemChange: Equatable {
         restorable = other.restorable ?? restorable
         accessibilityIdentifier = other.accessibilityIdentifier ?? accessibilityIdentifier
         placement = other.placement ?? placement
+        shouldClose = other.shouldClose ?? shouldClose
         #endif
     }
 }

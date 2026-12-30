@@ -24,4 +24,5 @@ check() { # name, source, extra swiftc flags
 
 check rest tests/rest/main.swift ""
 check rest-scenes tests/rest/scenes.swift -parse-as-library
+check rest-apps tests/rest/apps.swift ""
 test $fail = 0

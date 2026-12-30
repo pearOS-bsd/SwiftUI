@@ -72,6 +72,10 @@ final class WindowController<Content>: NSWindowController, NSWindowDelegate wher
         sceneStorageValues.persistValues(to: state)
     }
 
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        item.change.shouldClose?.shouldClose() ?? true
+    }
+
     func window(_ window: NSWindow, didDecodeRestorableState state: NSCoder) {
         sceneStorageValues.restoreValues(from: state)
     }
