@@ -100,7 +100,6 @@ final class WindowController<Content>: NSWindowController, NSWindowDelegate wher
             window?.setAccessibilityIdentifier(identifier)
         }
         sizeAndPlaceWindow()
-        applyPlacement()
     }
 
     private func sizeAndPlaceWindow() {
@@ -123,7 +122,8 @@ final class WindowController<Content>: NSWindowController, NSWindowDelegate wher
         placeWindow(window)
     }
 
-    private func applyPlacement() {
+    /// `defaultWindowPlacement`: after the window is on screen, which is where AppKit cascades it.
+    func applyPlacement() {
         guard let window, let provider = item.change.placement, let screen = NSScreen.main else { return }
         let host = hostingVC.host
         let placement = provider.make(
@@ -134,8 +134,6 @@ final class WindowController<Content>: NSWindowController, NSWindowDelegate wher
             window.setContentSize(size)
         }
         if let position = placement.position {
-            // or showWindow moves the window again
-            shouldCascadeWindows = false
             let top = NSScreen.screens.first?.frame.maxY ?? screen.frame.maxY
             window.setFrameTopLeftPoint(NSPoint(x: position.x, y: top - position.y))
         }

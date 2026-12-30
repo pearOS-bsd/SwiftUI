@@ -91,6 +91,7 @@ class AppDelegate: NSResponder, NSApplicationDelegate {
         let windowVC = WindowController(hostingVC, item: item, sceneStorageValues: sceneStorageValues)
         windows.append((item.id, value, windowVC))
         windowVC.showWindow(nil)
+        windowVC.applyPlacement()
     }
 
     private func forgetClosedWindows() {
