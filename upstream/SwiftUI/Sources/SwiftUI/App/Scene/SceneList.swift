@@ -41,6 +41,7 @@ extension SceneList {
         var activationConditions: Set<String>?
         var resizability: WindowResizability.Role = .automatic
         var defaultVisibility: Visibility = .automatic
+        var change = SceneItemChange()
         var defaultPosition: UnitPoint?
         var defaultSize: CGSize?
         // var restorationBehavior: SceneRestorationBehavior.Role

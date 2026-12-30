@@ -100,9 +100,31 @@ extension Scene {
 struct SceneItemChange: Equatable {
     var resizability: WindowResizability.Role?
     var defaultVisibility: Visibility?
+    #if os(macOS)
+    var toolbarStyle: NSWindow.ToolbarStyle?
+    var showsTitle: Bool?
+    var hidesTitleBar: Bool?
+    var level: WindowLevel.Role?
+    var dragsByBackground: Bool?
+    var removesCommands: Bool?
+    #endif
+
+    /// Adds the values of `other`.
+    mutating func merge(_ other: SceneItemChange) {
+        resizability = other.resizability ?? resizability
+        defaultVisibility = other.defaultVisibility ?? defaultVisibility
+        #if os(macOS)
+        toolbarStyle = other.toolbarStyle ?? toolbarStyle
+        showsTitle = other.showsTitle ?? showsTitle
+        hidesTitleBar = other.hidesTitleBar ?? hidesTitleBar
+        level = other.level ?? level
+        dragsByBackground = other.dragsByBackground ?? dragsByBackground
+        removesCommands = other.removesCommands ?? removesCommands
+        #endif
+    }
 }
 
-private struct SceneItemModifier: PrimitiveSceneModifier {
+struct SceneItemModifier: PrimitiveSceneModifier {
     var change: SceneItemChange
 
     static func _makeScene(
@@ -133,6 +155,10 @@ private struct ApplySceneItemChange: Rule {
             if let visibility = change.defaultVisibility {
                 result.items[index].defaultVisibility = visibility
             }
+            result.items[index].change.merge(change)
+            if change.removesCommands == true {
+                result.items[index].options.insert(.commandsRemoved)
+            }
         }
         return result
     }
@@ -145,6 +171,23 @@ private struct ApplySceneItemChange: Rule {
 @MainActor
 @preconcurrency
 public struct OpenWindowAction {
+    /// Opens the window that presents values of the given type, or brings the one already presenting `value` forward.
+    public func callAsFunction<D>(value: D) where D: Decodable, D: Encodable, D: Hashable {
+        open(id: nil, value: AnyHashable(value), type: D.self)
+    }
+
+    public func callAsFunction<D>(id: String, value: D) where D: Decodable, D: Encodable, D: Hashable {
+        open(id: id, value: AnyHashable(value), type: D.self)
+    }
+
+    private func open(id: String?, value: AnyHashable, type: Any.Type) {
+        guard let delegate = NSApplication.shared.delegate as? AppDelegate,
+              delegate.openWindow(id: id, value: value, type: type) else {
+            Log.runtimeIssues("openWindow: no scene presents the value %@", ["\(type)" as NSString])
+            return
+        }
+    }
+
     public func callAsFunction(id: String) {
         guard let delegate = NSApplication.shared.delegate as? AppDelegate, delegate.openWindow(id: id) else {
             Log.runtimeIssues("openWindow: no scene has the identifier %@", [id as NSString])

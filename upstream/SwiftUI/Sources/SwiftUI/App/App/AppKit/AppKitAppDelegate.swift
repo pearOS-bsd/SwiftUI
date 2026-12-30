@@ -62,14 +62,14 @@ class AppDelegate: NSResponder, NSApplicationDelegate {
         commandsListVersion = (graph.rootCommandsList ?? CommandsList(items: [])).version
         graph.addObserver(self)
         // The first scene that is not hidden at launch is the primary one.
-        guard let item = graph.rootSceneList?.items.first(where: { $0.defaultVisibility != .hidden }) else { return }
+        guard let item = graph.rootSceneList?.items.first(where: { $0.defaultVisibility != .hidden && $0.kind != .settings }) else { return }
         makeWindow(item)
     }
 
     /// The windows the scenes have open.
-    private var windows: [(id: SceneID, controller: NSWindowController)] = []
+    private var windows: [(id: SceneID, value: AnyHashable?, controller: NSWindowController)] = []
 
-    private func makeWindow(_ item: SceneList.Item) {
+    private func makeWindow(_ item: SceneList.Item, value: AnyHashable? = nil) {
         let sizingOptions: NSHostingSizingOptions = item.resizability == .contentSize
             ? [.minSize, .maxSize]
             : (_SemanticFeature_v4.isEnabled ? .minSize : .standardBounds)
@@ -77,6 +77,7 @@ class AppDelegate: NSResponder, NSApplicationDelegate {
         let sceneStorageValues = SceneStorageValues()
         let hostingVC = NSHostingController(
             rootView: item.value.view
+                .environment(\.presentedWindowValue, value)
                 .rootEnvironment(sceneStorageValues: sceneStorageValues)
                 .frame(maxWidth: maximumFrameLength, maxHeight: maximumFrameLength)
         )
@@ -88,18 +89,56 @@ class AppDelegate: NSResponder, NSApplicationDelegate {
         }
         /* SwiftUI Addition End */
         let windowVC = WindowController(hostingVC, item: item, sceneStorageValues: sceneStorageValues)
-        windows.append((item.id, windowVC))
+        windows.append((item.id, value, windowVC))
         windowVC.showWindow(nil)
+    }
+
+    private func forgetClosedWindows() {
+        windows.removeAll { !($0.controller.window.map { $0.isVisible || $0.isMiniaturized } ?? false) }
+    }
+
+    private func show(_ window: NSWindow) {
+        window.deminiaturize(nil)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    /// `openWindow(value:)`: the window that presents the value comes forward, or the group gets a new one.
+    func openWindow(id: String?, value: AnyHashable, type: Any.Type) -> Bool {
+        guard let item = graph.rootSceneList?.items.first(where: { item in
+            guard case let .windowGroup(configuration) = item.value,
+                  let presented = configuration.presentationDataType, presented == type else { return false }
+            return id == nil || item.id == .string(id!)
+        }) else { return false }
+        forgetClosedWindows()
+        if let window = windows.first(where: { $0.id == item.id && $0.value == value })?.controller.window {
+            show(window)
+            return true
+        }
+        Update.ensure {
+            makeWindow(item, value: value)
+        }
+        return true
+    }
+
+    func openSettings() {
+        guard let item = graph.rootSceneList?.items.first(where: { $0.kind == .settings }) else { return }
+        forgetClosedWindows()
+        if let window = windows.first(where: { $0.id == item.id })?.controller.window {
+            show(window)
+            return
+        }
+        Update.ensure {
+            makeWindow(item)
+        }
     }
 
     /// `openWindow(id:)`: a `Window` scene has one window, which comes to the front; a window group gets a new one.
     func openWindow(id: String) -> Bool {
         guard let item = graph.rootSceneList?.items.first(where: { $0.id == .string(id) }) else { return false }
-        windows.removeAll { !($0.controller.window.map { $0.isVisible || $0.isMiniaturized } ?? false) }
+        forgetClosedWindows()
         if item.kind == .singleWindow,
            let window = windows.first(where: { $0.id == item.id })?.controller.window {
-            window.deminiaturize(nil)
-            window.makeKeyAndOrderFront(nil)
+            show(window)
             return true
         }
         Update.ensure {

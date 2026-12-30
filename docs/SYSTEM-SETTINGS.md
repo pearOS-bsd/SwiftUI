@@ -22,7 +22,7 @@ Apple's SwiftUI 26.7.2 (dyld cache of the Mac VM, decompiled with Zword) and pro
 
 ## Ours, and where it differs
 
-- `openWindow(value:)`, window groups with a presented value and the Window menu entry of a `Window` are not written.
+- The Window menu entry of a `Window` is not written.
 - `NavigationControlGroupStyle` looks like the automatic one.
 - `fixedSidebar` keeps the sidebar whatever the column visibility says; our split view has no divider to drag there.
 - Search suggestions are shown in a panel under the field, only for the menu placement; `searchCompletion` is not written.

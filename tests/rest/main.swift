@@ -36,6 +36,10 @@ struct Root: View {
             DisclosureGroup("More", isExpanded: $model.expanded) {
                 Text("inside").onAppear { appeared.append("inside") }
             }
+            // legacy alerts on siblings: Apple honours only the outermost one of a view and its ancestors
+            .alert(item: $model.item) { item in
+                Alert(title: Text(item.id), dismissButton: .default(Text("Fine")) { print("action: fine") })
+            }
             List([Item(id: "leaf"), Item(id: "branch", children: [Item(id: "child")])], children: \.children) { item in
                 Text(item.id).onAppear { appeared.append(item.id) }
             }
@@ -46,9 +50,6 @@ struct Root: View {
                 .alignmentGuide(.leading) { _ in 5 }
                 .allowsHitTesting(false)
                 .background(GeometryReader { proxy in report("guided", proxy.size) })
-        }
-        .alert(item: $model.item) { item in
-            Alert(title: Text(item.id), dismissButton: .default(Text("Fine")) { print("action: fine") })
         }
         .alert(isPresented: $model.failed, error: Failure()) {
             Button("Retry") { print("action: retry") }

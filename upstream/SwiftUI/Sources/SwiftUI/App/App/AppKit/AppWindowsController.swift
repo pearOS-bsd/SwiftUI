@@ -26,7 +26,8 @@ final class WindowController<Content>: NSWindowController, NSWindowDelegate wher
         self.item = item
         self.sceneStorageValues = sceneStorageValues
         super.init(window: nil)
-        barAppearanceBridge.defaultTitle = item.title ?? Text(currentAppName())
+        barAppearanceBridge.defaultTitle = item.title
+            ?? Text(verbatim: item.kind == .settings ? "\(currentAppName()) Settings" : currentAppName())
         barAppearanceBridge.lastEnvironment = item.environment
         hostingVC.host.delegate = self
     }
@@ -81,6 +82,16 @@ final class WindowController<Content>: NSWindowController, NSWindowDelegate wher
         Update.ensure {
             let host = hostingVC.host
             updateBarAppearanceBridge(preferences: host.viewGraph.preferenceValues(), host: host)
+        }
+        if let window {
+            item.change.apply(to: window)
+            if item.change.showsTitle == false || item.change.hidesTitleBar == true {
+                barAppearanceBridge.platformStorage.defaultWindowTitleVisibility = .hidden
+            }
+            if item.kind == .settings {
+                window.styleMask.remove([.resizable, .miniaturizable])
+                window.toolbarStyle = .preference
+            }
         }
         sizeAndPlaceWindow()
     }

@@ -3,7 +3,7 @@ name: swiftui
 # program against both (tests/probe).  No Apple private frameworks are used or downloaded.
 on:
   push:
-    paths: ['upstream/**', 'tests/probe/**', 'tests/window/**', 'tools/**', '.github/workflows/swiftui.yml', 'tests/probe-lists/**', 'tests/grid/**', 'tests/containers/**', 'tests/presentation/**', 'tests/system/**', 'tests/names/**', 'tests/symbols/**', 'tests/settings/**']
+    paths: ['upstream/**', 'tests/probe/**', 'tests/window/**', 'tools/**', '.github/workflows/swiftui.yml', 'tests/probe-lists/**', 'tests/grid/**', 'tests/containers/**', 'tests/presentation/**', 'tests/system/**', 'tests/names/**', 'tests/symbols/**', 'tests/settings/**', 'tests/rest/**']
   workflow_dispatch:
 
 # GitHub drops a macOS job when no runner takes it in time ("The job was not acquired by Runner of type hosted"):
@@ -183,6 +183,8 @@ jobs:
         run: sh tests/symbols/run.sh out
       - name: Scenes, windows and the names System Settings imports as Apple's
         run: sh tests/settings/run.sh out
+      - name: Alerts, outlines, settings scene and value window groups as Apple's
+        run: sh tests/rest/run.sh out
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -195,3 +197,7 @@ jobs:
             out/presentation.ours
             out/settings.apple
             out/settings.ours
+            out/rest.apple
+            out/rest.ours
+            out/rest-scenes.apple
+            out/rest-scenes.ours
