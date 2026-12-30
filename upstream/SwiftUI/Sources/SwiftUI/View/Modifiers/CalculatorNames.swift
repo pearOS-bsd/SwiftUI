@@ -16,9 +16,9 @@ public import SwiftUICore
 
 @available(SwiftUI_v6_0, *)
 extension Solarium {
-    /// The Liquid Glass design: on unless the preference turns it off.
+    /// The Liquid Glass design, for this platform.
     public static var isEnabled: Bool {
-        !UserDefaults.standard.bool(forKey: "com.apple.SwiftUI.DisableSolarium")
+        isEnabled(.macOS)
     }
 }
 

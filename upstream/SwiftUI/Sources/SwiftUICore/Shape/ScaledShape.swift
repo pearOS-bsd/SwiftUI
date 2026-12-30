@@ -74,9 +74,3 @@ extension Shape {
         ScaledShape(shape: self, scale: CGSize(width: scale, height: scale), anchor: anchor)
     }
 }
-
-// MARK: - Solarium
-
-/// The design of macOS 26.  SwiftUI adds what it says about it.
-@available(SwiftUI_v6_0, *)
-public struct Solarium {}
