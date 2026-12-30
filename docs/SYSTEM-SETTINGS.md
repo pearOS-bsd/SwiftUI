@@ -31,3 +31,13 @@ Apple's SwiftUI 26.7.2 (dyld cache of the Mac VM, decompiled with Zword) and pro
 - A window of ours has its content below the title bar, Apple's reaches under it: a new window group window is 900x482
   here and 900x450 there. `GeometryReader` global frames differ with it (seen in tests/settings).
 - `PathToken` is encoded as Swift encodes an enum; Apple's stored form was not compared.
+- `List` has no table: a click in a list only ends text editing, it does not make the list the first responder.
+
+## Checked
+
+- Imports: 595 of 595 names System Settings imports are defined (`tools/swiftui-app-symbols.py`).
+- `tests/settings` (built against Apple's SwiftUI, run unchanged on ours) prints the same lines on the Mac VM. It
+  clicks and types in real windows, so on a loaded machine a step can come late, with Apple's copy too: `run.sh` tries
+  up to three times.
+- On pearOS (dv26, virtio-gl) with `SETTINGS_SLOW=3` it prints the same lines as Apple's SwiftUI on the same machine.
+  `SETTINGS_SLOW` makes every step wait longer; without it the alert was checked before it was up.
