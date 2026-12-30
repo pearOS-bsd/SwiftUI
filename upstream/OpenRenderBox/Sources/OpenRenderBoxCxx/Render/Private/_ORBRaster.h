@@ -16,6 +16,7 @@
 #include <OpenRenderBox/ORBDisplayList.h>
 #include <OpenRenderBox/ORBShape.h>
 #include <OpenRenderBox/ORBFill.h>
+#include <OpenRenderBox/ORBDisplayListTransform.h>
 #import <CoreGraphics/CoreGraphics.h>
 #import <Foundation/Foundation.h>
 
@@ -129,6 +130,10 @@ typedef NS_ENUM(uint32_t, ORBInterpolationSpace) {
 }
 @end
 
+@interface ORBDisplayListTransform (ORBRaster)
+- (nullable NSData *)_orb_replacements;
+@end
+
 @interface _ORBState : NSObject {
 @public
     __weak ORBDisplayList *_list;
@@ -136,6 +141,8 @@ typedef NS_ENUM(uint32_t, ORBInterpolationSpace) {
     CGAffineTransform _ctm;
     NSArray<_ORBClip *> *_clips;
     BOOL _groupOnly;                      // ORBLayerFlagsOnlyMetadata layer
+    NSMutableArray *_recordings;          // bitmaps handed out by beginCGContext, innermost last
+    NSData *_replacements;                // colours to replace in drawing done in this state
 }
 @end
 

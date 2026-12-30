@@ -153,3 +153,21 @@ and `.primary` was opaque black instead of 85 % black.
 `tests/symbols` (macOS 26.7.2 x86_64): sizes and baselines of 16 cases and 16 colours in both schemes equal Apple's; the
 ink of each symbol differs by at most 1 pixel row and about 1 % of coverage.  The bordered button (39x25, Apple 39x21)
 and the text of a `Label` under `ImageRenderer` are not equal (see `GAPS.md`).
+
+## Behaviour of views and controls (`tests/behaviour`)
+
+`views.swift` holds one case per view or modifier.  The program is compiled against Apple's SwiftUI and run
+with both; each case is drawn in a window (`cacheDisplay`) and with `ImageRenderer`, and `compare.py` prints the
+size and pixel differences.  `env.swift` compares the values of the environment keys.  Run with
+`sh tests/behaviour/run.sh OUT` after `tests/window/run-unmodified.sh OUT`; a crash fails it.
+
+Facts measured on macOS 26.7.2 (x86_64) that the code follows:
+
+- `Color.gradient` (RenderBox `RBColorMakeGradient`, style 2): with y = 0.2126 r + 0.7152 g + 0.0722 b on the
+  sRGB-encoded values, mix = 0.2 (y <= 0.25), 0.25 (y <= 0.5), 0.3 (y <= 0.75), else -0.1; s = c + 0.2 (c - y);
+  the other colour is s (1 + mix) if mix < 0, else s + (1 - s) mix.  Stops for y <= 0.75: (other, 0), (colour, 0.7);
+  otherwise (colour, 0.3), (other, 1).
+- A bordered button is as tall as its label plus 1, 3, 4 or 6 points per side (mini, small, regular, large).
+- A disabled button's label has one third of the enabled alpha.
+- A group box is filled with black (white when dark) at 8/255.
+

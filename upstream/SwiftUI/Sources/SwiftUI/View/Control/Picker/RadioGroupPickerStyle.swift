@@ -188,14 +188,17 @@ private struct RadioGroupPicker<SelectionValue>: View where SelectionValue: Hash
     @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
-        Group(subviews: configuration.content) { children in
-            RadioGroupPickerView(
-                selection: configuration.$selection,
-                multiSelection: configuration.multiSelection,
-                layoutDirection: layoutDirection,
-                label: configuration.label,
-                subviews: children
-            )
+        // GroupElementsOfContent in this module: `Group(subviews:)` crashes with static linking (as in MenuPickerStyle).
+        Group {
+            GroupElementsOfContent(subviews: configuration.content) { children in
+                RadioGroupPickerView(
+                    selection: configuration.$selection,
+                    multiSelection: configuration.multiSelection,
+                    layoutDirection: layoutDirection,
+                    label: configuration.label,
+                    subviews: children
+                )
+            }
         }
     }
 }

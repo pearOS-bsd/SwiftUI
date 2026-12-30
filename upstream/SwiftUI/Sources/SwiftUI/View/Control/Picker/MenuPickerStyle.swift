@@ -10,6 +10,10 @@ import OpenAttributeGraphShims
 @_spi(ForSwiftUIOnly)
 public import SwiftUICore
 
+#if os(macOS)
+import AppKit
+#endif
+
 // MARK: - PickerStyle + Menu
 
 @available(SwiftUI_v2_0, *)
@@ -222,5 +226,82 @@ struct PopUpButton<SelectionValue>: View where SelectionValue: Hashable {
     var menuButtonStyle: AppKitMenuConfiguration.Style
     #endif
 
+    #if os(macOS)
+    // The titles of the options come from their platform items, as for the segmented control.
+    var body: some View {
+        LabeledContent {
+            PlatformItemListReader(flags: AllPlatformItemListFlags.self) { list in
+                AppKitPopUpButton(
+                    titles: list.items.map { $0.text?.string ?? "" },
+                    selectedIndex: selectedIndex,
+                    isBordered: menuButtonStyle != .borderless,
+                    select: select
+                )
+                .fixedSize()
+            } source: {
+                ForEach(children) { $0 }
+                    .forcePlatformItem()
+            }
+        } label: {
+            configuration.label
+        }
+    }
+
+    private var selectedIndex: Int? {
+        guard let selection = configuration.multiSelection.first?.wrappedValue else { return nil }
+        return children.firstIndex { $0.base.traits.tag(for: SelectionValue.self) == selection }
+            .map { children.distance(from: children.startIndex, to: $0) }
+    }
+
+    private func select(_ offset: Int) {
+        let index = children.index(children.startIndex, offsetBy: offset)
+        guard let tag = children[index].base.traits.tag(for: SelectionValue.self) else { return }
+        for selection in configuration.multiSelection {
+            selection.wrappedValue = tag
+        }
+    }
+    #else
     var body: some View { EmptyView() }
+    #endif
 }
+
+#if os(macOS)
+private struct AppKitPopUpButton: NSViewRepresentable {
+    var titles: [String]
+    var selectedIndex: Int?
+    var isBordered: Bool
+    var select: (Int) -> Void
+
+    final class Coordinator: NSObject {
+        var select: ((Int) -> Void)?
+
+        @MainActor
+        @objc func changed(_ sender: NSPopUpButton) {
+            select?(sender.indexOfSelectedItem)
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeNSView(context: Context) -> NSPopUpButton {
+        let button = NSPopUpButton(frame: .zero, pullsDown: false)
+        button.target = context.coordinator
+        button.action = #selector(Coordinator.changed(_:))
+        return button
+    }
+
+    func updateNSView(_ button: NSPopUpButton, context: Context) {
+        context.coordinator.select = select
+        if button.itemTitles != titles {
+            button.removeAllItems()
+            // NSMenu, not addItem(withTitle:): equal titles stay separate items.
+            for title in titles {
+                button.menu?.addItem(NSMenuItem(title: title, action: nil, keyEquivalent: ""))
+            }
+        }
+        button.selectItem(at: selectedIndex ?? -1)
+        button.isBordered = isBordered
+        button.isEnabled = context.environment.isEnabled
+    }
+}
+#endif

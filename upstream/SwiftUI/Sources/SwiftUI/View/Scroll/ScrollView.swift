@@ -66,16 +66,16 @@ extension ScrollView {
 /// The visibility of scroll indicators of a UI element.
 @available(SwiftUI_v4_0, *)
 public struct ScrollIndicatorVisibility: Equatable, Sendable {
-    enum Kind: Equatable, Sendable {
+    enum Role: Equatable, Sendable {
         case automatic, visible, hidden, never
     }
 
-    var kind: Kind
+    var role: Role
 
-    public static var automatic: ScrollIndicatorVisibility { .init(kind: .automatic) }
-    public static var visible: ScrollIndicatorVisibility { .init(kind: .visible) }
-    public static var hidden: ScrollIndicatorVisibility { .init(kind: .hidden) }
-    public static var never: ScrollIndicatorVisibility { .init(kind: .never) }
+    public static var automatic: ScrollIndicatorVisibility { .init(role: .automatic) }
+    public static var visible: ScrollIndicatorVisibility { .init(role: .visible) }
+    public static var hidden: ScrollIndicatorVisibility { .init(role: .hidden) }
+    public static var never: ScrollIndicatorVisibility { .init(role: .never) }
 }
 
 private struct ScrollIndicatorsKey: EnvironmentKey {
@@ -196,7 +196,7 @@ private struct ScrollViewBody<Content>: View where Content: View {
     }
 
     private func shows(_ visibility: ScrollIndicatorVisibility) -> Bool {
-        switch visibility.kind {
+        switch visibility.role {
         case .automatic: showsIndicators
         case .visible: true
         case .hidden, .never: false
