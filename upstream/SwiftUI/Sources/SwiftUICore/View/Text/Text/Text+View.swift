@@ -960,6 +960,7 @@ package class ResolvedStyledText: CustomStringConvertible {
         let list = ORBDisplayList()
         list.defaultColorSpace = .SRGB
         list.deviceScale = deviceScale
+        list.contentRect = CGRect(origin: .zero, size: size).insetBy(dx: -size.height, dy: -size.height)
         let context = CoreGraphicsContext(cgContext: list.beginCGContext(withAlpha: 1))
         context.push()
         draw(in: CGRect(origin: .zero, size: size), with: size, renderer: renderer)
