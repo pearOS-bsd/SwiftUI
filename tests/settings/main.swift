@@ -10,8 +10,11 @@ func subviews(_ view: NSView) -> [NSView] {
     view.subviews.flatMap { [$0] + subviews($0) }
 }
 
+// SETTINGS_SLOW=3 gives a slow machine (a VM without a GPU) three times as long for every step
+let slow = Double(ProcessInfo.processInfo.environment["SETTINGS_SLOW"] ?? "") ?? 1
+
 func later(_ seconds: Double, _ work: @escaping () -> Void) {
-    DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
+    DispatchQueue.main.asyncAfter(deadline: .now() + seconds * slow, execute: work)
 }
 
 func window(titled title: String) -> NSWindow? {
