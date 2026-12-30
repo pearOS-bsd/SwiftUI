@@ -363,7 +363,14 @@ private struct ListBody<SelectionValue, Content>: View where SelectionValue: Has
             bottom: insets?.bottom ?? metrics.row.vertical,
             minHeight: setMinRowHeight ?? metrics.row.minHeight
         ) {
-            if isSelected {
+            if let badge = item[BadgeTraitKey.self] {
+                HStack {
+                    item
+                    Spacer(minLength: 8)
+                    badge.foregroundStyle(isSelected ? .primary : .secondary)
+                }
+                .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+            } else if isSelected {
                 item.foregroundStyle(.white)
             } else {
                 item
@@ -394,6 +401,9 @@ private struct ListBody<SelectionValue, Content>: View where SelectionValue: Has
             #else
             let extending = false
             #endif
+            if isSelected, !extending, let reselect = item[ReselectionTraitKey.self] {
+                reselect()
+            }
             selection.select(tag, extending: extending)
         }
     }

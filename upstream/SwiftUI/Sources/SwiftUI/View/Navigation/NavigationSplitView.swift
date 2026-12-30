@@ -107,6 +107,8 @@ public struct NavigationSplitView<Sidebar, Content, Detail>: View where Sidebar:
         self.detail = detail()
     }
 
+    @Environment(\.isSidebarFixed) private var isSidebarFixed
+
     public var body: some View {
         _VariadicView.Tree(NavigationColumnReader { sidebarWidth in
             _VariadicView.Tree(NavigationColumnReader { contentWidth in
@@ -122,7 +124,8 @@ public struct NavigationSplitView<Sidebar, Content, Detail>: View where Sidebar:
         let kind = visibility?.wrappedValue.kind ?? .automatic
         let threeColumns = Content.self != EmptyView.self
         var columns: [PlatformSplitView.Column] = []
-        if kind != .detailOnly, !(kind == .doubleColumn && threeColumns) {
+        // A fixed sidebar stays whatever the column visibility says.
+        if isSidebarFixed || sidebarColumn.isFixed || (kind != .detailOnly && !(kind == .doubleColumn && threeColumns)) {
             columns.append(.init(id: 0, view: sidebarColumn.view, width: sidebarColumn.width, isDetail: false))
         }
         if threeColumns, kind != .detailOnly {
@@ -141,6 +144,7 @@ extension NavigationSplitView: Sendable {}
 struct NavigationColumn {
     var view: AnyView
     var width: NavigationColumnWidth?
+    var isFixed = false
 }
 
 /// Reads the column width trait of a column's content.
@@ -150,7 +154,8 @@ struct NavigationColumnReader<Result>: _VariadicView.UnaryViewRoot where Result:
     func body(children: _VariadicView.Children) -> Result {
         result(NavigationColumn(
             view: AnyView(VStack { children }),
-            width: children.first.flatMap { $0[NavigationColumnWidthTraitKey.self] }
+            width: children.first.flatMap { $0[NavigationColumnWidthTraitKey.self] },
+            isFixed: children.first.map { $0[FixedSidebarTraitKey.self] } ?? false
         ))
     }
 }

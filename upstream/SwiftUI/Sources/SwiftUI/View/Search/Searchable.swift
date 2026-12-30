@@ -59,12 +59,114 @@ extension View {
     }
 }
 
+// MARK: - Suggestions
+
+@available(SwiftUI_v3_0, *)
+extension View {
+    nonisolated public func searchable<S>(
+        text: Binding<String>,
+        placement: SearchFieldPlacement = .automatic,
+        prompt: Text? = nil,
+        @ViewBuilder suggestions: () -> S
+    ) -> some View where S: View {
+        modifier(SearchModifier(text: text, prompt: prompt, suggestions: AnyView(suggestions())))
+    }
+
+    nonisolated public func searchable<S>(
+        text: Binding<String>,
+        placement: SearchFieldPlacement = .automatic,
+        prompt: LocalizedStringKey,
+        @ViewBuilder suggestions: () -> S
+    ) -> some View where S: View {
+        modifier(SearchModifier(text: text, prompt: Text(prompt), suggestions: AnyView(suggestions())))
+    }
+
+    @_disfavoredOverload
+    nonisolated public func searchable<V, S>(
+        text: Binding<String>,
+        placement: SearchFieldPlacement = .automatic,
+        prompt: S,
+        @ViewBuilder suggestions: () -> V
+    ) -> some View where V: View, S: StringProtocol {
+        modifier(SearchModifier(text: text, prompt: Text(prompt), suggestions: AnyView(suggestions())))
+    }
+
+    /// Shows or hides the suggestions at the given places.
+    nonisolated public func searchSuggestions(
+        _ visibility: Visibility,
+        for placements: SearchSuggestionsPlacement.Set
+    ) -> some View {
+        transformEnvironment(\.hiddenSearchSuggestions) { hidden in
+            if visibility == .hidden {
+                hidden.formUnion(placements)
+            } else if visibility == .visible {
+                hidden.subtract(placements)
+            }
+        }
+    }
+}
+
+// MARK: - searchFocused
+
+@available(SwiftUI_v6_0, *)
+extension View {
+    nonisolated public func searchFocused(_ binding: FocusState<Bool>.Binding) -> some View {
+        searchFocused(binding, equals: true)
+    }
+
+    nonisolated public func searchFocused<V>(
+        _ binding: FocusState<V>.Binding,
+        equals value: V
+    ) -> some View where V: Hashable {
+        environment(\.searchFocus, SearchFocusLink(isRequested: binding.wrappedValue == value) { focused in
+            if focused {
+                binding.wrappedValue = value
+            } else if binding.wrappedValue == value {
+                // no value is `false` for a Bool and `nil` for an optional
+                if let none = false as? V {
+                    binding.wrappedValue = none
+                } else if let none = Optional<Any>.none as? V {
+                    binding.wrappedValue = none
+                }
+            }
+        })
+    }
+}
+
+struct SearchFocusLink {
+    var isRequested: Bool
+    var changed: (Bool) -> Void
+}
+
+private struct SearchFocusLinkKey: EnvironmentKey {
+    static var defaultValue: SearchFocusLink? { nil }
+}
+
+private struct HiddenSearchSuggestionsKey: EnvironmentKey {
+    static var defaultValue: SearchSuggestionsPlacement.Set { [] }
+}
+
+extension EnvironmentValues {
+    var searchFocus: SearchFocusLink? {
+        get { self[SearchFocusLinkKey.self] }
+        set { self[SearchFocusLinkKey.self] = newValue }
+    }
+
+    var hiddenSearchSuggestions: SearchSuggestionsPlacement.Set {
+        get { self[HiddenSearchSuggestionsKey.self] }
+        set { self[HiddenSearchSuggestionsKey.self] = newValue }
+    }
+}
+
 // MARK: - SearchModifier
 
 private struct SearchModifier: ViewModifier {
     @Binding var text: String
     var prompt: Text?
+    var suggestions: AnyView?
     @Environment(\.triggerSubmission) private var submit
+    @Environment(\.searchFocus) private var focus
+    @Environment(\.hiddenSearchSuggestions) private var hiddenSuggestions
 
     func body(content: Content) -> some View {
         content.transformEnvironment(\.self) { environment in
@@ -72,7 +174,13 @@ private struct SearchModifier: ViewModifier {
         }
         .background(
             PlatformItemListReader(flags: AllPlatformItemListFlags.self) { promptList in
-                SearchHost(text: $text, prompt: promptList.items.first?.text?.string, submit: submit)
+                SearchHost(
+                    text: $text,
+                    prompt: promptList.items.first?.text?.string,
+                    submit: submit,
+                    focus: focus,
+                    suggestions: hiddenSuggestions.contains(.menu) ? nil : suggestions
+                )
             } source: {
                 prompt
             }
@@ -86,6 +194,8 @@ private struct SearchHost: NSViewRepresentable {
     var text: Binding<String>
     var prompt: String?
     var submit: TriggerSubmitAction?
+    var focus: SearchFocusLink?
+    var suggestions: AnyView?
 
     @MainActor
     final class Coordinator: NSObject, NSToolbarDelegate, NSSearchFieldDelegate {
@@ -95,6 +205,88 @@ private struct SearchHost: NSViewRepresentable {
         var submit: TriggerSubmitAction?
         let item = NSSearchToolbarItem(itemIdentifier: Coordinator.identifier)
         var toolbar: NSToolbar?
+        var focus: SearchFocusLink?
+        var suggestions: AnyView?
+        var environment = EnvironmentValues()
+        private var panel: NSPanel?
+        private var isEditing = false
+
+        /// The suggestions are a panel under the field, shown while the field is edited.
+        func updateSuggestions() {
+            let field = item.searchField
+            guard isEditing, let suggestions, let parent = field.window else {
+                closeSuggestions()
+                return
+            }
+            let root = AnyView(
+                VStack(alignment: .leading, spacing: 4) { suggestions }
+                    .padding(8)
+                    .frame(width: max(field.bounds.width, 200), alignment: .leading)
+                    .environment(\.self, environment)
+            )
+            let host: NSHostingView<AnyView>
+            if let panel, let old = panel.contentView as? NSHostingView<AnyView> {
+                old.rootView = root
+                host = old
+            } else {
+                host = NSHostingView(rootView: root)
+                let panel = NSPanel(
+                    contentRect: .zero,
+                    styleMask: [.borderless, .nonactivatingPanel],
+                    backing: .buffered,
+                    defer: true
+                )
+                panel.hasShadow = true
+                panel.backgroundColor = .windowBackgroundColor
+                panel.contentView = host
+                self.panel = panel
+            }
+            let size = host.fittingSize
+            let below = parent.convertToScreen(field.convert(field.bounds, to: nil))
+            panel?.setFrame(NSRect(x: below.minX, y: below.minY - size.height - 4, width: size.width, height: size.height), display: true)
+            if let panel, panel.parent == nil, size.height > 8 {
+                parent.addChildWindow(panel, ordered: .above)
+            }
+        }
+
+        func closeSuggestions() {
+            guard let panel else { return }
+            panel.parent?.removeChildWindow(panel)
+            panel.orderOut(nil)
+        }
+
+        func controlTextDidBeginEditing(_ notification: Notification) {
+            began()
+        }
+
+        func searchFieldDidStartSearching(_ sender: NSSearchField) {
+            began()
+        }
+
+        func began() {
+            guard !isEditing else { return }
+            isEditing = true
+            focus?.changed(true)
+            updateSuggestions()
+        }
+
+        func controlTextDidEndEditing(_ notification: Notification) {
+            isEditing = false
+            focus?.changed(false)
+            closeSuggestions()
+        }
+
+        /// `searchFocused`: the field takes the keyboard when the program asks, and gives it up when it asks.
+        func applyFocus() {
+            guard let focus, let window = item.searchField.window else { return }
+            let hasFocus = item.searchField.currentEditor() != nil
+            if focus.isRequested, !hasFocus {
+                window.makeFirstResponder(item.searchField)
+                began()
+            } else if !focus.isRequested, hasFocus {
+                window.makeFirstResponder(nil)
+            }
+        }
 
         override init() {
             super.init()
@@ -138,6 +330,7 @@ private struct SearchHost: NSViewRepresentable {
         }
 
         func remove(from window: NSWindow?) {
+            closeSuggestions()
             if let window, let toolbar, window.toolbar === toolbar {
                 window.toolbar = nil
             }
@@ -153,6 +346,9 @@ private struct SearchHost: NSViewRepresentable {
         let coordinator = context.coordinator
         coordinator.text = text
         coordinator.submit = submit
+        coordinator.focus = focus
+        coordinator.suggestions = suggestions
+        coordinator.environment = context.environment
         let field = coordinator.item.searchField
         if let prompt {
             field.placeholderString = prompt
@@ -165,6 +361,8 @@ private struct SearchHost: NSViewRepresentable {
         DispatchQueue.main.async {
             if let window = view.window {
                 coordinator.install(in: window)
+                coordinator.applyFocus()
+                coordinator.updateSuggestions()
             }
         }
     }
