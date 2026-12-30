@@ -115,9 +115,13 @@ struct GroupedFormTextFieldLabeledContentStyle: LabeledContentStyle {
 
 struct GroupedFormTextFieldStyle: TextFieldStyle {
     func _body(configuration: TextField<_TextFieldStyleLabel>) -> some View {
-        configuration
-            .modifier(TextFieldStyleModifier(style: PlainTextFieldStyle()))
-            .styleContext(GroupedFormTextFieldStyleContext())
+        LabeledContent {
+            configuration
+                .modifier(TextFieldStyleModifier(style: PlainTextFieldStyle()))
+        } label: {
+            configuration.label
+        }
+        .labeledContentStyle(GroupedFormTextFieldLabeledContentStyle())
     }
 }
 #endif

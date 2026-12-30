@@ -38,7 +38,7 @@ public struct ColumnsFormStyle: FormStyle {
                 }
             }
         }
-        .labeledContentStyle(ColumnarLabeledContentStyle())
+        .modifier(StyleContextWriter<ColumnsFormStyleContext>())
     }
 }
 
@@ -97,3 +97,20 @@ struct ColumnarLabeledContentStyle: LabeledContentStyle {
 // MARK: - ColumnsFormStyleContext
 
 struct ColumnsFormStyleContext: StyleContext {}
+
+#if os(macOS)
+// MARK: - ColumnsFormTextFieldStyle
+
+/// A text field in a columns form shows its label in the label column.
+struct ColumnsFormTextFieldStyle: TextFieldStyle {
+    func _body(configuration: TextField<_TextFieldStyleLabel>) -> some View {
+        LabeledContent {
+            configuration
+                .modifier(TextFieldStyleModifier(style: AutomaticBorderTextFieldStyle()))
+        } label: {
+            configuration.label
+        }
+        .labeledContentStyle(ColumnarLabeledContentStyle())
+    }
+}
+#endif

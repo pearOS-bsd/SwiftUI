@@ -62,6 +62,10 @@ public struct DefaultTextFieldStyle: TextFieldStyle {
                         .requiring(GroupedFormStyleContext.self)
                 )
                 .modifier(
+                    TextFieldStyleModifier(style: ColumnsFormTextFieldStyle())
+                        .requiring(ColumnsFormStyleContext.self)
+                )
+                .modifier(
                     TextFieldStyleModifier(style: AutomaticBorderTextFieldStyle())
                 )
             #else
