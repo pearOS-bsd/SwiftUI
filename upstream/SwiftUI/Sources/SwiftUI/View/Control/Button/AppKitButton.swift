@@ -476,6 +476,18 @@ extension NSButton {
                     content.right = inset
                 }
                 /* SwiftUI Addition End */
+                // macOS 26's push button is as tall as its label plus a margin per control size (measured with
+                // Apple's SwiftUI, tests/behaviour/buttons.swift); AppKit's own insets give one point more.
+                if #available(macOS 26.0, *), bezelStyle.rawValue == 28 {
+                    let margin: CGFloat = switch controlSize {
+                    case .mini: 1
+                    case .small: 3
+                    case .regular: 4
+                    default: 6
+                    }
+                    content.top = margin + alignment.top
+                    content.bottom = margin + alignment.bottom
+                }
             }
         }
         let alignmentInsets = EdgeInsets(top: alignment.top, leading: alignment.left, bottom: alignment.bottom, trailing: alignment.right)
@@ -703,7 +715,7 @@ private struct ButtonLayoutComputer: StatefulRule {
                 let height: CGFloat
                 switch heightBehavior {
                 case .fixed: height = metrics.size.height
-                case .fixedWithFlexibleFallback: height = max(metrics.size.height, contentSize.height + insets.vertical)
+                case .fixedWithFlexibleFallback: height = contentSize.height + insets.vertical
                 case .flexible: height = contentSize.height + insets.vertical
                 }
                 result = CGSize(width: contentSize.width + insets.horizontal, height: height)
@@ -927,6 +939,11 @@ private struct ButtonContentStyle: ShapeStyle, @unchecked Sendable {
                 color = foreground.cgColor
                 blendMode = CGBlendMode(rawValue: contentStyle.outputBlendModeForTemplateContent)!
             }
+        }
+        // The content style does not dim for a disabled button.  Apple's label is drawn at one third of the
+        // enabled alpha (tests/behaviour, button-disabled).
+        if !environment.isEnabled, let enabled = color {
+            color = enabled.copy(alpha: enabled.alpha / 3)
         }
         if let button,
            button.responds(to: #selector(NSButton.effectiveVibrancyBlendMode(for:))),

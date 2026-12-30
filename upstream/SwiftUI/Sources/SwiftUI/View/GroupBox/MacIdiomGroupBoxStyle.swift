@@ -99,7 +99,13 @@ private struct GroupBoxStroke: View {
     }
 }
 #else
-private typealias GroupBoxBackground = EmptyView
+/// Without CoreUI: the fill that macOS 26 shows (black or white at 8/255, measured on Apple's SwiftUI).
+private struct GroupBoxBackground: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .fill(Color.primary.opacity(0.037))
+    }
+}
 private typealias GroupBoxStroke = EmptyView
 #endif
 

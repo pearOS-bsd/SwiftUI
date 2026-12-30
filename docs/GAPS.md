@@ -9,7 +9,6 @@
 | CI image lacks `wsbsd_macdeps` / `wsbsd_macstack` (image of 2026-11-19) | the iso workflow runs of 2026-11-19 failed or were cancelled; no newer image | iso | open |
 | Clock is Mac Catalyst: it loads `/System/iOSSupport/System/Library/Frameworks/SwiftUI.framework`, so our macOS SwiftUI is never used for it (3 missing names use UIKit) | no macabi build of ours | SwiftUI | open |
 | Symbol rendering modes (hierarchical, palette, multicolour), `.background` symbol variants, symbol effects: monochrome only | the symbol is a template bitmap of the glyph | upstream/SwiftUI `SystemSymbol.swift` | open |
-| `ImageRenderer` draws no `Text` | `ORBDrawingStateBeginCGContext` not implemented | upstream/OpenRenderBox | open |
 | Tiled, nine-part and IOSurface-less images in OpenRenderBox | only `setORBImage` with a CGImage is written | upstream/OpenRenderBox | open |
 | pearOS' window server composites only 32-bit layer contents (a gray+alpha CGImage shows nothing) | SwiftUI converts its symbol bitmaps; Apple's compositor takes them | WindowServer | open |
 | Preview (signal 10) and Photos (abort) die on pearOS with Apple's SwiftUI too | not examined | pearOS | open |
@@ -24,4 +23,10 @@
 | SwiftUI applications import 1023 of 3598 names ours lacks (31 applications of macOS 26.7.2, 2026-12-29); none missing: App Store, Mail, QuickTime Player, iPhone Mirroring (names only, not run) | not written; top: EnvironmentValues keys, searchable, UIKit hosting types, confirmationDialog, window scene modifiers | upstream/SwiftUI | open (`tools/swiftui-app-symbols.py`) |
 | programs with `@Observable` do not link with ours (`Bindable`, `Environment(Type.self)`, `.environment(object)`) | ours uses OpenObservation also on Darwin; Apple programs use the system `Observation`, whose tracking SPI SwiftUI reads | upstream/SwiftUI, OpenObservation | FIXED on the Mac VM (system Observation, UNMODIFIED.md) |
 | `NSAlert` aborts in a program that runs on ours through `DYLD_FRAMEWORK_PATH` (`SwiftUIGlue2` cast) | Apple's SwiftUICore stays loaded next to ours | upstream/SwiftUI, dyld | FIXED on the Mac VM (libPearAppleGlue.dylib, UNMODIFIED.md) |
-
+| `ImageRenderer` drew no `Text` | `beginCGContext` was missing | upstream/OpenRenderBox | FIXED (`tests/imagerenderer`; text sizes can differ by 1 pt) |
+| `ImageRenderer` draws a placeholder for buttons (Apple draws them), and for AppKit-backed controls (Apple too) | the button label sits in an AppKit view | upstream/SwiftUI `AppKitButton` | open |
+| A `TextField` is first responder when a plain `NSWindow` shows it; with Apple's it is not | Apple's hosting view overrides `_setDefaultKeyViewLoop` | upstream/SwiftUI `NSHostingView` | open |
+| `ContentUnavailableView` is smaller than Apple's when it has room (Apple uses a large-title style then) | written from the small-frame look | upstream/SwiftUI | open |
+| `Divider`, `lineSpacing` under `ImageRenderer`, radio group picker, columns `Form`: 1-2 pt size differences | rounding and spacing | upstream/SwiftUI | open |
+| `EnvironmentValues`: the keys of `tests/behaviour/env.swift` have Apple's values except the scene actions | | upstream/SwiftUI | partly (`openWindow` and its relatives: branch `feat/swiftui-settings`) |
+| `isPresented` / `presentationMode.isPresented` are false at the root of a hosting view; with Apple's they are true | only the hosting view case is measured | upstream/SwiftUI `PresentationMode` | open |
