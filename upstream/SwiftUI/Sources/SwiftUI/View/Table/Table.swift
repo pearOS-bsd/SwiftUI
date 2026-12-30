@@ -439,9 +439,9 @@ public struct Table<Value, Rows, Columns>: View
     var selected: (() -> Set<Value.ID>)?
     var select: ((Set<Value.ID>) -> Void)?
     var allowsMultipleSelection = false
-    /// The column and direction the rows are sorted by, and the call for a header click.
-    var sorted: (([_TableColumnDescription<Value>]) -> (Int, Bool)?)?
-    var sort: ((_TableColumnDescription<Value>, Bool) -> Void)?
+    /// The columns and directions the rows are sorted by, first one first, and the call for a header click.
+    var sorted: (([_TableColumnDescription<Value>]) -> [(Int, Bool)])?
+    var sort: (([(_TableColumnDescription<Value>, Bool)]) -> Void)?
     var customization: Binding<TableColumnCustomization<Value>>?
 
     public init<Data>(_ data: Data, @TableColumnBuilder<Value, Never> columns: () -> Columns)
@@ -484,22 +484,21 @@ public struct Table<Value, Rows, Columns>: View
         select = { selection.wrappedValue = $0 }
         allowsMultipleSelection = true
         sorted = { columns in
-            guard let first = sortOrder.wrappedValue.first else { return nil }
-            for (index, column) in columns.enumerated() {
-                guard var comparator = column.comparator as? Sort else { continue }
-                comparator.order = first.order
-                if comparator == first { return (index, first.order == .forward) }
+            sortOrder.wrappedValue.compactMap { comparator in
+                for (index, column) in columns.enumerated() {
+                    guard var candidate = column.comparator as? Sort else { continue }
+                    candidate.order = comparator.order
+                    if candidate == comparator { return (index, comparator.order == .forward) }
+                }
+                return nil
             }
-            return nil
         }
-        sort = { column, ascending in
-            guard var comparator = column.comparator as? Sort else { return }
-            comparator.order = ascending ? .forward : .reverse
-            // the clicked column sorts first, the earlier ones break its ties
-            sortOrder.wrappedValue = [comparator] + sortOrder.wrappedValue.filter {
-                var other = $0
-                other.order = comparator.order
-                return other != comparator
+        // NSTableView puts the clicked column first and keeps the earlier ones, which break its ties
+        sort = { columns in
+            sortOrder.wrappedValue = columns.compactMap { column, ascending in
+                guard var comparator = column.comparator as? Sort else { return nil }
+                comparator.order = ascending ? .forward : .reverse
+                return comparator
             }
         }
     }
@@ -524,7 +523,7 @@ public struct Table<Value, Rows, Columns>: View
             selection: selected?() ?? [],
             select: select,
             allowsMultipleSelection: allowsMultipleSelection,
-            sorted: sorted?(columns._columns),
+            sorted: sorted?(columns._columns) ?? [],
             sort: sort,
             customization: customization
         )
@@ -539,8 +538,8 @@ private struct PlatformTableView<Value>: NSViewRepresentable where Value: Identi
     var selection: Set<Value.ID>
     var select: ((Set<Value.ID>) -> Void)?
     var allowsMultipleSelection: Bool
-    var sorted: (Int, Bool)?
-    var sort: ((_TableColumnDescription<Value>, Bool) -> Void)?
+    var sorted: [(Int, Bool)]
+    var sort: (([(_TableColumnDescription<Value>, Bool)]) -> Void)?
     var customization: Binding<TableColumnCustomization<Value>>?
 
     static func columnID(_ column: _TableColumnDescription<Value>, at index: Int) -> String {
@@ -577,10 +576,12 @@ private struct PlatformTableView<Value>: NSViewRepresentable where Value: Identi
         }
 
         func tableView(_ tableView: NSTableView, sortDescriptorsDidChange oldDescriptors: [NSSortDescriptor]) {
-            guard !updating, let parent, let first = tableView.sortDescriptors.first,
-                  let index = first.key.flatMap(Int.init), parent.columns.indices.contains(index)
-            else { return }
-            parent.sort?(parent.columns[index], first.ascending)
+            guard !updating, let parent else { return }
+            parent.sort?(tableView.sortDescriptors.compactMap { descriptor in
+                guard let index = descriptor.key.flatMap(Int.init), parent.columns.indices.contains(index)
+                else { return nil }
+                return (parent.columns[index], descriptor.ascending)
+            })
         }
 
         func tableViewColumnDidMove(_ notification: Notification) {
@@ -669,7 +670,7 @@ private struct PlatformTableView<Value>: NSViewRepresentable where Value: Identi
                 column.title._resolveText(in: context.environment)
         }
         applyCustomization(to: table, ids: ids, coordinator: coordinator)
-        table.sortDescriptors = sorted.map { [NSSortDescriptor(key: "\($0.0)", ascending: $0.1)] } ?? []
+        table.sortDescriptors = sorted.map { NSSortDescriptor(key: "\($0.0)", ascending: $0.1) }
         table.reloadData()
         let indexes = IndexSet(rows.indices.filter { selection.contains(rows[$0].id) })
         table.selectRowIndexes(indexes, byExtendingSelection: false)
