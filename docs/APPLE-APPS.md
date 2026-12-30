@@ -46,3 +46,18 @@ of 2026-12-29.
 
 So App Store still dies: JetUI (in the cache) makes an `NSHostingController` of Apple's `_ConditionalContent`, which does not
 conform to our `View`.  Other cache frameworks that host SwiftUI views can fail the same way.
+
+## System Settings copied from a Mac (2026-12-31)
+
+The image's `System Settings` is pearOS' own program.  Apple's, copied to `/tmp/apple`, stayed running with no window at
+all on ours.  Its only scene is `Window(id: "main")` with `.defaultVisibility(.hidden)`; a `View.onChange` in that window
+calls `openWindow(id: "main")` when the panes are found.  Apple's SwiftUI makes the window at launch without putting it on
+screen; ours made none, so the content never ran.  Fixed (`AppKitAppDelegate`), measured on macOS 26.7.2 with
+`tests/settings/hidden.swift` and with a probe in Apple's System Settings.  One difference stays: on ours the content
+appears before `applicationDidFinishLaunching`, on Apple's just after it.
+
+On pearOS the window is now made as with Apple's SwiftUI, and **is still not on screen with either**: the image has no
+`/System/Library/ExtensionKit/Extensions`, so the program never finds its panes and never calls `openWindow`.  Copying the
+extensions' bundles there was not enough (Launch Services of pearOS does not serve them as ExtensionKit does).  A window
+listed by `wswins` is not proof that it is visible: use `WSWINS_ONSCREEN=1` or a screenshot.
+
