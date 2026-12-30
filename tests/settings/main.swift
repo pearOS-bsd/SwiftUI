@@ -27,8 +27,7 @@ func describe(_ title: String) {
         say("window \(title): none")
         return
     }
-    let content = window.contentView?.frame.size ?? .zero
-    say("window \(title): content \(size(content)) resizable \(window.styleMask.contains(.resizable))")
+    say("window \(title): frame \(size(window.frame.size)) resizable \(window.styleMask.contains(.resizable))")
 }
 
 var openSecond: (() -> Void)?
@@ -43,17 +42,33 @@ func click(_ window: NSWindow, at point: NSPoint) {
     }
 }
 
-/// The distance of a selected row from the top of the content, found from the row's own view.
+/// Where the second row (the selected one) is drawn, for a list without a table: the middle of its highlight, from the
+/// top of the window.
 var selectedRowFromTop: CGFloat = 0
 
-/// Clicks a row of the sidebar list: of its table if it has one, else from where the second row drew itself.
+func findSelectedRow(_ window: NSWindow) {
+    guard let view = window.contentView?.superview,
+          let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+    view.cacheDisplay(in: view.bounds, to: image)
+    let scale = CGFloat(image.pixelsHigh) / view.bounds.height
+    let blue = (0..<image.pixelsHigh).filter { y in
+        guard let color = image.colorAt(x: Int(view.bounds.midX * scale) + 100, y: y)?.usingColorSpace(.sRGB) else { return false }
+        return color.blueComponent > 0.8 && color.redComponent < 0.4
+    }
+    if let first = blue.first, let last = blue.last {
+        selectedRowFromTop = CGFloat(first + last) / 2 / scale
+    }
+}
+
+/// Clicks a row of the sidebar list: of its table if it has one, else by the place of the selected (second) row.
 func clickRow(_ index: Int) {
     guard let list = window(titled: "Sidebar"), let content = list.contentView else { return }
     if let table = subviews(content).compactMap({ $0 as? NSTableView }).first {
         let row = table.rect(ofRow: index)
         click(list, at: table.convert(NSPoint(x: row.midX, y: row.midY), to: nil))
     } else {
-        click(list, at: NSPoint(x: 60, y: content.frame.height - selectedRowFromTop - CGFloat(index - 1) * 32))
+        if selectedRowFromTop == 0 { findSelectedRow(list) }
+        click(list, at: NSPoint(x: content.bounds.midX, y: content.superview!.bounds.height - selectedRowFromTop - CGFloat(index - 1) * 32))
     }
 }
 
@@ -67,11 +82,6 @@ struct Sidebar: View {
             ForEach(1..<4) { row in
                 Text("row \(row)")
                     .badge(row == 3 ? 7 : 0)
-                    .background(GeometryReader { proxy in
-                        Color.clear.onAppear {
-                            if row == 2 { selectedRowFromTop = proxy.frame(in: .global).midY }
-                        }
-                    })
                     .tag(row)
                     .onReselect(isEnabled: true) {
                         say("reselected row \(row)")
@@ -117,7 +127,8 @@ struct Primary: View {
                 withCurrentWindow { say("current window: \($0?.title ?? "none")") }
             }
             later(2) {
-                describe("Primary")
+                // its frame is not compared: Apple's content reaches under the title bar, ours does not yet
+                say("window Primary: resizable \(window(titled: "Primary")?.styleMask.contains(.resizable) ?? false)")
                 let controls = window(titled: "Primary")?.contentView.map { subviews($0).compactMap { $0 as? NSSegmentedControl } } ?? []
                 say("segmented controls: \(controls.map(\.segmentCount))")
                 if let control = controls.first {

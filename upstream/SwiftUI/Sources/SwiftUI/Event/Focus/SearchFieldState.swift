@@ -62,7 +62,8 @@ struct SearchFocusUpdate: Equatable {
     var seed: VersionSeed
     var value: Bool
 
-    private static var nextSeed: UInt32 = 0
+    // 0 is `empty`: the first request has to differ from it
+    private static var nextSeed: UInt32 = 1
     static var empty: SearchFocusUpdate = .init(seed: .empty, value: false)
 
     init(value: Bool) {

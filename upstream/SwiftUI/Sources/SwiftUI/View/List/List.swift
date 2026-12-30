@@ -402,6 +402,10 @@ private struct ListBody<SelectionValue, Content>: View where SelectionValue: Has
             guard let tag else { return }
             #if os(macOS)
             let extending = NSEvent.modifierFlags.contains(.command)
+            // a click in a list takes the keyboard from a text field, as Apple's table does by taking it itself
+            if let window = NSApp.keyWindow, window.firstResponder is NSText {
+                window.makeFirstResponder(nil)
+            }
             #else
             let extending = false
             #endif

@@ -118,23 +118,47 @@ extension View {
         _ binding: FocusState<V>.Binding,
         equals value: V
     ) -> some View where V: Hashable {
-        environment(\.searchFocus, SearchFocusLink(isRequested: binding.wrappedValue == value) { focused in
-            if focused {
-                binding.wrappedValue = value
-            } else if binding.wrappedValue == value {
-                // no value is `false` for a Bool and `nil` for an optional
-                if let none = false as? V {
-                    binding.wrappedValue = none
-                } else if let none = Optional<Any>.none as? V {
-                    binding.wrappedValue = none
+        modifier(SearchFocusModifier(binding: binding, value: value))
+    }
+}
+
+/// The search field is one of the places the program's `FocusState` can name: an entry of the focus store whose state
+/// this modifier keeps.  Setting the value asks the field to take the keyboard; a focused field gives the value.
+private struct SearchFocusModifier<Value: Hashable>: ViewModifier {
+    var binding: FocusState<Value>.Binding
+    var value: Value
+    @State private var field = SearchFieldState(
+        searchState: .notSearching, suggestionPlacement: .menu, text: AttributedString(), isFocused: false,
+        focusUpdate: .empty
+    )
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.searchFocus, SearchFocusLink(update: field.focusUpdate) { focused in
+                field.isFocused = focused
+                if focused {
+                    binding.wrappedValue = value
+                } else {
+                    field.searchState = .notSearching
                 }
+            })
+            .transformPreference(FocusStoreList.Key.self) { [field = $field, binding, value] list in
+                list.append(.init(
+                    version: .init(forUpdate: ()),
+                    propertyID: binding.propertyID,
+                    bindingUpdateAction: FocusStateBindingUpdateAction(binding: binding, value: value),
+                    storeUpdateAction: FocusStoreUpdateAction(value: value, focusScopes: [], searchFieldState: field),
+                    responder: nil,
+                    bridge: nil,
+                    isFocused: field.wrappedValue.isFocused
+                ))
             }
-        })
     }
 }
 
 struct SearchFocusLink {
-    var isRequested: Bool
+    /// The last time the program asked for the field to take or to give up the keyboard.
+    var update: SearchFocusUpdate
     var changed: (Bool) -> Void
 }
 
@@ -210,6 +234,7 @@ private struct SearchHost: NSViewRepresentable {
         var environment = EnvironmentValues()
         private var panel: NSPanel?
         private var isEditing = false
+        private var responderObservation: NSKeyValueObservation?
 
         /// The suggestions are a panel under the field, shown while the field is edited.
         func updateSuggestions() {
@@ -271,19 +296,27 @@ private struct SearchHost: NSViewRepresentable {
         }
 
         func controlTextDidEndEditing(_ notification: Notification) {
+            ended()
+        }
+
+        func ended() {
+            guard isEditing else { return }
             isEditing = false
             focus?.changed(false)
             closeSuggestions()
         }
 
+        private var appliedFocus = SearchFocusUpdate.empty
+
         /// `searchFocused`: the field takes the keyboard when the program asks, and gives it up when it asks.
         func applyFocus() {
-            guard let focus, let window = item.searchField.window else { return }
+            guard let focus, let window = item.searchField.window, focus.update != appliedFocus else { return }
+            appliedFocus = focus.update
             let hasFocus = item.searchField.currentEditor() != nil
-            if focus.isRequested, !hasFocus {
+            if focus.update.value, !hasFocus {
                 window.makeFirstResponder(item.searchField)
                 began()
-            } else if !focus.isRequested, hasFocus {
+            } else if !focus.update.value, hasFocus {
                 window.makeFirstResponder(nil)
             }
         }
@@ -327,10 +360,28 @@ private struct SearchHost: NSViewRepresentable {
             toolbar.displayMode = .iconOnly
             window.toolbar = toolbar
             self.toolbar = toolbar
+            // a field that loses the keyboard before anything was typed ends no editing: watch the window
+            responderObservation = window.observe(\.firstResponder) { [weak self] window, _ in
+                // on the next turn: the field hands the keyboard to its editor through the window
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated { self?.responderChanged(in: window) }
+                }
+            }
+        }
+
+        private func responderChanged(in window: NSWindow) {
+            let field = item.searchField
+            let responder = window.firstResponder
+            if responder === field || (responder as? NSText)?.delegate === field {
+                began()
+            } else {
+                ended()
+            }
         }
 
         func remove(from window: NSWindow?) {
             closeSuggestions()
+            responderObservation = nil
             if let window, let toolbar, window.toolbar === toolbar {
                 window.toolbar = nil
             }

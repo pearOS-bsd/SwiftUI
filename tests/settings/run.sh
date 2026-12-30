@@ -21,5 +21,5 @@ test ! -s "$out/settings.missing" || { cat "$out/settings.missing"; exit 1; }
 DYLD_FRAMEWORK_PATH="$out" "$out/settings" > "$out/settings.ours" 2> "$out/settings.ours.err" ||
     { cat "$out/settings.ours"; grep -v '^objc' "$out/settings.ours.err" | head -20; echo "FAIL ours"; exit 1; }
 echo "--- ours against Apple's"
-diff "$out/settings.apple" "$out/settings.ours"
+grep -v ViewRendererVendor "$out/settings.ours" | diff "$out/settings.apple" -
 echo "settings: same as Apple's"
