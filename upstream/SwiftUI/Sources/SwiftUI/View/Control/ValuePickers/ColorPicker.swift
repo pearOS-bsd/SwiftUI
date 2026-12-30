@@ -4,6 +4,8 @@
 //
 //  Written for pearOS from Apple's declarations: a label and an NSColorWell.
 
+#if os(macOS)
+
 public import CoreGraphics
 public import Foundation
 public import SwiftUICore
@@ -133,4 +135,6 @@ private struct ColorWell: NSViewRepresentable {
         }
     }
 }
+#endif
+
 #endif
