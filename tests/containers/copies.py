@@ -12,8 +12,10 @@ types = ('NavigationPath|NavigationStack|NavigationStackContext|NavigationStackC
          'NavigationColumnWidth|NavigationColumnWidthTraitKey|NavigationColumn|NavigationColumnReader|PlatformSplitView|'
          'TabView|TabViewRoot|TabItemTraitKey|PlatformTabView|Table|TableColumn|TableColumnContent|'
          'TupleTableColumnContent|TableColumnBuilder|TableRowContent|TableForEachContent|PlatformTableView|'
-         '_TableColumnDescription')
-members = 'navigationDestination|navigationSplitViewColumnWidth|tabItem|navigationStackContext'
+         '_TableColumnDescription|TableColumnCustomization|TableStyle|InsetTableStyle|'
+         'BorderedTableStyle|TableStyleOptions|TableStyleKey|_TableStyleOptions|_IdentifiedColumns')
+members = ('navigationDestination|navigationSplitViewColumnWidth|tabItem|navigationStackContext|'
+           'tableStyle|tableStyleOptions|customizationID')
 
 
 def rename(source):
@@ -26,7 +28,7 @@ for name in files:
     source = open(base + name).read().replace('public import SwiftUICore', 'import SwiftUI')
     for marker in ('// MARK: - navigationTitle', '// MARK: - NavigationButtonInput'):
         source = source.split(marker)[0]
-    source = re.sub(r'^@available\(SwiftUI_.*\n', '', source, flags=re.M)
+    source = re.sub(r'^ *@available\(SwiftUI_.*\n', '', source, flags=re.M)
     source = rename(source).replace('TagValueTraitKey<SelectionValue>', 'XTagKey<SelectionValue>')
     if 'import SwiftUI' not in source:
         source = 'import SwiftUI\n' + source
