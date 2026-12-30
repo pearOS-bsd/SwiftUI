@@ -171,6 +171,7 @@ private struct ScrollViewBody<Content>: View where Content: View {
 
     @Environment(\.scrollIndicatorVisibility) private var indicators
     @Environment(\.isScrollDisabled) private var isDisabled
+    @Environment(\.isScrollClipDisabled) private var isClipDisabled
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scrollViewRegistry) private var registry
     @Environment(\.scrollViewParent) private var parent
@@ -222,7 +223,7 @@ private struct ScrollViewBody<Content>: View where Content: View {
             track
             Capsule().fill(thumb)
         }
-        .clipped()
+        .modifier(ScrollClip(disabled: isClipDisabled))
         .background(originReader)
         .background(
             ScrollWheelReader { delta in
@@ -390,5 +391,35 @@ private struct ScrollLayout: Layout {
             put(3, none)
             put(4, none)
         }
+    }
+}
+
+// MARK: - Clipping
+
+private struct ScrollClip: ViewModifier {
+    var disabled: Bool
+
+    func body(content: Content) -> some View {
+        // A shape that reaches far outside clips nothing, and the view keeps one identity either way.
+        content.clipShape(Rectangle().inset(by: disabled ? -100_000 : 0))
+    }
+}
+
+private struct ScrollClipDisabledKey: EnvironmentKey {
+    static var defaultValue: Bool { false }
+}
+
+extension EnvironmentValues {
+    var isScrollClipDisabled: Bool {
+        get { self[ScrollClipDisabledKey.self] }
+        set { self[ScrollClipDisabledKey.self] = newValue }
+    }
+}
+
+@available(SwiftUI_v5_0, *)
+extension View {
+    /// Sets whether scroll views in this view clip their content to their bounds.
+    nonisolated public func scrollClipDisabled(_ disabled: Bool = true) -> some View {
+        environment(\.isScrollClipDisabled, disabled)
     }
 }
