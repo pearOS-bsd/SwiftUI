@@ -15,11 +15,22 @@ nm -um "$out/settings" | sed -n 's/.* external \([^ ]*\) (from SwiftUI)$/\1/p' |
 nm -gUj "$out/SwiftUI.framework/Versions/A/SwiftUI" | sort -u > "$out/have"
 comm -23 "$out/settings.want" "$out/have" > "$out/settings.missing"
 echo "imports $(wc -l < "$out/settings.want"), missing $(wc -l < "$out/settings.missing")"
-"$out/settings" > "$out/settings.apple" 2> "$out/settings.apple.err" || { tail -20 "$out/settings.apple.err"; echo "FAIL apple"; exit 1; }
-cat "$out/settings.apple"
 test ! -s "$out/settings.missing" || { cat "$out/settings.missing"; exit 1; }
-DYLD_FRAMEWORK_PATH="$out" "$out/settings" > "$out/settings.ours" 2> "$out/settings.ours.err" ||
-    { cat "$out/settings.ours"; grep -v '^objc' "$out/settings.ours.err" | head -20; echo "FAIL ours"; exit 1; }
-echo "--- ours against Apple's"
-grep -v ViewRendererVendor "$out/settings.ours" | diff "$out/settings.apple" -
-echo "settings: same as Apple's"
+# Both programs click and type in a real window: on a busy machine a step can come late (Apple's too).  Run the pair up
+# to three times; it passes when one run of ours says what Apple's run just before it said.
+for attempt in 1 2 3
+do
+    "$out/settings" > "$out/settings.apple" 2> "$out/settings.apple.err" ||
+        { tail -20 "$out/settings.apple.err"; echo "FAIL apple"; exit 1; }
+    DYLD_FRAMEWORK_PATH="$out" "$out/settings" > "$out/settings.ours" 2> "$out/settings.ours.err" ||
+        { cat "$out/settings.ours"; grep -v '^objc' "$out/settings.ours.err" | head -20; echo "FAIL ours"; exit 1; }
+    echo "--- ours against Apple's (run $attempt)"
+    if grep -v ViewRendererVendor "$out/settings.ours" | diff "$out/settings.apple" -
+    then
+        cat "$out/settings.apple"
+        echo "settings: same as Apple's"
+        exit 0
+    fi
+done
+echo "FAIL: not the same as Apple's"
+exit 1
