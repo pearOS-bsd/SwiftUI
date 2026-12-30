@@ -821,6 +821,12 @@ final package class SpeechModifier: AnyTextModifier {
     }
 }
 
+extension Text {
+    nonisolated public func speechAlwaysIncludesPunctuation(_ value: Bool = true) -> Text {
+        modified(with: .anyTextModifier(SpeechModifier(AccessibilitySpeechAttributes(alwaysIncludesPunctuation: value))))
+    }
+}
+
 final package class TextShadowModifier: AnyTextModifier {
     let shadow: _ShadowEffect
 

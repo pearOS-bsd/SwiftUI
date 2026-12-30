@@ -190,8 +190,9 @@ extension Scene {
 
 // MARK: - WindowCascadeBehavior
 
-struct WindowCascadeBehavior {
-    enum Role: Hashable {
+@available(SwiftUI_v6_0, *)
+public struct WindowCascadeBehavior: Sendable {
+    enum Role: Hashable, Sendable {
         case automatic
         case always
         case never
@@ -200,19 +201,19 @@ struct WindowCascadeBehavior {
 
     var role: Role
 
-    static var automatic: WindowCascadeBehavior {
+    public static var automatic: WindowCascadeBehavior {
         .init(role: .automatic)
     }
 
-    static var always: WindowCascadeBehavior {
+    public static var always: WindowCascadeBehavior {
         .init(role: .always)
     }
 
-    static var never: WindowCascadeBehavior {
+    public static var never: WindowCascadeBehavior {
         .init(role: .never)
     }
 
-    static var positionOnly: WindowCascadeBehavior {
+    public static var positionOnly: WindowCascadeBehavior {
         .init(role: .positionOnly)
     }
 }
@@ -222,7 +223,7 @@ extension Scene {
     @available(tvOS, unavailable)
     @available(watchOS, unavailable)
     @available(visionOS, unavailable)
-    func windowCascadeBehavior(_ behavior: WindowCascadeBehavior) -> some Scene {
+    nonisolated public func windowCascadeBehavior(_ behavior: WindowCascadeBehavior) -> some Scene {
         #if os(macOS)
         transformPreference(SceneList.Key.self) { list in
             for index in list.items.indices {

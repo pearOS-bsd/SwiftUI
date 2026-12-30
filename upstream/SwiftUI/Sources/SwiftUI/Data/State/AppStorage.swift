@@ -258,6 +258,21 @@ extension AppStorage where Value: Decodable, Value: Encodable {
     }
 }
 
+// MARK: - AppStorage + TableColumnCustomization
+
+#if os(macOS)
+@available(SwiftUI_v5_0, *)
+extension AppStorage {
+    public init<RowValue>(
+        wrappedValue: TableColumnCustomization<RowValue>,
+        _ key: String,
+        store: UserDefaults? = nil
+    ) where Value == TableColumnCustomization<RowValue>, RowValue: Identifiable {
+        self.init(key: key, transform: JSONCodableTransform<Value>.self, store: store, defaultValue: wrappedValue)
+    }
+}
+#endif
+
 // MARK: - AppStorage + Optional Initializers
 
 @available(SwiftUI_v2_0, *)

@@ -162,7 +162,8 @@ private func installObservationSlow<T>(
     guard let subgraph = attribute.identifier.subgraphOrNil else {
         return
     }
-    let weakViewGraph = WeakUncheckedSendable(ViewGraph.current)
+    // pearOS: a Scene body that reads an observable object runs in the app's graph, which is no ViewGraph
+    let weakViewGraph = WeakUncheckedSendable(GraphHost.currentHost)
     let weakAttribute = AnyWeakAttribute(attribute.identifier)
 
     var newAccessList = accessList

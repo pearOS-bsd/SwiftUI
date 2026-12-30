@@ -4,9 +4,9 @@
 //
 //  pearOS (BSD-2-Clause). Table and TableColumn on NSTableView.
 //
-//  Gaps: only Table(data:columns:) with and without selection; no sorting, no
-//  TableRow / rows builder, no column customization or outline rows; up to ten
-//  columns. The column protocol has its own requirement, not Apple's
+//  Gaps: no TableRow / rows builder and no outline rows; up to ten columns; a
+//  column customization holds order, hidden columns and widths, in our own
+//  encoding (Apple's stored form was not examined). The column protocol has its own requirement, not Apple's
 //  _makeContent, so it is source compatible only.
 
 #if os(macOS)
@@ -23,6 +23,9 @@ public struct _TableColumnDescription<RowValue> {
     var idealWidth: CGFloat?
     var maxWidth: CGFloat?
     var cell: (RowValue) -> AnyView
+    /// The column's `SortComparator`, if a click on its header sorts.
+    var comparator: Any? = nil
+    var customizationID: String? = nil
 }
 
 @available(SwiftUI_v3_0, *)
@@ -45,12 +48,13 @@ public struct TableColumn<RowValue, Sort, Content, Label>: TableColumnContent
     var minWidth: CGFloat?
     var idealWidth: CGFloat?
     var maxWidth: CGFloat?
+    nonisolated(unsafe) var comparator: Sort? = nil
 
     public var _columns: [_TableColumnDescription<RowValue>] {
         let content = content
         return [.init(
             title: title, minWidth: minWidth, idealWidth: idealWidth, maxWidth: maxWidth,
-            cell: { AnyView(content($0)) }
+            cell: { AnyView(content($0)) }, comparator: comparator
         )]
     }
 
@@ -299,6 +303,153 @@ public struct TableColumnBuilder<RowValue, Sort> where RowValue: Identifiable, S
     }
 }
 
+// MARK: - Sortable columns
+
+@available(SwiftUI_v3_0, *)
+extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
+    nonisolated public init<V>(
+        _ titleKey: LocalizedStringKey,
+        value: KeyPath<RowValue, V>,
+        @ViewBuilder content: @escaping (RowValue) -> Content
+    ) where V: Comparable {
+        title = Text(titleKey)
+        self.content = content
+        comparator = KeyPathComparator(value)
+    }
+
+    @_disfavoredOverload
+    nonisolated public init<S, V>(
+        _ title: S,
+        value: KeyPath<RowValue, V>,
+        @ViewBuilder content: @escaping (RowValue) -> Content
+    ) where S: StringProtocol, V: Comparable {
+        self.title = Text(title)
+        self.content = content
+        comparator = KeyPathComparator(value)
+    }
+
+    nonisolated public init<V, C>(
+        _ titleKey: LocalizedStringKey,
+        value: KeyPath<RowValue, V>,
+        comparator: C,
+        @ViewBuilder content: @escaping (RowValue) -> Content
+    ) where V == C.Compared, C: SortComparator {
+        title = Text(titleKey)
+        self.content = content
+        self.comparator = KeyPathComparator(value, comparator: comparator)
+    }
+}
+
+@available(SwiftUI_v3_0, *)
+extension TableColumn where Sort == KeyPathComparator<RowValue>, Content == Text, Label == Text {
+    @_disfavoredOverload
+    nonisolated public init<S>(
+        _ title: S,
+        value: KeyPath<RowValue, String>,
+        comparator: String.StandardComparator = .localizedStandard
+    ) where S: StringProtocol {
+        self.title = Text(title)
+        self.content = { Text($0[keyPath: value]) }
+        self.comparator = KeyPathComparator(value, comparator: comparator)
+    }
+}
+
+// MARK: - Column customization
+
+/// The order, visibility and widths the user gave the columns of a table.
+@available(SwiftUI_v5_0, *)
+public struct TableColumnCustomization<RowValue>: Equatable, Codable, Sendable where RowValue: Identifiable {
+    var order: [String] = []
+    var hidden: Set<String> = []
+    var widths: [String: CGFloat] = [:]
+
+    public init() {}
+}
+
+private struct _IdentifiedColumns<Base>: TableColumnContent where Base: TableColumnContent {
+    typealias TableRowValue = Base.TableRowValue
+    typealias TableColumnSortComparator = Base.TableColumnSortComparator
+
+    var base: Base
+    var id: String
+
+    var _columns: [_TableColumnDescription<Base.TableRowValue>] {
+        base._columns.map {
+            var column = $0
+            column.customizationID = id
+            return column
+        }
+    }
+}
+
+@available(SwiftUI_v5_0, *)
+extension TableColumnContent {
+    nonisolated public func customizationID(
+        _ id: String
+    ) -> some TableColumnContent<TableRowValue, TableColumnSortComparator> {
+        MainActor.assumeIsolated { _IdentifiedColumns(base: self, id: id) }
+    }
+}
+
+// MARK: - TableStyle
+
+/// Ours draws every table with `NSTableView`; a style chooses its border and row backgrounds.
+@available(SwiftUI_v3_0, *)
+public protocol TableStyle {}
+
+protocol _TableStyleOptions {
+    var options: TableStyleOptions { get }
+}
+
+struct TableStyleOptions: Equatable {
+    var bordered = false
+    var alternates = true
+}
+
+@available(SwiftUI_v3_0, *)
+public struct InsetTableStyle: TableStyle, _TableStyleOptions {
+    var alternates = true
+
+    public init() {}
+
+    public init(alternatesRowBackgrounds: Bool) {
+        alternates = alternatesRowBackgrounds
+    }
+
+    var options: TableStyleOptions { .init(bordered: false, alternates: alternates) }
+}
+
+@available(SwiftUI_v3_0, *)
+public struct BorderedTableStyle: TableStyle, _TableStyleOptions {
+    var alternates = true
+
+    public init() {}
+
+    public init(alternatesRowBackgrounds: Bool) {
+        alternates = alternatesRowBackgrounds
+    }
+
+    var options: TableStyleOptions { .init(bordered: true, alternates: alternates) }
+}
+
+private struct TableStyleKey: EnvironmentKey {
+    static var defaultValue: TableStyleOptions { .init() }
+}
+
+extension EnvironmentValues {
+    var tableStyleOptions: TableStyleOptions {
+        get { self[TableStyleKey.self] }
+        set { self[TableStyleKey.self] = newValue }
+    }
+}
+
+@available(SwiftUI_v3_0, *)
+extension View {
+    nonisolated public func tableStyle<S>(_ style: S) -> some View where S: TableStyle {
+        environment(\.tableStyleOptions, (style as? any _TableStyleOptions)?.options ?? .init())
+    }
+}
+
 // MARK: - Row content
 
 @available(SwiftUI_v3_0, *)
@@ -329,6 +480,10 @@ public struct Table<Value, Rows, Columns>: View
     var selected: (() -> Set<Value.ID>)?
     var select: ((Set<Value.ID>) -> Void)?
     var allowsMultipleSelection = false
+    /// The column and direction the rows are sorted by, and the call for a header click.
+    var sorted: (([_TableColumnDescription<Value>]) -> (Int, Bool)?)?
+    var sort: ((_TableColumnDescription<Value>, Bool) -> Void)?
+    var customization: Binding<TableColumnCustomization<Value>>?
 
     public init<Data>(_ data: Data, @TableColumnBuilder<Value, Never> columns: () -> Columns)
         where Rows == TableForEachContent<Data>, Data: RandomAccessCollection, Columns.TableRowValue == Data.Element {
@@ -357,13 +512,62 @@ public struct Table<Value, Rows, Columns>: View
         allowsMultipleSelection = true
     }
 
+    public init<Data, Sort>(
+        _ data: Data,
+        selection: Binding<Set<Value.ID>>,
+        sortOrder: Binding<[Sort]>,
+        @TableColumnBuilder<Value, Sort> columns: () -> Columns
+    ) where Rows == TableForEachContent<Data>, Data: RandomAccessCollection, Sort: SortComparator,
+        Columns.TableRowValue == Data.Element, Data.Element == Sort.Compared {
+        rows = TableForEachContent(data: data)
+        self.columns = columns()
+        selected = { selection.wrappedValue }
+        select = { selection.wrappedValue = $0 }
+        allowsMultipleSelection = true
+        sorted = { columns in
+            guard let first = sortOrder.wrappedValue.first else { return nil }
+            for (index, column) in columns.enumerated() {
+                guard var comparator = column.comparator as? Sort else { continue }
+                comparator.order = first.order
+                if comparator == first { return (index, first.order == .forward) }
+            }
+            return nil
+        }
+        sort = { column, ascending in
+            guard var comparator = column.comparator as? Sort else { return }
+            comparator.order = ascending ? .forward : .reverse
+            // the clicked column sorts first, the earlier ones break its ties
+            sortOrder.wrappedValue = [comparator] + sortOrder.wrappedValue.filter {
+                var other = $0
+                other.order = comparator.order
+                return other != comparator
+            }
+        }
+    }
+
+    @available(SwiftUI_v5_0, *)
+    public init<Data, Sort>(
+        _ data: Data,
+        selection: Binding<Set<Value.ID>>,
+        sortOrder: Binding<[Sort]>,
+        columnCustomization: Binding<TableColumnCustomization<Value>>,
+        @TableColumnBuilder<Value, Sort> columns: () -> Columns
+    ) where Rows == TableForEachContent<Data>, Data: RandomAccessCollection, Sort: SortComparator,
+        Columns.TableRowValue == Data.Element, Data.Element == Sort.Compared {
+        self.init(data, selection: selection, sortOrder: sortOrder, columns: columns)
+        customization = columnCustomization
+    }
+
     public var body: some View {
         PlatformTableView<Value>(
             rows: rows._rows,
             columns: columns._columns,
             selection: selected?() ?? [],
             select: select,
-            allowsMultipleSelection: allowsMultipleSelection
+            allowsMultipleSelection: allowsMultipleSelection,
+            sorted: sorted?(columns._columns),
+            sort: sort,
+            customization: customization
         )
     }
 }
@@ -376,6 +580,13 @@ private struct PlatformTableView<Value>: NSViewRepresentable where Value: Identi
     var selection: Set<Value.ID>
     var select: ((Set<Value.ID>) -> Void)?
     var allowsMultipleSelection: Bool
+    var sorted: (Int, Bool)?
+    var sort: ((_TableColumnDescription<Value>, Bool) -> Void)?
+    var customization: Binding<TableColumnCustomization<Value>>?
+
+    static func columnID(_ column: _TableColumnDescription<Value>, at index: Int) -> String {
+        column.customizationID ?? "\(index)"
+    }
 
     final class Coordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate {
         var parent: PlatformTableView?
@@ -388,7 +599,7 @@ private struct PlatformTableView<Value>: NSViewRepresentable where Value: Identi
 
         func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
             guard let parent, let tableColumn,
-                  let index = tableView.tableColumns.firstIndex(of: tableColumn),
+                  let index = column(of: tableColumn),
                   parent.columns.indices.contains(index), parent.rows.indices.contains(row)
             else { return nil }
             let root = AnyView(
@@ -397,6 +608,44 @@ private struct PlatformTableView<Value>: NSViewRepresentable where Value: Identi
                     .environment(\.self, environment)
             )
             return NSHostingView(rootView: root)
+        }
+
+        func column(of tableColumn: NSTableColumn) -> Int? {
+            guard let parent else { return nil }
+            return parent.columns.indices.first {
+                PlatformTableView.columnID(parent.columns[$0], at: $0) == tableColumn.identifier.rawValue
+            }
+        }
+
+        func tableView(_ tableView: NSTableView, sortDescriptorsDidChange oldDescriptors: [NSSortDescriptor]) {
+            guard !updating, let parent, let first = tableView.sortDescriptors.first,
+                  let index = first.key.flatMap(Int.init), parent.columns.indices.contains(index)
+            else { return }
+            parent.sort?(parent.columns[index], first.ascending)
+        }
+
+        func tableViewColumnDidMove(_ notification: Notification) {
+            remember(notification.object)
+        }
+
+        func tableViewColumnDidResize(_ notification: Notification) {
+            remember(notification.object)
+        }
+
+        /// Writes the order and widths the user chose into the customization.
+        private func remember(_ object: Any?) {
+            guard !updating, let binding = parent?.customization, let table = object as? NSTableView else { return }
+            var value = binding.wrappedValue
+            value.order = table.tableColumns.map(\.identifier.rawValue)
+            for column in table.tableColumns { value.widths[column.identifier.rawValue] = column.width }
+            if value != binding.wrappedValue { binding.wrappedValue = value }
+        }
+
+        @objc func toggleColumn(_ item: NSMenuItem) {
+            guard let binding = parent?.customization, let id = item.representedObject as? String else { return }
+            var value = binding.wrappedValue
+            if value.hidden.remove(id) == nil { value.hidden.insert(id) }
+            binding.wrappedValue = value
         }
 
         func tableViewSelectionDidChange(_ notification: Notification) {
@@ -437,23 +686,61 @@ private struct PlatformTableView<Value>: NSViewRepresentable where Value: Identi
         defer { coordinator.updating = false }
 
         table.allowsMultipleSelection = allowsMultipleSelection
-        if table.numberOfColumns != columns.count {
+        let style = context.environment.tableStyleOptions
+        table.usesAlternatingRowBackgroundColors = style.alternates
+        scroll.borderType = style.bordered ? .bezelBorder : .noBorder
+
+        let ids = columns.indices.map { Self.columnID(columns[$0], at: $0) }
+        if Set(table.tableColumns.map(\.identifier.rawValue)) != Set(ids) {
             table.tableColumns.forEach(table.removeTableColumn)
             for (i, column) in columns.enumerated() {
-                let tableColumn = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("\(i)"))
+                let tableColumn = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(ids[i]))
                 if let min = column.minWidth { tableColumn.minWidth = min }
                 if let max = column.maxWidth { tableColumn.maxWidth = max }
                 if let ideal = column.idealWidth { tableColumn.width = ideal }
+                if column.comparator != nil {
+                    tableColumn.sortDescriptorPrototype = NSSortDescriptor(key: "\(i)", ascending: true)
+                }
                 table.addTableColumn(tableColumn)
             }
             table.sizeToFit()
         }
-        for (column, tableColumn) in zip(columns, table.tableColumns) {
-            tableColumn.title = column.title._resolveText(in: context.environment)
+        for (i, column) in columns.enumerated() {
+            table.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier(ids[i]))?.title =
+                column.title._resolveText(in: context.environment)
         }
+        applyCustomization(to: table, ids: ids, coordinator: coordinator)
+        table.sortDescriptors = sorted.map { [NSSortDescriptor(key: "\($0.0)", ascending: $0.1)] } ?? []
         table.reloadData()
         let indexes = IndexSet(rows.indices.filter { selection.contains(rows[$0].id) })
         table.selectRowIndexes(indexes, byExtendingSelection: false)
+    }
+
+    private func applyCustomization(to table: NSTableView, ids: [String], coordinator: Coordinator) {
+        table.allowsColumnReordering = customization != nil
+        guard let value = customization?.wrappedValue else {
+            table.headerView?.menu = nil
+            return
+        }
+        var position = 0
+        for id in value.order {
+            let index = table.column(withIdentifier: NSUserInterfaceItemIdentifier(id))
+            guard index >= 0 else { continue }
+            if index != position { table.moveColumn(index, toColumn: position) }
+            position += 1
+        }
+        let menu = NSMenu()
+        for tableColumn in table.tableColumns {
+            let id = tableColumn.identifier.rawValue
+            tableColumn.isHidden = value.hidden.contains(id)
+            if let width = value.widths[id] { tableColumn.width = width }
+            let item = NSMenuItem(title: tableColumn.title, action: #selector(Coordinator.toggleColumn(_:)), keyEquivalent: "")
+            item.target = coordinator
+            item.representedObject = id
+            item.state = tableColumn.isHidden ? .off : .on
+            menu.addItem(item)
+        }
+        table.headerView?.menu = menu
     }
 }
 #endif

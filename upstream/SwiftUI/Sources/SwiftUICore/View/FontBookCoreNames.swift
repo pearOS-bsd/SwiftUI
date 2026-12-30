@@ -114,23 +114,3 @@ public struct SymbolVariableValueMode: Equatable, Sendable {
     public static let color = SymbolVariableValueMode(draws: false)
     public static let draw = SymbolVariableValueMode(draws: true)
 }
-
-private struct SymbolVariableValueModeKey: EnvironmentKey {
-    static var defaultValue: SymbolVariableValueMode? { nil }
-}
-
-@available(SwiftUI_v6_0, *)
-extension EnvironmentValues {
-    public var symbolVariableValueMode: SymbolVariableValueMode? {
-        get { self[SymbolVariableValueModeKey.self] }
-        set { self[SymbolVariableValueModeKey.self] = newValue }
-    }
-}
-
-@available(SwiftUI_v6_0, *)
-extension View {
-    @_alwaysEmitIntoClient
-    nonisolated public func symbolVariableValueMode(_ mode: SymbolVariableValueMode?) -> some View {
-        environment(\.symbolVariableValueMode, mode)
-    }
-}

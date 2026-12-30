@@ -55,6 +55,8 @@ class AppDelegate: NSResponder, NSApplicationDelegate {
     }
 
     func applicationWillFinishLaunching(_ notification: Notification) {
+        // The application's own delegate hears it too; only what we do not implement is forwarded by itself.
+        appDelegate?.applicationWillFinishLaunching?(notification)
         Update.begin()
         defer { Update.end() }
         // FIXME
@@ -62,6 +64,12 @@ class AppDelegate: NSResponder, NSApplicationDelegate {
         commandsListVersion = (graph.rootCommandsList ?? CommandsList(items: [])).version
         graph.addObserver(self)
         // The first scene that is not hidden at launch is the primary one.
+        if ProcessInfo.processInfo.environment["PEAR_SWIFTUI_SCENES"] != nil {
+            for item in graph.rootSceneList?.items ?? [] {
+                NSLog("scene %@ kind %@ visibility %@", "\(item.id)", "\(item.kind)", "\(item.defaultVisibility)")
+            }
+            NSLog("delegate %@", "\(String(describing: appDelegate))")
+        }
         guard let item = graph.rootSceneList?.items.first(where: { $0.defaultVisibility != .hidden && $0.kind != .settings }) else { return }
         makeWindow(item)
     }
@@ -90,6 +98,7 @@ class AppDelegate: NSResponder, NSApplicationDelegate {
         /* SwiftUI Addition End */
         let windowVC = WindowController(hostingVC, item: item, sceneStorageValues: sceneStorageValues)
         windows.append((item.id, value, windowVC))
+        if item.cascadeBehavior == .never { windowVC.shouldCascadeWindows = false }
         windowVC.showWindow(nil)
         windowVC.applyPlacement()
     }

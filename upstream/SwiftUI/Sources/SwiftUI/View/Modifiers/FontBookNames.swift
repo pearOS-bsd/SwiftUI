@@ -182,6 +182,28 @@ public struct MagnificationGesture: Gesture {
 @available(*, unavailable)
 extension MagnificationGesture: Sendable {}
 
+// MARK: - SymbolVariableValueMode environment
+
+private struct SymbolVariableValueModeKey: EnvironmentKey {
+    static var defaultValue: SymbolVariableValueMode? { nil }
+}
+
+@available(SwiftUI_v6_0, *)
+extension EnvironmentValues {
+    public var symbolVariableValueMode: SymbolVariableValueMode? {
+        get { self[SymbolVariableValueModeKey.self] }
+        set { self[SymbolVariableValueModeKey.self] = newValue }
+    }
+}
+
+@available(SwiftUI_v6_0, *)
+extension View {
+    @_alwaysEmitIntoClient
+    nonisolated public func symbolVariableValueMode(_ mode: SymbolVariableValueMode?) -> some View {
+        environment(\.symbolVariableValueMode, mode)
+    }
+}
+
 // MARK: - NavigationSplitViewStyle
 
 @available(SwiftUI_v4_0, *)
@@ -208,6 +230,23 @@ public struct ProminentDetailNavigationSplitViewStyle: NavigationSplitViewStyle 
 
     public func makeBody(configuration: Configuration) -> some View {
         EmptyView()
+    }
+}
+
+@available(SwiftUI_v4_0, *)
+public struct BalancedNavigationSplitViewStyle: NavigationSplitViewStyle {
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
+        EmptyView()
+    }
+}
+
+@available(SwiftUI_v4_0, *)
+extension NavigationSplitViewStyle where Self == BalancedNavigationSplitViewStyle {
+    @MainActor @preconcurrency
+    public static var balanced: BalancedNavigationSplitViewStyle {
+        BalancedNavigationSplitViewStyle()
     }
 }
 
