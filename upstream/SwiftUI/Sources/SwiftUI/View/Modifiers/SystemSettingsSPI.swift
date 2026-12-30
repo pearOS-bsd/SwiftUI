@@ -8,18 +8,43 @@
 //  what the private ones do was read from Apple's SwiftUI 26.7.2 (docs/SYSTEM-SETTINGS.md).
 
 #if os(macOS)
-
 import AppKit
+#endif
 public import Foundation
 @_spi(ForSwiftUIOnly)
 @_spi(Private)
 public import SwiftUICore
 
-// MARK: - badge
+// MARK: - Traits that the list and the split view read
 
 struct BadgeTraitKey: _ViewTraitKey {
     static var defaultValue: Text? { nil }
 }
+
+/// What a row of a list does when the person clicks it while it is already selected.
+struct ReselectionTraitKey: _ViewTraitKey {
+    static var defaultValue: (() -> Void)? { nil }
+}
+
+/// A sidebar that the person cannot hide.
+struct FixedSidebarTraitKey: _ViewTraitKey {
+    static var defaultValue: Bool { false }
+}
+
+private struct FixedSidebarKey: EnvironmentKey {
+    static var defaultValue: Bool { false }
+}
+
+extension EnvironmentValues {
+    var isSidebarFixed: Bool {
+        get { self[FixedSidebarKey.self] }
+        set { self[FixedSidebarKey.self] = newValue }
+    }
+}
+
+#if os(macOS)
+
+// MARK: - badge
 
 private struct BadgeModifier: ViewModifier {
     var label: Text?
@@ -60,7 +85,7 @@ extension View {
 
 @_spi(_)
 @available(SwiftUI_v4_0, *)
-public struct _DisabledPickerContent<Content>: PickerContent where Content: PickerContent {
+public struct _DisabledPickerContent<Content>: PrimitivePickerContent, PickerContent where Content: PickerContent {
     public typealias SelectionValue = Content.SelectionValue
 
     var content: Content
@@ -68,10 +93,6 @@ public struct _DisabledPickerContent<Content>: PickerContent where Content: Pick
 
     public var _identifiedView: some View {
         content._identifiedView.disabled(disabled)
-    }
-
-    public var body: _DisabledPickerContent<Content> {
-        fatalError("body of _DisabledPickerContent should not be called")
     }
 }
 
@@ -94,22 +115,6 @@ extension ModifiedContent where Modifier == AccessibilityAttachmentModifier {
 
 // MARK: - Fixed sidebar
 
-/// A sidebar that the person cannot hide.
-struct FixedSidebarTraitKey: _ViewTraitKey {
-    static var defaultValue: Bool { false }
-}
-
-private struct FixedSidebarKey: EnvironmentKey {
-    static var defaultValue: Bool { false }
-}
-
-extension EnvironmentValues {
-    var isSidebarFixed: Bool {
-        get { self[FixedSidebarKey.self] }
-        set { self[FixedSidebarKey.self] = newValue }
-    }
-}
-
 extension View {
     nonisolated public func fixedSidebar(_ fixed: Bool) -> some View {
         transformEnvironment(\.isSidebarFixed) { $0 = $0 || fixed }
@@ -118,11 +123,6 @@ extension View {
 }
 
 // MARK: - Reselection
-
-/// What a row of a list does when the person clicks it while it is already selected.
-struct ReselectionTraitKey: _ViewTraitKey {
-    static var defaultValue: (() -> Void)? { nil }
-}
 
 extension View {
     nonisolated public func onReselect(isEnabled: Bool, perform action: (() -> Void)?) -> some View {

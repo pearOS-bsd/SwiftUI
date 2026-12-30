@@ -249,6 +249,46 @@ public struct WindowGroup<Content>: Scene where Content: View {
         self.content = .eager(content())
     }
 
+    nonisolated public init(_ title: Text, id: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.id = id
+        self.content = .eager(content())
+    }
+
+    nonisolated public init(_ title: Text, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = .eager(content())
+    }
+
+    nonisolated public init(_ titleKey: LocalizedStringKey, id: String, @ViewBuilder content: () -> Content) {
+        self.init(Text(titleKey), id: id, content: content)
+    }
+
+    nonisolated public init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content) {
+        self.init(Text(titleKey), content: content)
+    }
+
+    @_disfavoredOverload
+    nonisolated public init<S>(_ title: S, id: String, @ViewBuilder content: () -> Content) where S: StringProtocol {
+        self.init(Text(title), id: id, content: content)
+    }
+
+    @_disfavoredOverload
+    nonisolated public init<S>(_ title: S, @ViewBuilder content: () -> Content) where S: StringProtocol {
+        self.init(Text(title), content: content)
+    }
+
+    nonisolated public init(id: String, @ViewBuilder content: () -> Content) {
+        self.id = id
+        self.content = .eager(content())
+    }
+
+    nonisolated public init(id: String? = nil, title: Text? = nil, lazyContent: @escaping () -> Content) {
+        self.id = id
+        self.title = title
+        self.content = .lazy(lazyContent)
+    }
+
     public var body: some Scene {
         #if os(macOS)
         WindowSceneList(

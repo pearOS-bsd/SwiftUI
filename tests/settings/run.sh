@@ -10,7 +10,7 @@ mkdir -p "$mod"
 for i in "$sdk"/System/Library/Frameworks/SwiftUI.framework/Modules/SwiftUI.swiftmodule/*apple-macos.swiftinterface; do
     cat "$i" tests/settings/spi.swift > "$mod/$(basename "$i")"
 done
-swiftc -swift-version 5 -parse-as-library -I "$out/spi" -o "$out/settings" tests/settings/main.swift
+swiftc -swift-version 5 -target x86_64-apple-macos15.0 -parse-as-library -I "$out/spi" -o "$out/settings" tests/settings/main.swift
 nm -um "$out/settings" | sed -n 's/.* external \([^ ]*\) (from SwiftUI)$/\1/p' | sort -u > "$out/settings.want"
 nm -gUj "$out/SwiftUI.framework/Versions/A/SwiftUI" | sort -u > "$out/have"
 comm -23 "$out/settings.want" "$out/have" > "$out/settings.missing"

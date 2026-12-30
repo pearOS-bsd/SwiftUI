@@ -8,8 +8,8 @@
 //  tests/settings.
 
 #if os(macOS)
-
 import AppKit
+#endif
 public import Foundation
 import OpenAttributeGraphShims
 @_spi(ForSwiftUIOnly)
@@ -80,6 +80,8 @@ public struct WindowResizability: Sendable {
     public static var contentSize: WindowResizability = .init(role: .contentSize)
     public static var contentMinSize: WindowResizability = .init(role: .contentMinSize)
 }
+
+#if os(macOS)
 
 // MARK: - Scene modifiers
 
