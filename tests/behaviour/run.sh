@@ -14,4 +14,12 @@ for n in $(sed -n 's/^    ("\([^"]*\)", .*/\1/p' tests/behaviour/views.swift); d
         { echo "$n" >> "$out/behaviour.crash"; echo "== $n"; grep -v -e '^objc' -e RGFX "$out/behaviour.err" | tail -3; }
 done
 python3 tests/behaviour/compare.py "$out/behaviour-apple" "$out/behaviour-ours" "$out/behaviour.apple.txt" "$out/behaviour.ours.txt"
+# The values of the environment keys.  The scene actions are not in the dump until our SwiftUI declares all of them.
+grep -vE '"(openWindow|dismissWindow|openSettings|openDocument|newDocument|searchSuggestionsPlacement)"' tests/behaviour/env.swift > "$out/env.swift"
+swiftc -swift-version 5 "$out/env.swift" -o "$out/env"
+"$out/env" 2>/dev/null | sort -u > "$out/env.apple"
+DYLD_FRAMEWORK_PATH="$out" "$out/env" 2> "$out/env.err" | sort -u > "$out/env.ours"
+test -s "$out/env.ours" || { grep -v '^objc' "$out/env.err" | tail -3; exit 1; }
+echo "environment values that differ:"
+diff "$out/env.apple" "$out/env.ours" || true
 test ! -e "$out/behaviour.crash"
