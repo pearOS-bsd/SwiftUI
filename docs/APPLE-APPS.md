@@ -1,45 +1,48 @@
 # Apple applications with our SwiftUI (2026-12-30)
 
-Which Apple programs run with our SwiftUI as the system's one (dyld, `docs/SYSTEM-SWIFTUI.md` in the dyld repository).
+Owner's decision 2026-12-30: ours is the only SwiftUI (dyld repository, `docs/SYSTEM-SWIFTUI.md`).  A name ours lacks makes a
+program fail at launch; there is no fallback to Apple's.
 
-Method: a private pearOS VM (dv26 image, cache disk cache7, today's dyld), our framework built from main `7a9effb`,
-the application copied from a Mac to `/tmp/apple` for the test only.  Each action was repeated with Apple's SwiftUI
-(`/var/run/pear-swiftui.off`), so a difference is ours and an equal failure is pearOS'.  Not compared with a real Mac.
-
-## Which programs are offered ours
-
-Main executable only, macOS 26: App Store, Contacts, iPhone Mirroring, Mail, Photos, Preview, QuickTime Player miss no
-name (Freeform misses 1).  The pearOS applications of the image do not link SwiftUI.
+Method: a private pearOS VM (dv26 image, cache disk cache7), dyld `feat/swiftui-exclusive`, our framework from this tree,
+each application copied from a Mac (macOS 26.7.2) to `/tmp/apple` for the test only and started for 25 s, then once more
+with Apple's SwiftUI (`/var/run/pear-swiftui.off`), so a difference is ours.  "Stays up" means the process lives; a started
+program does not always show a window this way.  Not compared with a real Mac.
 
 ## Results
 
-| program | ours | Apple's SwiftUI | what was done |
+| program | ours | Apple's | first reason with ours |
 |---|---|---|---|
-| QuickTime Player | works | the same | silent H.264 movie: play, forward, scrub.  Neither draws the video picture; a movie with AAC audio stays at "Loading..." with both |
-| Preview | works | the same | JPEG: open, zoom out, rotate, inspector.  Both: odd image placement, blank view after rotate, empty inspector panel |
-| Photos | works as far as the library | the same | "What's New" (equal pixels), Get Started, error 4103 (no photolibraryd) |
-| Contacts | dies | dies | Core Data models were missing (macdeps fixed), then no contactsd (the store is XPC) |
-| Mail | dies | dies | `LibraryUpgraderException: missing sql script` (a resource not on the cache disk) |
-| App Store | **SIGSEGV** | stays up, shows its error page | see below |
-| iPhone Mirroring | **dyld: Symbol not found `CommandMenu`** | SIGILL later | its embedded ScreenContinuityUI imports a name ours lacks |
+| QuickTime Player | stays up | stays up | |
+| Preview (needs Hydra.framework from the Mac on the dv26 image) | stays up | stays up | |
+| System Settings (the image's) | window | window | needed the `Scene.onChange` fix |
+| Calculator | dies | stays up | `CommandMenu` |
+| Print Center | dies | stays up | `CommandMenu` |
+| Font Book | dies | stays up | `HelpButton(anchor:book:)` |
+| Tips | dies | stays up | `ButtonRole.close` |
+| Screen Sharing | dies | stays up | `InsetListStyle(alternatesRowBackgrounds:)` |
+| System Information | dies | stays up | `View.alert(item:content:)` |
+| Magnifier | dies | stays up | no message, not examined |
+| Weather | dies | stays up | `UIViewRepresentable` (Catalyst) |
+| App Store | SIGSEGV | stays up | JetUI, see below |
+| iPhone Mirroring | dies | dies | `CommandMenu` |
+| Passwords, Notes, Reminders, Shortcuts, Freeform, VoiceOver Utility | dies | dies | `CommandMenu`, `OutlineGroup`, `BorderedListStyle(alternatesRowBackgrounds:)`, `TableRowContent.TableRowBody`, `_AllowsHitTestingModifier: View`, `AppStorage` of `TableColumnCustomization` |
+| Clock, FaceTime, Find My, Games, Journal, Maps, Phone, Podcasts, Voice Memos | dies | dies | Catalyst: `UIViewRepresentable`, `UIHostingController`, `UIHostingConfiguration` |
+| Photos, Contacts, Mail | dies | dies | not SwiftUI (library, contactsd, a missing sql resource) |
 
-Photos also needs `OpenGL.framework/Resources` to be a link (iso `wsbsd_macdeps`; the dv26 image is older).
+Only the first missing name of each program is listed; there may be more.
 
-## What stops ours from being the system's
+## Catalyst
 
-**Frameworks that give Apple's SwiftUICore types to SwiftUI.**  App Store dies in `-[JULoadingViewController viewDidLoad]`
-(JetUI, in the shared cache).  It makes an `NSHostingController<_ConditionalContent<...>>`, where `_ConditionalContent` is
-SwiftUICore's.  The class metadata comes out nil, `objc_allocWithZone` returns nil and our `init(rootView:)` reads it.
-The likely cause: ours is the SwiftUI whose `NSHostingController` asks for our `View` protocol, and Apple's SwiftUICore
-types conform to Apple's.  dyld's rule looks at the main executable only, so it does not see this.
+Catalyst programs use the SwiftUI of `/System/iOSSupport`, built on UIKit.  The framework search path gives them ours, which
+is the macOS build, so they fail.  Serving them needs a UIKit build of ours, not only more names.
 
-`NSHostingController.init(rootView:)` is also called by other cache frameworks (Zword, partial scan: PhotosUICore,
-ContactsUI, MailUI, FinderKit, NotesUI, SafariServices users and more).  So screens of Photos, Contacts, Mail and Finder
-that were not reached here can die the same way.  Possible answers, none done:
+## SwiftUICore of the shared cache
 
-1. ours also provides SwiftUICore (needed anyway for "Apple's copy not needed");
-2. dyld keeps Apple's SwiftUI when a linked framework uses the hosting classes (safe, but then most Apple programs keep
-   Apple's);
-3. dyld binds only the main executable to ours and leaves the cache's frameworks on Apple's (two SwiftUI in a process).
+AppKit and DesignLibrary keep Apple's SwiftUICore, and so does every other cache framework.  Ours cannot replace it yet:
+AppKit needs 247 names ours lacks (`swiftuicore-gap-AppKit.txt`), DesignLibrary 306 (`swiftuicore-gap-DesignLibrary.txt`),
+518 together; with ours in its place every AppKit program dies at `NSSolariumEnabled`.  The names are attributed to the two
+frameworks from the cache's patch table (`ipsw dyld patches`) and the GOT slots their code refers to, against the framework
+of 2026-12-29.
 
-**Embedded frameworks** are not examined by dyld either (iPhone Mirroring).
+So App Store still dies: JetUI (in the cache) makes an `NSHostingController` of Apple's `_ConditionalContent`, which does not
+conform to our `View`.  Other cache frameworks that host SwiftUI views can fail the same way.
