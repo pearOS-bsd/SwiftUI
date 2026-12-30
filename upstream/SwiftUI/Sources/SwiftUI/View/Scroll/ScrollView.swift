@@ -172,6 +172,7 @@ private struct ScrollViewBody<Content>: View where Content: View {
     @Environment(\.scrollIndicatorVisibility) private var indicators
     @Environment(\.isScrollDisabled) private var isDisabled
     @Environment(\.isScrollClipDisabled) private var isClipDisabled
+    @Environment(\.scrollContentMargins) private var contentMargins
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scrollViewRegistry) private var registry
     @Environment(\.scrollViewParent) private var parent
@@ -218,6 +219,8 @@ private struct ScrollViewBody<Content>: View where Content: View {
             metrics: metrics
         ) {
             scrollContent
+                .environment(\.scrollContentMargins, EdgeInsets())
+                .padding(contentMargins)
             track
             Capsule().fill(thumb)
             track

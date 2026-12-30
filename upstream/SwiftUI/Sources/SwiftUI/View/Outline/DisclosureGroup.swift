@@ -194,3 +194,26 @@ extension List where SelectionValue == Never {
         }
     }
 }
+
+// MARK: - Lists of data with a required selection
+
+@available(SwiftUI_v1_0, *)
+extension List {
+    @_disfavoredOverload
+    @MainActor
+    @preconcurrency
+    public init<Data, RowContent>(_ data: Data, selection: Binding<SelectionValue>, @ViewBuilder rowContent: @escaping (Data.Element) -> RowContent) where Content == ForEach<Data, Data.Element.ID, RowContent>, Data: RandomAccessCollection, RowContent: View, Data.Element: Identifiable {
+        self.init(selection: selection) {
+            ForEach(data, content: rowContent)
+        }
+    }
+
+    @_disfavoredOverload
+    @MainActor
+    @preconcurrency
+    public init<Data, ID, RowContent>(_ data: Data, id: KeyPath<Data.Element, ID>, selection: Binding<SelectionValue>, @ViewBuilder rowContent: @escaping (Data.Element) -> RowContent) where Content == ForEach<Data, ID, RowContent>, Data: RandomAccessCollection, ID: Hashable, RowContent: View {
+        self.init(selection: selection) {
+            ForEach(data, id: id, content: rowContent)
+        }
+    }
+}

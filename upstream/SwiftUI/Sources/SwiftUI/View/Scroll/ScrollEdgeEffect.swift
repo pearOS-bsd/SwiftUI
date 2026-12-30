@@ -58,3 +58,31 @@ extension View {
         safeAreaInset(edge: edge, alignment: alignment, spacing: spacing, content: content)
     }
 }
+
+private struct ScrollEdgeEffectDisabledKey: EnvironmentKey {
+    static var defaultValue: Edge.Set { [] }
+}
+
+extension EnvironmentValues {
+    var scrollEdgeEffectDisabledEdges: Edge.Set {
+        get { self[ScrollEdgeEffectDisabledKey.self] }
+        set { self[ScrollEdgeEffectDisabledKey.self] = newValue }
+    }
+}
+
+@available(SwiftUI_v7_0, *)
+extension View {
+    nonisolated public func scrollEdgeEffectDisabled(_ disabled: Bool, for edges: Edge.Set) -> some View {
+        transformEnvironment(\.scrollEdgeEffectDisabledEdges) { value in
+            if disabled {
+                value.formUnion(edges)
+            } else {
+                value.subtract(edges)
+            }
+        }
+    }
+
+    nonisolated public func scrollEdgeEffectDisabled(_ disabled: Bool) -> some View {
+        scrollEdgeEffectDisabled(disabled, for: .all)
+    }
+}
