@@ -113,7 +113,22 @@ public struct TupleTableColumnContent<RowValue, Sort, T>: TableColumnContent
     public typealias TableColumnSortComparator = Sort
 
     public var value: T
-    public var _columns: [_TableColumnDescription<RowValue>]
+
+    // Frozen with `value` alone, as Apple's: a program builds it with its own inlined copy of the column builder.
+    @usableFromInline
+    nonisolated internal init(_ value: T, valueType: RowValue.Type, sortType: Sort.Type) {
+        self.value = value
+    }
+
+    public var _columns: [_TableColumnDescription<RowValue>] {
+        Mirror(reflecting: value).children.flatMap { child in
+            (child.value as? any TableColumnContent).map { columns(of: $0) } ?? []
+        }
+    }
+
+    private func columns<Column: TableColumnContent>(of column: Column) -> [_TableColumnDescription<RowValue>] {
+        column._columns as? [_TableColumnDescription<RowValue>] ?? []
+    }
 }
 
 @available(SwiftUI_v3_0, *)
@@ -136,10 +151,7 @@ public struct TableColumnBuilder<RowValue, Sort> where RowValue: Identifiable, S
     ) -> TupleTableColumnContent<RowValue, Sort, (C0, C1)>
         where C0: TableColumnContent, C0.TableRowValue == RowValue,
             C1: TableColumnContent, C1.TableRowValue == RowValue {
-        var columns: [_TableColumnDescription<RowValue>] = []
-        columns += c0._columns
-        columns += c1._columns
-        return TupleTableColumnContent(value: (c0, c1), _columns: columns)
+        return TupleTableColumnContent((c0, c1), valueType: RowValue.self, sortType: Sort.self)
     }
 
     public static func buildBlock<C0, C1, C2>(
@@ -148,11 +160,7 @@ public struct TableColumnBuilder<RowValue, Sort> where RowValue: Identifiable, S
         where C0: TableColumnContent, C0.TableRowValue == RowValue,
             C1: TableColumnContent, C1.TableRowValue == RowValue,
             C2: TableColumnContent, C2.TableRowValue == RowValue {
-        var columns: [_TableColumnDescription<RowValue>] = []
-        columns += c0._columns
-        columns += c1._columns
-        columns += c2._columns
-        return TupleTableColumnContent(value: (c0, c1, c2), _columns: columns)
+        return TupleTableColumnContent((c0, c1, c2), valueType: RowValue.self, sortType: Sort.self)
     }
 
     public static func buildBlock<C0, C1, C2, C3>(
@@ -162,12 +170,7 @@ public struct TableColumnBuilder<RowValue, Sort> where RowValue: Identifiable, S
             C1: TableColumnContent, C1.TableRowValue == RowValue,
             C2: TableColumnContent, C2.TableRowValue == RowValue,
             C3: TableColumnContent, C3.TableRowValue == RowValue {
-        var columns: [_TableColumnDescription<RowValue>] = []
-        columns += c0._columns
-        columns += c1._columns
-        columns += c2._columns
-        columns += c3._columns
-        return TupleTableColumnContent(value: (c0, c1, c2, c3), _columns: columns)
+        return TupleTableColumnContent((c0, c1, c2, c3), valueType: RowValue.self, sortType: Sort.self)
     }
 
     public static func buildBlock<C0, C1, C2, C3, C4>(
@@ -178,13 +181,7 @@ public struct TableColumnBuilder<RowValue, Sort> where RowValue: Identifiable, S
             C2: TableColumnContent, C2.TableRowValue == RowValue,
             C3: TableColumnContent, C3.TableRowValue == RowValue,
             C4: TableColumnContent, C4.TableRowValue == RowValue {
-        var columns: [_TableColumnDescription<RowValue>] = []
-        columns += c0._columns
-        columns += c1._columns
-        columns += c2._columns
-        columns += c3._columns
-        columns += c4._columns
-        return TupleTableColumnContent(value: (c0, c1, c2, c3, c4), _columns: columns)
+        return TupleTableColumnContent((c0, c1, c2, c3, c4), valueType: RowValue.self, sortType: Sort.self)
     }
 
     public static func buildBlock<C0, C1, C2, C3, C4, C5>(
@@ -196,14 +193,7 @@ public struct TableColumnBuilder<RowValue, Sort> where RowValue: Identifiable, S
             C3: TableColumnContent, C3.TableRowValue == RowValue,
             C4: TableColumnContent, C4.TableRowValue == RowValue,
             C5: TableColumnContent, C5.TableRowValue == RowValue {
-        var columns: [_TableColumnDescription<RowValue>] = []
-        columns += c0._columns
-        columns += c1._columns
-        columns += c2._columns
-        columns += c3._columns
-        columns += c4._columns
-        columns += c5._columns
-        return TupleTableColumnContent(value: (c0, c1, c2, c3, c4, c5), _columns: columns)
+        return TupleTableColumnContent((c0, c1, c2, c3, c4, c5), valueType: RowValue.self, sortType: Sort.self)
     }
 
     public static func buildBlock<C0, C1, C2, C3, C4, C5, C6>(
@@ -216,15 +206,7 @@ public struct TableColumnBuilder<RowValue, Sort> where RowValue: Identifiable, S
             C4: TableColumnContent, C4.TableRowValue == RowValue,
             C5: TableColumnContent, C5.TableRowValue == RowValue,
             C6: TableColumnContent, C6.TableRowValue == RowValue {
-        var columns: [_TableColumnDescription<RowValue>] = []
-        columns += c0._columns
-        columns += c1._columns
-        columns += c2._columns
-        columns += c3._columns
-        columns += c4._columns
-        columns += c5._columns
-        columns += c6._columns
-        return TupleTableColumnContent(value: (c0, c1, c2, c3, c4, c5, c6), _columns: columns)
+        return TupleTableColumnContent((c0, c1, c2, c3, c4, c5, c6), valueType: RowValue.self, sortType: Sort.self)
     }
 
     public static func buildBlock<C0, C1, C2, C3, C4, C5, C6, C7>(
@@ -238,16 +220,7 @@ public struct TableColumnBuilder<RowValue, Sort> where RowValue: Identifiable, S
             C5: TableColumnContent, C5.TableRowValue == RowValue,
             C6: TableColumnContent, C6.TableRowValue == RowValue,
             C7: TableColumnContent, C7.TableRowValue == RowValue {
-        var columns: [_TableColumnDescription<RowValue>] = []
-        columns += c0._columns
-        columns += c1._columns
-        columns += c2._columns
-        columns += c3._columns
-        columns += c4._columns
-        columns += c5._columns
-        columns += c6._columns
-        columns += c7._columns
-        return TupleTableColumnContent(value: (c0, c1, c2, c3, c4, c5, c6, c7), _columns: columns)
+        return TupleTableColumnContent((c0, c1, c2, c3, c4, c5, c6, c7), valueType: RowValue.self, sortType: Sort.self)
     }
 
     public static func buildBlock<C0, C1, C2, C3, C4, C5, C6, C7, C8>(
@@ -262,17 +235,7 @@ public struct TableColumnBuilder<RowValue, Sort> where RowValue: Identifiable, S
             C6: TableColumnContent, C6.TableRowValue == RowValue,
             C7: TableColumnContent, C7.TableRowValue == RowValue,
             C8: TableColumnContent, C8.TableRowValue == RowValue {
-        var columns: [_TableColumnDescription<RowValue>] = []
-        columns += c0._columns
-        columns += c1._columns
-        columns += c2._columns
-        columns += c3._columns
-        columns += c4._columns
-        columns += c5._columns
-        columns += c6._columns
-        columns += c7._columns
-        columns += c8._columns
-        return TupleTableColumnContent(value: (c0, c1, c2, c3, c4, c5, c6, c7, c8), _columns: columns)
+        return TupleTableColumnContent((c0, c1, c2, c3, c4, c5, c6, c7, c8), valueType: RowValue.self, sortType: Sort.self)
     }
 
     public static func buildBlock<C0, C1, C2, C3, C4, C5, C6, C7, C8, C9>(
@@ -288,18 +251,7 @@ public struct TableColumnBuilder<RowValue, Sort> where RowValue: Identifiable, S
             C7: TableColumnContent, C7.TableRowValue == RowValue,
             C8: TableColumnContent, C8.TableRowValue == RowValue,
             C9: TableColumnContent, C9.TableRowValue == RowValue {
-        var columns: [_TableColumnDescription<RowValue>] = []
-        columns += c0._columns
-        columns += c1._columns
-        columns += c2._columns
-        columns += c3._columns
-        columns += c4._columns
-        columns += c5._columns
-        columns += c6._columns
-        columns += c7._columns
-        columns += c8._columns
-        columns += c9._columns
-        return TupleTableColumnContent(value: (c0, c1, c2, c3, c4, c5, c6, c7, c8, c9), _columns: columns)
+        return TupleTableColumnContent((c0, c1, c2, c3, c4, c5, c6, c7, c8, c9), valueType: RowValue.self, sortType: Sort.self)
     }
 }
 
