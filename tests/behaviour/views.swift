@@ -67,6 +67,9 @@ let cases: [(String, AnyView)] = [
     ("controlgroup", v { ControlGroup { Button("One") {}; Button("Two") {} } }),
     ("unavailable", v { ContentUnavailableView("Nothing", systemImage: "tray", description: Text("Empty")).frame(width: 250, height: 200) }),
     ("texteditor", held { _, text, _, _ in TextEditor(text: text).frame(width: 120, height: 60) }),
+    ("font-title2", v { Text("Nothing").font(.title2) }),
+    ("font-title2-bold", v { Text("Nothing").font(.title2.bold()) }),
+    ("label-style-font", v { Label("Nothing", systemImage: "tray").labelStyle(BigTitle()) }),
     ("form", held { flag, text, _, _ in Form { TextField("Name", text: text); Toggle("On", isOn: flag) }.frame(width: 250) }),
     ("form-grouped", held { flag, text, _, _ in Form { TextField("Name", text: text); Toggle("On", isOn: flag) }.formStyle(.grouped).frame(width: 300, height: 120) }),
     ("list", v { List { Text("a"); Text("b") }.frame(width: 150, height: 100) }),
@@ -100,3 +103,12 @@ let cases: [(String, AnyView)] = [
     ("image-nsimage", v { Image(nsImage: NSImage(named: NSImage.folderName)!).resizable().frame(width: 32, height: 32) }),
     ("asyncimage", v { AsyncImage(url: nil).frame(width: 40, height: 40) }),
 ]
+
+struct BigTitle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(spacing: 10) {
+            configuration.icon
+            configuration.title.font(.title2.bold())
+        }
+    }
+}

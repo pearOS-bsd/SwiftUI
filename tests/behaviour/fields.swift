@@ -26,6 +26,7 @@ func fields(_ view: NSView) -> [NSTextField] {
 }
 
 DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+    print("first responder \(type(of: window.firstResponder as Any)) canBecomeKey \(window.canBecomeKey)")
     for f in fields(window.contentView!) {
         print("bezeled \(f.isBezeled) bezel \(f.bezelStyle.rawValue) bordered \(f.isBordered) draws \(f.drawsBackground) editable \(f.isEditable) editing \(f.currentEditor() != nil) frame \(f.frame.size) background \(f.backgroundColor?.colorNameComponent ?? "-") controlSize \(f.controlSize.rawValue) layer \(f.wantsLayer)")
     }

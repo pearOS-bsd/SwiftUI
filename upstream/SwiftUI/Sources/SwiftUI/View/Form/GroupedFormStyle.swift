@@ -17,6 +17,7 @@ public struct GroupedFormStyle: FormStyle {
     public func makeBody(configuration: Configuration) -> some View {
         GroupedForm(content: configuration.content)
             .labeledContentStyle(GroupedFormLabeledContentStyle())
+            .modifier(StyleContextWriter<GroupedFormStyleContext>())
     }
 }
 

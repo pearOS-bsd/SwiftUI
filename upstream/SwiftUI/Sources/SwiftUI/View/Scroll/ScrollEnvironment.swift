@@ -86,3 +86,17 @@ extension View {
         environment(\.scrollDismissesKeyboardMode, mode)
     }
 }
+
+// MARK: - Scenes
+
+private struct SupportsMultipleWindowsKey: EnvironmentKey {
+    static var defaultValue: Bool { false }
+}
+
+extension EnvironmentValues {
+    /// False in a hosting view; a scene that can open several windows sets it.
+    public internal(set) var supportsMultipleWindows: Bool {
+        get { self[SupportsMultipleWindowsKey.self] }
+        set { self[SupportsMultipleWindowsKey.self] = newValue }
+    }
+}

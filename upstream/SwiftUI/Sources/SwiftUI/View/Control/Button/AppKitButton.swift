@@ -940,6 +940,11 @@ private struct ButtonContentStyle: ShapeStyle, @unchecked Sendable {
                 blendMode = CGBlendMode(rawValue: contentStyle.outputBlendModeForTemplateContent)!
             }
         }
+        // The content style does not dim for a disabled button.  Apple's label is drawn at one third of the
+        // enabled alpha (tests/behaviour, button-disabled).
+        if !environment.isEnabled, let enabled = color {
+            color = enabled.copy(alpha: enabled.alpha / 3)
+        }
         if let button,
            button.responds(to: #selector(NSButton.effectiveVibrancyBlendMode(for:))),
            button.effectiveVibrancyBlendMode(for: appearance) == Int32(blendMode.rawValue),

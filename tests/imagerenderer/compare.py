@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Same scenes, same image sizes, ink boxes within 2 pixels and ink amounts within 12 %.
+# Same scenes, image sizes within 2 pixels (text is measured in whole points here, Apple's in pixels), ink boxes within 2 pixels and ink amounts within 12 %.
 import re
 import sys
 
@@ -18,7 +18,7 @@ apple, ours = read(sys.argv[1]), read(sys.argv[2])
 bad = []
 for name, want in apple.items():
     got = ours.get(name)
-    if got is None or len(got) != len(want) or got[:2] != want[:2]:
+    if got is None or len(got) != len(want) or any(abs(a - b) > 2 for a, b in zip(want[:2], got[:2])):
         bad.append(name)
         continue
     boxes = all(abs(a - b) <= 2 for a, b in zip(want[2:6], got[2:6]))
