@@ -13,7 +13,7 @@ Apple's SwiftUI 26.7.2 (dyld cache of the Mac VM, decompiled with Zword) and pro
 | `EnvironmentValues.withCurrentWindow` | the action keeps a window number (or nothing) and calls the closure with `NSApp.window(withWindowNumber:)` | `WithCurrentWindowAction.callAsFunction` |
 | `View.onReselect(isEnabled:perform:)` | writes the view trait `ReselectionTraitState.Key`; the sidebar's outline view reads it in `outlineView:shouldReselectItem:` / `didReselectItem:` | cross references of the trait; tests/settings on Apple: a click on the selected row runs it |
 | `View.fixedSidebar(_:)` | writes a `SidebarState` | `fixedSidebar` (the meaning "cannot be hidden" is read from the name: not observed) |
-| `Scene.defaultVisibility(.hidden)` | the scene's window is not opened at launch | tests/settings on Apple |
+| `Scene.defaultVisibility(.hidden)` | the scene's window is not put on screen at launch.  With no visible scene, the first one still gets its window, so its content runs, and `openWindow(id:)` shows that window | tests/settings/hidden.swift |
 | `Window` + `openWindow(id:)` | one window, brought to the front when open; a window group gets a new window each time | tests/settings on Apple |
 | `windowResizability(.contentSize)` | the window cannot be resized | tests/settings on Apple |
 | `ControlGroup` | an `NSSegmentedControl`, a segment for each button | tests/settings on Apple |

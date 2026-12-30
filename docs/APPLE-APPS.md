@@ -33,7 +33,7 @@ Each program is started on the dv26 image and judged by a screenshot and its win
 | Games | dies (`Body` of `MoltresApp` cannot be demangled); Apple's dies too | cause with ours not examined |
 | Freeform | dies: `ScrollPosition(idType:)` | its embedded frameworks lack 54 names |
 | iPhone Mirroring | dies: `OffsetShape` | its embedded frameworks lack 60 names (keyframes, window drag, ...) |
-| System Settings (Apple's copy) | stays up without a window | handled separately |
+| System Settings (Apple's copy) | window (fixed after the sweep, below) | |
 | Shortcuts | not started (45 names missing) | table rows (`TableRow`, `Section` of rows) |
 
 `tools/swiftui-app-symbols.py` reads only the programs' main executables; the names of embedded frameworks were counted with
@@ -60,3 +60,18 @@ of 2026-12-29.
 
 So App Store still dies: JetUI (in the cache) makes an `NSHostingController` of Apple's `_ConditionalContent`, which does not
 conform to our `View`.  Other cache frameworks that host SwiftUI views can fail the same way.
+
+## System Settings copied from a Mac (2026-12-31)
+
+The image's `System Settings` is pearOS' own program.  Apple's, copied to `/tmp/apple`, stayed running with no window at
+all on ours.  Its only scene is `Window(id: "main")` with `.defaultVisibility(.hidden)`; a `View.onChange` in that window
+calls `openWindow(id: "main")` when the panes are found.  Apple's SwiftUI makes the window at launch without putting it on
+screen; ours made none, so the content never ran.  Fixed (`AppKitAppDelegate`), measured on macOS 26.7.2 with
+`tests/settings/hidden.swift` and with a probe in Apple's System Settings.  One difference stays: on ours the content
+appears before `applicationDidFinishLaunching`, on Apple's just after it.
+
+On pearOS the window is now made as with Apple's SwiftUI, and **is still not on screen with either**: the image has no
+`/System/Library/ExtensionKit/Extensions`, so the program never finds its panes and never calls `openWindow`.  Copying the
+extensions' bundles there was not enough (Launch Services of pearOS does not serve them as ExtensionKit does).  A window
+listed by `wswins` is not proof that it is visible: use `WSWINS_ONSCREEN=1` or a screenshot.
+
