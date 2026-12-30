@@ -20,7 +20,9 @@ Each program is started on the dv26 image and judged by a screenshot and its win
 | Screen Sharing | window | toolbar buttons missing (Apple's shows sidebar, view, menu and add); sidebar icons cut |
 | System Information | window, the same picture as Apple's | |
 | System Settings (the image's) | window; a click changes the pane | |
-| QuickTime Player, Preview | stay up, as before | no document opened in this sweep |
+| QuickTime Player | stays up without a window, as with Apple's | no document opened in this sweep |
+| Preview | not run: the dv26 image lacks `Hydra.framework` (a library of Apple's, not SwiftUI) | |
+| Photos | dies, as with Apple's | not SwiftUI |
 | Calculator | dies; Apple's stays up | a view's body uses `popoverTip` of TipKit, a cache framework (below) |
 | Tips | dies; Apple's stays up | a view's body uses a modifier of a cache framework (`onTipActionURL`) |
 | Magnifier | dies; Apple's shows its window | `MagnifierSupport`, a cache framework, uses a name ours lacks (`0xBAD4007`) |

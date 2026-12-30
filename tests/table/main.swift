@@ -51,8 +51,10 @@ struct Primary: View {
             say("columns " + table.tableColumns.map(\.title).joined(separator: ","))
             say("rows \(table.numberOfRows)")
             for (column, ascending) in [(1, true), (1, false), (0, true)] {
-                if let prototype = table.tableColumns[column].sortDescriptorPrototype, let key = prototype.key {
-                    table.sortDescriptors = [NSSortDescriptor(key: key, ascending: ascending, selector: prototype.selector)]
+                // the column's own descriptor, as a header click uses it (Apple's is a subclass of NSSortDescriptor)
+                if let prototype = table.tableColumns[column].sortDescriptorPrototype,
+                   let sort = ascending ? prototype : prototype.reversedSortDescriptor as? NSSortDescriptor {
+                    table.sortDescriptors = [sort]
                 } else {
                     say("column \(column) does not sort")
                 }

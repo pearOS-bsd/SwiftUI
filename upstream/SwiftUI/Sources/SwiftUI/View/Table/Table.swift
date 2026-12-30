@@ -339,6 +339,16 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
         self.comparator = KeyPathComparator(value, comparator: comparator)
     }
 
+    nonisolated public init(
+        _ titleKey: LocalizedStringKey,
+        value: KeyPath<RowValue, String>,
+        comparator: String.StandardComparator = .localizedStandard
+    ) where Content == Text {
+        title = Text(titleKey)
+        content = { Text($0[keyPath: value]) }
+        self.comparator = KeyPathComparator(value, comparator: comparator)
+    }
+
     @_disfavoredOverload
     nonisolated public init<S>(
         _ title: S,
