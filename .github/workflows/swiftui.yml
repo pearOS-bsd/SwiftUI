@@ -3,7 +3,7 @@ name: swiftui
 # program against both (tests/probe).  No Apple private frameworks are used or downloaded.
 on:
   push:
-    paths: ['upstream/**', 'tests/probe/**', 'tests/window/**', 'tools/**', '.github/workflows/swiftui.yml', 'tests/probe-lists/**', 'tests/grid/**', 'tests/containers/**', 'tests/presentation/**', 'tests/system/**', 'tests/names/**', 'tests/symbols/**', 'tests/imagerenderer/**', 'tests/behaviour/**']
+    paths: ['upstream/**', 'tests/probe/**', 'tests/window/**', 'tools/**', '.github/workflows/swiftui.yml', 'tests/probe-lists/**', 'tests/grid/**', 'tests/containers/**', 'tests/presentation/**', 'tests/system/**', 'tests/names/**', 'tests/symbols/**', 'tests/settings/**', 'tests/imagerenderer/**', 'tests/behaviour/**']
   workflow_dispatch:
 
 # GitHub drops a macOS job when no runner takes it in time ("The job was not acquired by Runner of type hosted"):
@@ -181,6 +181,8 @@ jobs:
         run: SWIFTUI_OPENATTRIBUTESHIMS_COMPUTE=1 sh tests/window/run-unmodified.sh out
       - name: SF Symbols and system colours as Apple's
         run: sh tests/symbols/run.sh out
+      - name: Scenes, windows and the names System Settings imports as Apple's
+        run: sh tests/settings/run.sh out
       - name: ImageRenderer as Apple's
         run: sh tests/imagerenderer/run.sh out
       - name: Views and controls, Apple's and ours (no case may crash)
@@ -195,5 +197,7 @@ jobs:
             out/run.out
             out/presentation.apple
             out/presentation.ours
+            out/settings.apple
+            out/settings.ours
             out/behaviour-apple
             out/behaviour-ours

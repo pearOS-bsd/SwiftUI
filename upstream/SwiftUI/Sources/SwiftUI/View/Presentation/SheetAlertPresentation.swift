@@ -437,6 +437,24 @@ extension View {
     }
 }
 
+// MARK: - View + alert with auxiliary content
+
+extension View {
+    /// Private API (System Settings): an alert with a view under its message.
+    nonisolated public func alert<A, B, C>(
+        _ title: Text,
+        isPresented: Binding<Bool>,
+        @ViewBuilder actions: () -> A,
+        @ViewBuilder message: () -> B,
+        @ViewBuilder auxiliaryContent: () -> C
+    ) -> some View where A: View, B: View, C: View {
+        modifier(AlertModifier(
+            title: title, isPresented: isPresented, actions: actions(), message: message(),
+            accessory: AnyView(auxiliaryContent())
+        ))
+    }
+}
+
 // The title, the buttons and the message are read as platform item lists, as menus do.
 private struct AlertModifier<Actions: View, Message: View>: ViewModifier {
     var title: Text
@@ -444,6 +462,8 @@ private struct AlertModifier<Actions: View, Message: View>: ViewModifier {
     @Binding var isPresented: Bool
     var actions: Actions
     var message: Message
+    var accessory: AnyView?
+    @Environment(\.self) private var environment
 
     func body(content: Content) -> some View {
         content.background(
@@ -454,7 +474,8 @@ private struct AlertModifier<Actions: View, Message: View>: ViewModifier {
                             isPresented: $isPresented,
                             title: visibility == .hidden ? "" : titleList.items.first?.text?.string ?? "",
                             actions: actionList.items,
-                            message: messageList.items.compactMap { $0.text?.string }.joined(separator: "\n")
+                            message: messageList.items.compactMap { $0.text?.string }.joined(separator: "\n"),
+                            accessory: accessory.map { AnyView($0.environment(\.self, environment)) }
                         )
                     } source: {
                         message
@@ -475,6 +496,7 @@ private struct AlertHost: NSViewRepresentable {
     var title: String
     var actions: [PlatformItemList.Item]
     var message: String
+    var accessory: AnyView?
 
     @MainActor
     final class Coordinator {
@@ -500,6 +522,11 @@ private struct AlertHost: NSViewRepresentable {
             let alert = NSAlert()
             alert.messageText = title
             alert.informativeText = message
+            if let accessory {
+                let host = NSHostingView(rootView: accessory)
+                host.frame.size = host.fittingSize
+                alert.accessoryView = host
+            }
             // the cancel button comes after the others, as in Apple's alert
             let buttons = actions.filter { $0.buttonRole != .cancel } + actions.filter { $0.buttonRole == .cancel }
             for item in buttons {

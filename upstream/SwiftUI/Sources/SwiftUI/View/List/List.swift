@@ -363,7 +363,14 @@ private struct ListBody<SelectionValue, Content>: View where SelectionValue: Has
             bottom: insets?.bottom ?? metrics.row.vertical,
             minHeight: setMinRowHeight ?? metrics.row.minHeight
         ) {
-            if isSelected {
+            if let badge = item[BadgeTraitKey.self] {
+                HStack {
+                    item
+                    Spacer(minLength: 8)
+                    badge.foregroundStyle(isSelected ? .primary : .secondary)
+                }
+                .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+            } else if isSelected {
                 item.foregroundStyle(.white)
             } else {
                 item
@@ -391,9 +398,16 @@ private struct ListBody<SelectionValue, Content>: View where SelectionValue: Has
             guard let tag else { return }
             #if os(macOS)
             let extending = NSEvent.modifierFlags.contains(.command)
+            // a click in a list takes the keyboard from a text field, as Apple's table does by taking it itself
+            if let window = NSApp.keyWindow, window.firstResponder is NSText {
+                window.makeFirstResponder(nil)
+            }
             #else
             let extending = false
             #endif
+            if isSelected, !extending, let reselect = item[ReselectionTraitKey.self] {
+                reselect()
+            }
             selection.select(tag, extending: extending)
         }
     }

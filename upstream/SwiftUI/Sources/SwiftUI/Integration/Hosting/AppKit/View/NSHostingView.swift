@@ -131,6 +131,8 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
 
     var sceneStorageValues: SceneStorageValues?
 
+    private lazy var currentWindowHost = CurrentWindowHost(self)
+
     var currentAccessibilityFocusStore = AccessibilityFocusStore() {
         didSet {
             viewGraph.setPendingAccessibilityFocusStore(currentAccessibilityFocusStore)
@@ -1613,6 +1615,7 @@ extension NSHostingView: ViewRendererHost {
             environment.accessibilityEnabled = true
         }
         environment.setUndoManager(window?.undoManager)
+        environment.currentWindowHost = currentWindowHost
         delegate?.hostingView(self, willUpdate: &environment)
         focusBridge.updateEnvironment(&environment)
         popoverBridge.updateEnvironment(environment)

@@ -106,6 +106,14 @@ final class ScrollViewRegistry: @unchecked Sendable {
         }
     }
 
+    /// Scrolls every scroll view to the top or to the bottom of its content.
+    func scrollAll(to anchor: UnitPoint) {
+        let y: CGFloat = anchor == .top ? 0 : 1_000_000
+        for handle in entries.compactMap(\.handle) {
+            handle.scroll?(CGRect(x: 0, y: y, width: 1, height: 1), anchor)
+        }
+    }
+
     /// Only one scroll view scrolls: the first that holds the view, and of nested ones the innermost (as Apple's).
     func scroll(_ request: ScrollRequest, anchor: UnitPoint?) -> Bool {
         var target: (handle: ScrollViewHandle, item: ScrollViewItem)?

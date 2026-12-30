@@ -61,8 +61,18 @@ class AppDelegate: NSResponder, NSApplicationDelegate {
         makeMainMenu(updateImmediately: true)
         commandsListVersion = (graph.rootCommandsList ?? CommandsList(items: [])).version
         graph.addObserver(self)
-        guard let item = graph.rootSceneList?.items.first else { return }
-        let sizingOptions: NSHostingSizingOptions = _SemanticFeature_v4.isEnabled ? .minSize : .standardBounds
+        // The first scene that is not hidden at launch is the primary one.
+        guard let item = graph.rootSceneList?.items.first(where: { $0.defaultVisibility != .hidden }) else { return }
+        makeWindow(item)
+    }
+
+    /// The windows the scenes have open.
+    private var windows: [(id: SceneID, controller: NSWindowController)] = []
+
+    private func makeWindow(_ item: SceneList.Item) {
+        let sizingOptions: NSHostingSizingOptions = item.resizability == .contentSize
+            ? [.minSize, .maxSize]
+            : (_SemanticFeature_v4.isEnabled ? .minSize : .standardBounds)
         let maximumFrameLength: CGFloat? = sizingOptions.contains(.maxSize) ? nil : .infinity
         let sceneStorageValues = SceneStorageValues()
         let hostingVC = NSHostingController(
@@ -78,11 +88,25 @@ class AppDelegate: NSResponder, NSApplicationDelegate {
         }
         /* SwiftUI Addition End */
         let windowVC = WindowController(hostingVC, item: item, sceneStorageValues: sceneStorageValues)
+        windows.append((item.id, windowVC))
         windowVC.showWindow(nil)
-        self.windowVC = windowVC
     }
-    
-    var windowVC: NSWindowController?
+
+    /// `openWindow(id:)`: a `Window` scene has one window, which comes to the front; a window group gets a new one.
+    func openWindow(id: String) -> Bool {
+        guard let item = graph.rootSceneList?.items.first(where: { $0.id == .string(id) }) else { return false }
+        windows.removeAll { !($0.controller.window.map { $0.isVisible || $0.isMiniaturized } ?? false) }
+        if item.kind == .singleWindow,
+           let window = windows.first(where: { $0.id == item.id })?.controller.window {
+            window.deminiaturize(nil)
+            window.makeKeyAndOrderFront(nil)
+            return true
+        }
+        Update.ensure {
+            makeWindow(item)
+        }
+        return true
+    }
 
     private func makeMainMenu(updateImmediately: Bool) {
         let list = graph.rootCommandsList ?? CommandsList(items: [])

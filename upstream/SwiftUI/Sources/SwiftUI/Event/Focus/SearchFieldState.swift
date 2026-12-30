@@ -25,12 +25,36 @@ enum SearchState {
     case notSearching
 }
 
-struct SearchSuggestionsPlacement {
-    var role: Role
-
-    enum Role {
+/// Where search suggestions are shown.
+@available(SwiftUI_v4_0, *)
+public struct SearchSuggestionsPlacement: Equatable, Sendable {
+    enum Role: Sendable {
+        case automatic
         case menu
         case content
+    }
+
+    var role: Role
+
+    public static var automatic: SearchSuggestionsPlacement { .init(role: .automatic) }
+    public static var menu: SearchSuggestionsPlacement { .init(role: .menu) }
+    public static var content: SearchSuggestionsPlacement { .init(role: .content) }
+
+    public struct Set: OptionSet, Sendable {
+        public typealias Element = Set
+
+        public var rawValue: Int
+
+        public init(rawValue: Int) {
+            self.rawValue = rawValue
+        }
+
+        public static var menu: Set { Set(rawValue: 1) }
+        public static var content: Set { Set(rawValue: 2) }
+    }
+
+    public static func == (a: SearchSuggestionsPlacement, b: SearchSuggestionsPlacement) -> Bool {
+        a.role == b.role
     }
 }
 
@@ -38,7 +62,8 @@ struct SearchFocusUpdate: Equatable {
     var seed: VersionSeed
     var value: Bool
 
-    private static var nextSeed: UInt32 = 0
+    // 0 is `empty`: the first request has to differ from it
+    private static var nextSeed: UInt32 = 1
     static var empty: SearchFocusUpdate = .init(seed: .empty, value: false)
 
     init(value: Bool) {
