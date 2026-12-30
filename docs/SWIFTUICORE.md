@@ -43,13 +43,36 @@ The list grows one step at a time, because a trapped type metadata accessor cann
 | 2 | `NSSolariumEnabledIgnoringCompatibility` | `Solarium.EnablementLevel`, `Solarium.enablement(_:)` |
 | 3 | `-[NSButtonCell ...]` making AppKit's SwiftUI button (`NSApplication finishLaunching`) | `ViewGraphHostUpdate.begin()`, `PlatformViewDefinition.for(_:)`, then the Swift runtime aborts: `resilient vtable ... contains out-of-bounds method descriptor` |
 
-Steps 1 and 2 are done.  Step 3 is where TextEdit, System Settings and App Store all stop (2026-12-30, private pearOS
-VM, no Apple SwiftUICore mapped): an AppKit class has a superclass in SwiftUICore and overrides its methods, so ours
-needs that class with the same method table, not only the names.
+| 4 | the same button, one step later | `PlatformSystemDefinition` (for `setDefinition`), `ViewGraphHost.init(rootViewType:viewDefinition:)` |
+
+Steps 1 to 3 are done (2026-12-31, private pearOS VM, no Apple SwiftUICore mapped).  Step 3 was AppKit's subclass of
+`PlatformViewDefinition` overriding `setHiddenForReuse(_:of:)`, which ours did not declare: an override needs the
+method descriptor (`...Tq`), and a trapped one aborts the Swift runtime.  A resilient class or protocol is matched by
+descriptor, so only the names matter, not the order of the members.  TextEdit now stops at step 4.
+
+## The next step: ViewGraphHost
+
+`ViewGraphHost` is the object that owns a view graph, its renderer and its display link; `NSHostingView` and AppKit's
+SwiftUI controls are built on it.  Ours has no such class: the same work sits inside `NSHostingView`
+(`ViewRendererHost`).  What Apple declares, from the exports of macOS 26.7.2:
+
+* `ViewGraphHost`: `init(rootViewType:viewDefinition:)` and `init(rootViewType:outputs:viewDefinition:)`, `setUp`,
+  `tearDown(delegate:)`, `setRootView`, `updateRootView(transaction:)`, `delegate`, `updateDelegate`, `renderDelegate`,
+  `idiom`, `environment`, `setEnvironment(_:wrapper:)`, `setProposedSize`, `setContainerSize`, `setContainerShape`,
+  `setSafeAreaInsets`, `invalidateTransform`, `updateRemovedState`, the display link and update timer,
+  `preferenceValue`, `addPreference`, `convertAnchor`, `rootContentPath`, `observeSizeThatFitsChanges`, `as`; nested
+  `Idiom`, `Phase`, `LayoutInvalidator`, `AssetCatalogConfiguration`.
+* `ViewGraphHostDelegate`: `updateGraphInputs(_:)`.
+* `ViewGraphRootValueUpdater: ViewGraphDelegate`: `updateRootView`, `updateEnvironment`, `updateTransform`,
+  `updateSize`, `updateSafeArea`, `updateContainerSize`, `updateFocusStore` and more (`Tq` exports).
+* `ViewGraphHostEnvironmentWrapper` (`NSSecureCoding`): `environment`, `phase`.
+
+After it: `CoreViewRepresentable` (15 requirements) and `CoreViewRepresentableHost` (10, associated types `Content`;
+`CoreViewRepresentable` has `Host` and `Coordinator`), then `Material` and `_Glass`.
 
 ## What is left
 
-501 names of AppKit and DesignLibrary, 61 of them method descriptors (classes that are subclassed, protocols with
+493 names of AppKit and DesignLibrary (after step 3), 61 of them method descriptors (classes that are subclassed, protocols with
 requirements):
 
 | group | names | method descriptors |
@@ -60,8 +83,7 @@ requirements):
 | `EnvironmentValues` keys | 29 | 0 |
 | colours, shapes, keyframes, the rest | about 160 | 6 |
 
-Next: the classes and protocols of step 3 (`CoreViewRepresentableHost`, `ViewGraphHost`,
-`ViewGraphRootValueUpdater`), declared as Apple declares them (member order gives the method table).  The dyld
+The dyld
 repository stays as it is: the default must not change before the desktop works with ours.
 
 ## Solarium (implemented)

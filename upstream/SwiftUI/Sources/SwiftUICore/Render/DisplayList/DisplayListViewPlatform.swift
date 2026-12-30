@@ -69,6 +69,27 @@ open class PlatformViewDefinition: @unchecked Sendable {
     open class func setIgnoresEvents(_ state: Bool, of view: AnyObject) { _swiftUIBaseClassAbstractMethod() }
     open class func setAllowsWindowActivationEvents(_ value: Bool?, for view: AnyObject) { _swiftUIBaseClassAbstractMethod() }
     open class func setHitTestsAsOpaque(_ value: Bool, for view: AnyObject) { _swiftUIBaseClassAbstractMethod() }
+    /// AppKit's definition overrides this: a view kept for reuse is hidden while it is not in use.
+    open class func setHiddenForReuse(_ value: Bool, of view: AnyObject) {}
+
+    /// The definition a view or layer class names with `+_swiftUI_platformViewDefinition`, if it does.
+    public static func `for`(_ type: AnyObject.Type) -> PlatformViewDefinition.Type? {
+        #if canImport(ObjectiveC)
+        let selector = Selector(("_swiftUI_platformViewDefinition"))
+        let object: AnyObject = type
+        guard object.responds(to: selector),
+              let definition = object.perform(selector)?.takeUnretainedValue() as? AnyClass
+        else { return nil }
+        return definition as? PlatformViewDefinition.Type
+        #else
+        return nil
+        #endif
+    }
+
+    /// Only the systems with their own layer trees (not UIKit's) can mix views and layers.
+    public static func canSupportMixedHierarchy(system: PlatformViewDefinition.System) -> Bool {
+        system != .uiView && isLinkedOnOrAfter(.v6)
+    }
 }
 
 // MARK: - DisplayList.ViewUpdater.Platform Definition
