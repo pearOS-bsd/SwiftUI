@@ -36,6 +36,10 @@ public struct InsetListStyle: ListStyle {
     var alternates = false
 
     nonisolated public init() {}
+
+    nonisolated public init(alternatesRowBackgrounds: Bool) {
+        alternates = alternatesRowBackgrounds
+    }
 }
 
 /// The list style that describes the behavior and appearance of a sidebar list.
@@ -47,7 +51,13 @@ public struct SidebarListStyle: ListStyle {
 /// The list style that describes the behavior and appearance of a list with standard border.
 @available(SwiftUI_v3_0, *)
 public struct BorderedListStyle: ListStyle {
+    var alternates = false
+
     nonisolated public init() {}
+
+    nonisolated public init(alternatesRowBackgrounds: Bool) {
+        alternates = alternatesRowBackgrounds
+    }
 }
 
 @available(SwiftUI_v1_0, *)
@@ -83,6 +93,30 @@ extension ListStyle where Self == BorderedListStyle {
     @MainActor
     @preconcurrency
     public static var bordered: BorderedListStyle { .init() }
+}
+
+// MARK: - AlternatingRowBackgroundBehavior
+
+/// Whether rows of a list or table have alternating backgrounds.
+@available(SwiftUI_v5_0, *)
+public struct AlternatingRowBackgroundBehavior: Hashable, Sendable {
+    private var value: Int8
+
+    public static let automatic = AlternatingRowBackgroundBehavior(value: 0)
+    public static let enabled = AlternatingRowBackgroundBehavior(value: 1)
+    public static let disabled = AlternatingRowBackgroundBehavior(value: 2)
+}
+
+private struct AlternatingRowBackgroundsKey: EnvironmentKey {
+    static var defaultValue: Bool? { nil }
+}
+
+extension EnvironmentValues {
+    /// Set by `alternatingRowBackgrounds(_:)` and by the list styles that take the flag.
+    var alternatesRowBackgrounds: Bool? {
+        get { self[AlternatingRowBackgroundsKey.self] }
+        set { self[AlternatingRowBackgroundsKey.self] = newValue }
+    }
 }
 
 // MARK: - ListAppearance
@@ -121,7 +155,20 @@ extension View {
         case is BorderedListStyle.Type: .bordered
         default: .inset
         }
+        let alternates = (style as? InsetListStyle)?.alternates == true
+            || (style as? BorderedListStyle)?.alternates == true
         return environment(\.listAppearance, appearance)
+            .transformEnvironment(\.alternatesRowBackgrounds) { value in
+                if alternates, value == nil {
+                    value = true
+                }
+            }
+    }
+
+    /// Sets whether the rows of lists within this view have alternating backgrounds.
+    @available(SwiftUI_v5_0, *)
+    nonisolated public func alternatingRowBackgrounds(_ behavior: AlternatingRowBackgroundBehavior = .enabled) -> some View {
+        environment(\.alternatesRowBackgrounds, behavior == .automatic ? nil : behavior == .enabled)
     }
 
     /// Specifies the visibility of the background for scrollable views within this view.

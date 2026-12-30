@@ -251,6 +251,7 @@ private struct ListBody<SelectionValue, Content>: View where SelectionValue: Has
     var content: Content
 
     @Environment(\.listAppearance) private var appearance
+    @Environment(\.alternatesRowBackgrounds) private var alternates
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.setMinListRowHeight) private var setMinRowHeight
     @Environment(\.scrollContentBackgroundVisibility) private var backgroundVisibility
@@ -324,7 +325,8 @@ private struct ListBody<SelectionValue, Content>: View where SelectionValue: Has
             Color.clear.frame(height: gap.afterHeader)
         }
         ForEach(rows) { item in
-            row(item, metrics: metrics, isLast: isLast && !showsFooter && item.id == rows.last?.id)
+            row(item, metrics: metrics, isLast: isLast && !showsFooter && item.id == rows.last?.id,
+                odd: alternates == true && (rows.firstIndex { $0.id == item.id }.map { rows.distance(from: rows.startIndex, to: $0) % 2 == 1 } ?? false))
         }
         if showsFooter {
             ForEach(footer) { item in
@@ -350,7 +352,7 @@ private struct ListBody<SelectionValue, Content>: View where SelectionValue: Has
         }
     }
 
-    private func row(_ item: Subview, metrics: ListMetrics, isLast: Bool) -> some View {
+    private func row(_ item: Subview, metrics: ListMetrics, isLast: Bool, odd: Bool) -> some View {
         let insets = item[ListRowInsetsTraitKey.self]
         let tag: SelectionValue? = item.containerValues.tag(for: SelectionValue.self)
         let isSelected = tag.map { selection.contains($0) } ?? false
@@ -380,6 +382,8 @@ private struct ListBody<SelectionValue, Content>: View where SelectionValue: Has
             ZStack {
                 if let custom = item[ListRowBackgroundTraitKey.self] {
                     custom
+                } else if odd {
+                    alternateColor.padding(.horizontal, margin)
                 }
                 if isSelected {
                     RoundedRectangle(cornerRadius: margin > 0 ? 6 : 0)
@@ -406,6 +410,14 @@ private struct ListBody<SelectionValue, Content>: View where SelectionValue: Has
             }
             selection.select(tag, extending: extending)
         }
+    }
+
+    private var alternateColor: Color {
+        #if os(macOS)
+        Color(nsColor: NSColor.alternatingContentBackgroundColors.last ?? .clear)
+        #else
+        Color.primary.opacity(0.05)
+        #endif
     }
 
     private func separatorLine(_ metrics: ListMetrics) -> some View {
