@@ -46,6 +46,8 @@ public struct ButtonRole: Equatable, Sendable {
     /// Use this role for a button that cancels the current operation.
     public static let cancel: ButtonRole = .init(rawValue: 1 << 2)
 
+    public static var close: ButtonRole { ButtonRole(rawValue: 1 << 3) }
+
     public static func == (a: ButtonRole, b: ButtonRole) -> Bool {
         a.rawValue == b.rawValue
     }

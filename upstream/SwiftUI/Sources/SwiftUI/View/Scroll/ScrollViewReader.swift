@@ -5,7 +5,7 @@
 //  Written for pearOS (BSD-2-Clause).  Behaviour measured against Apple's SwiftUI on macOS 26.7.2
 //  (tests/probe-lists, the `reader-` scenes).
 
-import Foundation
+public import Foundation
 @_spi(ForSwiftUIOnly)
 public import SwiftUICore
 
@@ -106,6 +106,12 @@ final class ScrollViewRegistry: @unchecked Sendable {
         }
     }
 
+    func scroll(toOffset offset: CGPoint) {
+        for handle in entries.compactMap(\.handle) {
+            handle.scroll?(CGRect(origin: offset, size: CGSize(width: 1, height: 1)), .topLeading)
+        }
+    }
+
     /// Scrolls every scroll view to the top or to the bottom of its content.
     func scrollAll(to anchor: UnitPoint) {
         let y: CGFloat = anchor == .top ? 0 : 1_000_000
@@ -147,5 +153,12 @@ extension EnvironmentValues {
     var scrollViewRegistry: ScrollViewRegistry? {
         get { self[ScrollViewRegistryKey.self] }
         set { self[ScrollViewRegistryKey.self] = newValue }
+    }
+}
+
+extension ScrollViewProxy {
+    /// Puts the point of the content at the top leading corner of each scroll view of the reader.
+    public func setContentOffset(_ offset: CGPoint) {
+        registry.scroll(toOffset: offset)
     }
 }

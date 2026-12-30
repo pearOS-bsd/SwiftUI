@@ -17,6 +17,9 @@ final class Model: ObservableObject {
     @Published var item: Item?
     @Published var failed = false
     @Published var expanded = false
+    @Published var query = ""
+    @Published var searching = false
+    @Published var offset = false
 }
 
 var appeared: [String] = []
@@ -54,6 +57,7 @@ struct Root: View {
         .alert(isPresented: $model.failed, error: Failure()) {
             Button("Retry") { print("action: retry") }
         }
+        .searchable(text: $model.query, isPresented: $model.searching)
         .frame(width: 400, height: 300)
     }
 
@@ -135,5 +139,17 @@ step(0) {
     print("row behaviours differ: \(AlternatingRowBackgroundBehavior.enabled != .disabled)")
     print("edge styles differ: \(ScrollEdgeEffectStyle.soft != .hard)")
 }
+func searchField() -> NSSearchField? {
+    window.toolbar?.items.compactMap { ($0 as? NSSearchToolbarItem)?.searchField }.first
+}
+func hasKeyboard() -> Bool {
+    searchField().map { $0.currentEditor() != nil } ?? false
+}
+step(0) { model.searching = true }
+step(2) { print("search presented: field \(searchField() != nil), keyboard \(hasKeyboard())") }
+step(0) { model.searching = false }
+step(2) { print("search dismissed: keyboard \(hasKeyboard()), isPresented \(model.searching)") }
+step(0) { if let field = searchField() { window.makeFirstResponder(field) } }
+step(2) { print("field clicked: isPresented \(model.searching)") }
 run(0)
 app.run()

@@ -59,6 +59,40 @@ extension View {
     }
 }
 
+// MARK: - isPresented
+
+@available(SwiftUI_v5_0, *)
+extension View {
+    /// `isPresented` is true while the search field has the keyboard or holds a text.
+    nonisolated public func searchable(
+        text: Binding<String>,
+        isPresented: Binding<Bool>,
+        placement: SearchFieldPlacement = .automatic,
+        prompt: Text? = nil
+    ) -> some View {
+        modifier(SearchModifier(text: text, prompt: prompt, isPresented: isPresented))
+    }
+
+    nonisolated public func searchable(
+        text: Binding<String>,
+        isPresented: Binding<Bool>,
+        placement: SearchFieldPlacement = .automatic,
+        prompt: LocalizedStringKey
+    ) -> some View {
+        modifier(SearchModifier(text: text, prompt: Text(prompt), isPresented: isPresented))
+    }
+
+    @_disfavoredOverload
+    nonisolated public func searchable<S>(
+        text: Binding<String>,
+        isPresented: Binding<Bool>,
+        placement: SearchFieldPlacement = .automatic,
+        prompt: S
+    ) -> some View where S: StringProtocol {
+        modifier(SearchModifier(text: text, prompt: Text(prompt), isPresented: isPresented))
+    }
+}
+
 // MARK: - Suggestions
 
 @available(SwiftUI_v3_0, *)
@@ -188,6 +222,7 @@ private struct SearchModifier: ViewModifier {
     @Binding var text: String
     var prompt: Text?
     var suggestions: AnyView?
+    var isPresented: Binding<Bool>?
     @Environment(\.triggerSubmission) private var submit
     @Environment(\.searchFocus) private var focus
     @Environment(\.hiddenSearchSuggestions) private var hiddenSuggestions
@@ -203,6 +238,7 @@ private struct SearchModifier: ViewModifier {
                     prompt: promptList.items.first?.text?.string,
                     submit: submit,
                     focus: focus,
+                    isPresented: isPresented,
                     suggestions: hiddenSuggestions.contains(.menu) ? nil : suggestions
                 )
             } source: {
@@ -219,6 +255,7 @@ private struct SearchHost: NSViewRepresentable {
     var prompt: String?
     var submit: TriggerSubmitAction?
     var focus: SearchFocusLink?
+    var isPresented: Binding<Bool>?
     var suggestions: AnyView?
 
     @MainActor
@@ -230,6 +267,8 @@ private struct SearchHost: NSViewRepresentable {
         let item = NSSearchToolbarItem(itemIdentifier: Coordinator.identifier)
         var toolbar: NSToolbar?
         var focus: SearchFocusLink?
+        var isPresented: Binding<Bool>?
+        private var appliedPresented = false
         var suggestions: AnyView?
         var environment = EnvironmentValues()
         private var panel: NSPanel?
@@ -292,6 +331,8 @@ private struct SearchHost: NSViewRepresentable {
             guard !isEditing else { return }
             isEditing = true
             focus?.changed(true)
+            appliedPresented = true
+            isPresented?.wrappedValue = true
             updateSuggestions()
         }
 
@@ -303,6 +344,10 @@ private struct SearchHost: NSViewRepresentable {
             guard isEditing else { return }
             isEditing = false
             focus?.changed(false)
+            if item.searchField.stringValue.isEmpty {
+                appliedPresented = false
+                isPresented?.wrappedValue = false
+            }
             closeSuggestions()
         }
 
@@ -318,6 +363,23 @@ private struct SearchHost: NSViewRepresentable {
                 began()
             } else if !focus.update.value, hasFocus {
                 window.makeFirstResponder(nil)
+            }
+        }
+
+        /// The program presents or dismisses the search.
+        func applyPresented() {
+            guard let value = isPresented?.wrappedValue, let window = item.searchField.window,
+                  value != appliedPresented else { return }
+            appliedPresented = value
+            if value {
+                window.makeFirstResponder(item.searchField)
+                began()
+            } else {
+                item.searchField.stringValue = ""
+                text?.wrappedValue = ""
+                if item.searchField.currentEditor() != nil {
+                    window.makeFirstResponder(nil)
+                }
             }
         }
 
@@ -398,6 +460,7 @@ private struct SearchHost: NSViewRepresentable {
         coordinator.text = text
         coordinator.submit = submit
         coordinator.focus = focus
+        coordinator.isPresented = isPresented
         coordinator.suggestions = suggestions
         coordinator.environment = context.environment
         let field = coordinator.item.searchField
@@ -413,6 +476,7 @@ private struct SearchHost: NSViewRepresentable {
             if let window = view.window {
                 coordinator.install(in: window)
                 coordinator.applyFocus()
+                coordinator.applyPresented()
                 coordinator.updateSuggestions()
             }
         }

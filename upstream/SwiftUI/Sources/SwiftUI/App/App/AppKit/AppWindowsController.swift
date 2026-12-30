@@ -93,7 +93,14 @@ final class WindowController<Content>: NSWindowController, NSWindowDelegate wher
                 window.toolbarStyle = .preference
             }
         }
+        if let window, let restorable = item.change.restorable {
+            window.isRestorable = restorable
+        }
+        if let identifier = item.change.accessibilityIdentifier {
+            window?.setAccessibilityIdentifier(identifier)
+        }
         sizeAndPlaceWindow()
+        applyPlacement()
     }
 
     private func sizeAndPlaceWindow() {
@@ -114,6 +121,22 @@ final class WindowController<Content>: NSWindowController, NSWindowDelegate wher
             }
         }
         placeWindow(window)
+    }
+
+    private func applyPlacement() {
+        guard let window, let provider = item.change.placement, let screen = NSScreen.main else { return }
+        let host = hostingVC.host
+        let placement = provider.make(
+            WindowLayoutRoot { host.sizeThatFits(_ProposedSize(width: $0.width, height: $0.height)) },
+            WindowPlacementContext(defaultDisplay: screen.displayProxy)
+        )
+        if let size = placement.size {
+            window.setContentSize(size)
+        }
+        if let position = placement.position {
+            let top = NSScreen.screens.first?.frame.maxY ?? screen.frame.maxY
+            window.setFrameTopLeftPoint(NSPoint(x: position.x, y: top - position.y))
+        }
     }
 
     private func placeWindow(_ window: NSWindow) {

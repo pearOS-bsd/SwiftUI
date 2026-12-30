@@ -107,6 +107,9 @@ struct SceneItemChange: Equatable {
     var level: WindowLevel.Role?
     var dragsByBackground: Bool?
     var removesCommands: Bool?
+    var restorable: Bool?
+    var accessibilityIdentifier: String?
+    var placement: WindowPlacementProvider?
     #endif
 
     /// Adds the values of `other`.
@@ -120,6 +123,9 @@ struct SceneItemChange: Equatable {
         level = other.level ?? level
         dragsByBackground = other.dragsByBackground ?? dragsByBackground
         removesCommands = other.removesCommands ?? removesCommands
+        restorable = other.restorable ?? restorable
+        accessibilityIdentifier = other.accessibilityIdentifier ?? accessibilityIdentifier
+        placement = other.placement ?? placement
         #endif
     }
 }

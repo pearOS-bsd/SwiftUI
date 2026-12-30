@@ -73,6 +73,8 @@ private struct AlertActions: View {
     }
 }
 
+// the alerts are presented with AppKit
+#if os(macOS)
 private struct AlertValueModifier: ViewModifier {
     var alert: Alert?
     var isPresented: Binding<Bool>
@@ -169,3 +171,4 @@ extension View {
         ))
     }
 }
+#endif

@@ -45,6 +45,11 @@ func report(_ step: String) {
             + "resizable \(window.styleMask.contains(.resizable))]"
     }
     print("\(step):")
+    if step == "tool", let tool = NSApp.windows.first(where: { $0.title == "Tool" }), let screen = NSScreen.main {
+        // from the top left corner of the visible screen
+        print("  tool at \(Int(tool.frame.minX - screen.visibleFrame.minX)),\(Int(screen.visibleFrame.maxY - tool.frame.maxY)), "
+            + "content \(Int(tool.contentLayoutRect.width)) wide, restorable \(tool.isRestorable)")
+    }
     for window in windows.sorted() {
         print("  \(window)")
     }
@@ -73,6 +78,11 @@ struct Program: App {
             Text("tool").frame(width: 200, height: 100)
         }
         .windowStyle(.hiddenTitleBar)
+        .defaultWindowPlacement { _, context in
+            let screen = context.defaultDisplay.visibleRect
+            return WindowPlacement(CGPoint(x: screen.minX + 40, y: screen.minY + 60), size: CGSize(width: 320, height: 240))
+        }
+        .restorationBehavior(.disabled)
         Settings {
             Text("settings").frame(width: 200, height: 100)
         }

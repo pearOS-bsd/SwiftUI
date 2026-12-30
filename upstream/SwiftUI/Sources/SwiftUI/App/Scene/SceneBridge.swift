@@ -15,6 +15,9 @@ import Combine
 #endif
 @_spi(Private)
 import SwiftUICore
+#if os(macOS)
+public import SwiftUI_SPI
+#endif
 
 // MARK: - Logging
 
@@ -704,10 +707,8 @@ extension View {
         }
     }
 
-    #if os(iOS) || os(visionOS)
     @_spi(Private)
     @available(SwiftUI_v4_0, *)
-    @available(macOS, unavailable)
     @available(watchOS, unavailable)
     nonisolated public func onOpenURL(perform action: @escaping (URL, OpenURLOptions?) -> ()) -> some View {
         SceneBridgeReader { bridge in
@@ -728,7 +729,6 @@ extension View {
             }
         }
     }
-    #endif
 }
 
 @available(SwiftUI_v2_0, *)
@@ -884,11 +884,14 @@ extension View {
 
 @_spi(Private)
 @available(SwiftUI_v4_0, *)
-@available(macOS, unavailable)
-@available(watchOS, unavailable)
 public struct OpenURLOptions {
     #if os(iOS) || os(visionOS)
     public var uiSceneOpenURLOptions: UIScene.OpenURLOptions
+    #elseif os(macOS)
+    // the URL events of our AppKit carry none of these
+    public var referrerURL: URL? { nil }
+    public var sourceApplication: String? { nil }
+    public var originatingProcess: BSProcessHandle? { nil }
     #endif
 }
 
@@ -900,9 +903,7 @@ extension OpenURLOptions: Sendable {}
 
 struct OpenURLContext {
     var url: URL
-    #if os(iOS) || os(visionOS)
     var options: OpenURLOptions?
-    #endif
 }
 
 extension SceneBridge {
