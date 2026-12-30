@@ -170,6 +170,8 @@ extension DisplayList {
                             let list = ORBDisplayList()
                             list.defaultColorSpace = layerCtx.storage.state.defaultColorSpace
                             list.deviceScale = scale
+                            // The bitmap of the text: its frame and a line around it, for glyphs that overhang.
+                            list.contentRect = CGRect(origin: .zero, size: size).insetBy(dx: -size.height, dy: -size.height)
                             let cgContext = list.state.beginCGContext(alpha: 1, flags: 0)
                             let platformContext = CoreGraphicsContext(cgContext: cgContext)
                             platformContext.push()
