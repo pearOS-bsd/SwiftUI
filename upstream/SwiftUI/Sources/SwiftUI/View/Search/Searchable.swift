@@ -503,7 +503,7 @@ private struct SearchHost: NSViewRepresentable {
                 let renderer = ImageRenderer(content: token.view
                     .font(.system(size: font.pointSize - 1))
                     .padding(.horizontal, 5)
-                    .background(RoundedRectangle(cornerRadius: 4).fill(Color.accentColor.opacity(0.25)))
+                    .background(RoundedRectangle(cornerRadius: 4).fill(Color.primary.opacity(0.1)))
                     .environment(\.self, environment))
                 renderer.scale = field.window?.backingScaleFactor ?? 2
                 if let image = renderer.nsImage {

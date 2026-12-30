@@ -336,7 +336,8 @@ extension Text {
                 if case let .ctLine(line, _) = _line {
                     var ascent: CGFloat = 0, descent: CGFloat = 0, leading: CGFloat = 0
                     bounds.width = CGFloat(CTLineGetTypographicBounds(line, &ascent, &descent, &leading))
-                    (bounds.ascent, bounds.descent, bounds.leading) = (ascent, descent, leading)
+                    // as TextKit's line fragments have them (seen on macOS 26.7: 12.57/2.74 are 13/3, 19.34/4.22 are 19/5)
+                    (bounds.ascent, bounds.descent, bounds.leading) = (ascent.rounded(), descent.rounded(.up), leading)
                 }
                 #endif
                 return bounds

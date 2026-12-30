@@ -112,9 +112,11 @@ public struct NavigationSplitView<Sidebar, Content, Detail>: View where Sidebar:
     @State private var sidebarHidden = false
 
     public var body: some View {
-        _VariadicView.Tree(NavigationColumnReader { sidebarWidth in
+        // read here: the closures below run outside this body, where a read does not ask for an update
+        let hidden = sidebarHidden
+        return _VariadicView.Tree(NavigationColumnReader { sidebarWidth in
             _VariadicView.Tree(NavigationColumnReader { contentWidth in
-                PlatformSplitView(columns: columns(sidebarWidth, contentWidth), toggleSidebar: {
+                PlatformSplitView(columns: columns(sidebarWidth, contentWidth, hidden), toggleSidebar: {
                     if let visibility {
                         let hidden = visibility.wrappedValue.kind == .detailOnly
                         visibility.wrappedValue = hidden ? .all : .detailOnly
@@ -128,7 +130,8 @@ public struct NavigationSplitView<Sidebar, Content, Detail>: View where Sidebar:
 
     private func columns(
         _ sidebarColumn: NavigationColumn,
-        _ contentColumn: NavigationColumn
+        _ contentColumn: NavigationColumn,
+        _ sidebarHidden: Bool
     ) -> [PlatformSplitView.Column] {
         let kind = visibility?.wrappedValue.kind ?? (sidebarHidden ? .detailOnly : .automatic)
         let threeColumns = Content.self != EmptyView.self
@@ -277,7 +280,7 @@ final class SidebarSplitView: NSSplitView {
 enum SidebarToggle {
     static let title = "Show Sidebar"
 
-    private static func find(in view: NSView) -> SidebarSplitView? {
+    static func find(in view: NSView) -> SidebarSplitView? {
         if let split = view as? SidebarSplitView { return split }
         for child in view.subviews {
             if let split = find(in: child) { return split }
@@ -300,7 +303,7 @@ enum SidebarToggle {
         guard let split = current else { return }
         let title = split.isSidebarShown ? "Hide Sidebar" : "Show Sidebar"
         for menu in (NSApp.mainMenu?.items ?? []).compactMap(\.submenu) {
-            for item in menu.items where item.keyEquivalent == "s" && item.keyEquivalentModifierMask == [.command, .control] {
+            for item in menu.items where item.keyEquivalent == "s" && item.title.hasSuffix(" Sidebar") {
                 item.title = title
             }
         }

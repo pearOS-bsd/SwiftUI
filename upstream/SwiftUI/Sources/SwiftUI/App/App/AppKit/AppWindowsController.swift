@@ -47,6 +47,11 @@ final class WindowController<Content>: NSWindowController, NSWindowDelegate wher
 
     let barAppearanceBridge = BarAppearanceBridge()
 
+    /// "Toggle Sidebar" comes here when the focus is not in the split view: the window's controller is in the chain.
+    @objc func toggleSidebar(_ sender: Any?) {
+        window?.contentView.flatMap(SidebarToggle.find)?.toggle?()
+    }
+
     override func loadWindow() {
         let window = AppKitWindow(contentViewController: hostingVC)
         window.delegate = self

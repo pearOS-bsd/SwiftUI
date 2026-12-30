@@ -88,6 +88,12 @@ func drag(_ window: NSWindow, from: CGPoint, to: CGPoint) {
             let t = CGFloat(i) / 20
             post(.leftMouseDragged, CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t))
         }
+        // the destination has to have seen the pointer before the button goes up
+        for i in 0..<6 {
+            usleep(useconds_t(50000 * slow))
+            post(.leftMouseDragged, CGPoint(x: b.x + CGFloat(i % 2), y: b.y))
+        }
+        usleep(useconds_t(100000 * slow))
         post(.leftMouseUp, b)
     }
 }
@@ -120,7 +126,7 @@ struct Report: TextRenderer {
         once("lines \(layout.count) truncated \(layout.isTruncated)")
         for (l, line) in layout.enumerated() {
             let bounds = line.typographicBounds
-            once("line \(l): runs \(line.count) origin \(rounded(line.origin.x)),\(rounded(line.origin.y)) width \(rounded(bounds.width)) ascent \(rounded(bounds.ascent)) descent \(rounded(bounds.descent))")
+            once("line \(l): runs \(line.count) origin \(rounded(line.origin.x)),\(rounded(line.origin.y)) width \(rounded(bounds.width)) ascent \(String(format: "%.2f", bounds.ascent)) descent \(String(format: "%.2f", bounds.descent)) leading \(String(format: "%.2f", bounds.leading))")
             for (r, run) in line.enumerated() {
                 once("line \(l) run \(r): glyphs \(run.count) marked \(run[Marked.self]?.name ?? "-") first character \(run.characterIndices.first.map { "\($0.distance(to: run.characterIndices.last!))" } ?? "-") x \(rounded(run.typographicBounds.origin.x)) width \(rounded(run.typographicBounds.width))")
                 if run[Marked.self] != nil {
@@ -173,7 +179,7 @@ struct TextSection: View {
 struct Stripes: View {
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(0..<20) { i in (i % 2 == 0 ? Color.black : Color.white).frame(height: 10) }
+            ForEach(0..<30) { i in (i % 2 == 0 ? Color.black : Color.white).frame(height: 10) }
         }
     }
 }
@@ -186,8 +192,10 @@ struct GlassSection: View {
             GlassEffectContainer(spacing: 40) { pair(10) }.offset(x: 20, y: 100)
             GlassEffectContainer(spacing: 4) { pair(60) }.offset(x: 250, y: 0)
             GlassEffectContainer { pair(2) }.offset(x: 250, y: 100)
+            GlassEffectContainer { pair(6) }.offset(x: 20, y: 200)
+            GlassEffectContainer { pair(14) }.offset(x: 250, y: 200)
         }
-        .frame(width: 500, height: 200, alignment: .topLeading)
+        .frame(width: 500, height: 300, alignment: .topLeading)
         .onAppear {
             steps([{}, {
                 let window = mainWindow
@@ -203,6 +211,8 @@ struct GlassSection: View {
                 say("between, container 40: \(stripes(105, 100))")
                 say("between 60 apart, container 4: \(stripes(360, 0))")
                 say("between 2 apart, container: \(stripes(331, 100))")
+                say("between 6 apart, container: \(stripes(103, 200))")
+                say("between 14 apart, container: \(stripes(337, 200))")
                 say("inside a shape: \(stripes(60, 0)) \(stripes(60, 100))")
             }])
         }
@@ -352,10 +362,12 @@ struct DragSection: View {
         }
         .frame(width: 440, height: 220)
         .onAppear {
-            steps([{ drag(mainWindow, from: CGPoint(x: 80, y: 60), to: CGPoint(x: 200, y: 110)) }, {},
-                   { drag(mainWindow, from: CGPoint(x: 80, y: 160), to: CGPoint(x: 340, y: 110)) }, {},
-                   { drag(mainWindow, from: CGPoint(x: 80, y: 160), to: CGPoint(x: 200, y: 110)) }, {},
-                   { drag(mainWindow, from: CGPoint(x: 80, y: 60), to: CGPoint(x: 340, y: 110)) }, {}])
+            let green = CGPoint(x: 80, y: 60), yellow = CGPoint(x: 80, y: 160)
+            let blue = CGPoint(x: 210, y: 110), gray = CGPoint(x: 350, y: 110)
+            steps([{ drag(mainWindow, from: green, to: blue) }, {}, {}, { say("-") },
+                   { drag(mainWindow, from: yellow, to: blue) }, {}, {}, { say("-") },
+                   { drag(mainWindow, from: yellow, to: gray) }, {}, {}, { say("-") },
+                   { drag(mainWindow, from: green, to: gray) }, {}, {}])
         }
     }
 }
@@ -429,7 +441,7 @@ struct PinchSection: View {
                     say("event magnify \(String(format: "%.2f", $0.magnification)) phase \($0.phase.rawValue)")
                     return $0
                 }
-                steps([{ CGWarpMouseCursorPosition(screenPoint(window(), CGPoint(x: 100, y: 100))) },
+                steps([{ CGWarpMouseCursorPosition(screenPoint(window(), CGPoint(x: 100, y: 100))) }, {},
                        { pinch(window(), phase: 1, by: 0) },
                        { pinch(window(), phase: 2, by: 0.25) },
                        { pinch(window(), phase: 2, by: 0.25) },
@@ -446,10 +458,11 @@ func swipe(_ window: NSWindow, at point: CGPoint, by delta: Int32) {
     CGWarpMouseCursorPosition(location)
     DispatchQueue.global().async {
         usleep(useconds_t(200000 * slow))
-        for i in 0...11 {
-            let phase: Int64 = i == 0 ? 1 : i == 11 ? 4 : 2
+        for i in -1...11 {
+            // may begin, began, changed, ended
+            let phase: Int64 = i < 0 ? 128 : i == 0 ? 1 : i == 11 ? 4 : 2
             guard let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: 0,
-                                      wheel2: phase == 4 ? 0 : delta / 10, wheel3: 0) else { continue }
+                                      wheel2: phase == 4 || phase == 128 ? 0 : delta / 5, wheel3: 0) else { continue }
             event.location = location
             event.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
             event.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
@@ -506,7 +519,8 @@ struct CommandsSection: View {
             func collapsed() -> String {
                 let split = subviews(mainWindow.contentView!).compactMap { $0 as? NSSplitView }.first
                 guard let first = split?.arrangedSubviews.first else { return "-" }
-                return "\(split!.isSubviewCollapsed(first) || first.isHidden || first.frame.width < 1 || first.frame.maxX <= 0)"
+                // ours takes the hidden column out
+                return "\(split!.arrangedSubviews.count < 2 || split!.isSubviewCollapsed(first) || first.isHidden || first.frame.width < 1 || first.frame.maxX <= 0)"
             }
             func items() -> [NSMenuItem] {
                 (NSApp.mainMenu?.items ?? []).compactMap(\.submenu).flatMap { menu -> [NSMenuItem] in

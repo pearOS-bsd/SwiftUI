@@ -142,8 +142,7 @@ class AppKitGestureRecognizer: NSGestureRecognizer {
     }
 
     override func magnify(with event: NSEvent) {
-        let sent = sendMagnifyEvent(event)
-        if getenv("PEAR_TRACE_PINCH") != nil { print("magnify: phase \(event.phase.rawValue) sent \(sent) bridge \(eventBridge != nil) state \(state.rawValue)") }
+        _ = sendMagnifyEvent(event)
     }
 
     private func sendRotateEvent(_ event: NSEvent) -> Bool {

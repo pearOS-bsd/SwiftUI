@@ -5,7 +5,7 @@
 set -e
 out=$(cd "$1" && pwd)
 shift
-[ $# -gt 0 ] || set -- text glass "split automatic" "split balanced" "split prominentDetail" tokens drag export pinch swipe commands
+[ $# -gt 0 ] || set -- text glass "split automatic" "split balanced" "split prominentDetail" tokens drag export pinch swipe commands pinch
 sdk=$(xcrun --show-sdk-path)
 mod="$out/spi/SwiftUI.swiftmodule"
 mkdir -p "$mod" "$out/shots/apple" "$out/shots/ours"
@@ -26,7 +26,7 @@ do
     name=$(echo "$one" | tr ' ' '-')
     EFFECTS_SECTION="$one" EFFECTS_SHOTS="$out/shots/apple" "$out/effects" -ApplePersistenceIgnoreState YES > "$out/$name.apple" 2> "$out/$name.apple.err" || true
     defaults delete effects > /dev/null 2>&1 || true
-    DYLD_FRAMEWORK_PATH="$out" PEAR_TRACE_PINCH=1 EFFECTS_SECTION="$one" EFFECTS_SHOTS="$out/shots/ours" "$out/effects" -ApplePersistenceIgnoreState YES > "$out/$name.ours" 2> "$out/$name.ours.err" || true
+    DYLD_FRAMEWORK_PATH="$out" EFFECTS_SECTION="$one" EFFECTS_SHOTS="$out/shots/ours" "$out/effects" -ApplePersistenceIgnoreState YES > "$out/$name.ours" 2> "$out/$name.ours.err" || true
     echo "=== $one: Apple's"
     cat "$out/$name.apple"
     if grep -v ViewRendererVendor "$out/$name.ours" | diff "$out/$name.apple" - > "$out/$name.diff"
