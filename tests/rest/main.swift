@@ -48,6 +48,12 @@ struct Root: View {
             }
             .alternatingRowBackgrounds()
             .frame(height: 100)
+            ScrollView(.horizontal) {
+                Color.clear.frame(height: 4)
+                    .containerRelativeFrame(.horizontal) { length, _ in length / 2 }
+                    .background(GeometryReader { proxy in report("half", proxy.size) })
+            }
+            .frame(width: 300, height: 20)
             Color.clear
                 .frame(width: 50, height: 10)
                 .alignmentGuide(.leading) { _ in 5 }
@@ -110,6 +116,7 @@ func dialog(_ press: String) {
 step(4) {
     print("appeared: \(appeared.sorted())")
     print("guided: \(sizes["guided"] ?? "-")")
+    print("half of the scroll view: \(sizes["half"] ?? "-")")
     let help = subviews(window.contentView!).compactMap { $0 as? NSButton }.first { $0.bezelStyle == .helpButton }
     print("help button: \(help != nil)")
     help?.performClick(nil)

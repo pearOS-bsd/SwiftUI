@@ -16,7 +16,7 @@ public import SwiftUICore
 
 @available(SwiftUI_v4_0, *)
 public struct SharePreview<Image, Icon> where Image: Transferable, Icon: Transferable {
-    var title: Text
+    var title: Text?
     var image: Image?
     var icon: Icon?
 
@@ -31,6 +31,13 @@ public struct SharePreview<Image, Icon> where Image: Transferable, Icon: Transfe
 extension SharePreview where Image == Never, Icon == Never {
     public init(_ title: Text) {
         self.title = title
+    }
+
+    /// The preview that link metadata describes.
+    public init(metadata: Any) {
+        self.title = (metadata as? NSObject)
+            .flatMap { $0.responds(to: NSSelectorFromString("title")) ? $0.value(forKey: "title") as? String : nil }
+            .map { Text(verbatim: $0) }
     }
 
     public init(_ titleKey: LocalizedStringKey) {
@@ -70,6 +77,7 @@ public struct ShareLink<Data, PreviewImage, PreviewIcon, Label>: View
     Data.Element: Transferable {
     var items: Data
     var label: Label
+    @Environment(\.sharingServicesFilter) private var filter
 
     public init(
         items: Data,
@@ -91,7 +99,7 @@ public struct ShareLink<Data, PreviewImage, PreviewIcon, Label>: View
     public var body: some View {
         let anchor = ShareAnchor()
         return Button {
-            anchor.share(items.map(sharingItem))
+            anchor.share(items.map(sharingItem), filter: filter)
         } label: {
             label
         }
@@ -115,13 +123,47 @@ private func sharingItem<T: Transferable>(_ item: T) -> Any {
     return provider
 }
 
-private final class ShareAnchor {
+private final class ShareAnchor: NSObject, NSSharingServicePickerDelegate {
     weak var view: NSView?
+    private var filter: (([Any], [NSSharingService]) -> [NSSharingService])?
+    private var picker: NSSharingServicePicker?
 
     @MainActor
-    func share(_ items: [Any]) {
+    func share(_ items: [Any], filter: (([Any], [NSSharingService]) -> [NSSharingService])?) {
         guard let view else { return }
-        NSSharingServicePicker(items: items).show(relativeTo: view.bounds, of: view, preferredEdge: .minY)
+        self.filter = filter
+        let picker = NSSharingServicePicker(items: items)
+        picker.delegate = self
+        self.picker = picker
+        picker.show(relativeTo: view.bounds, of: view, preferredEdge: .minY)
+    }
+
+    func sharingServicePicker(
+        _ sharingServicePicker: NSSharingServicePicker,
+        sharingServicesForItems items: [Any],
+        proposedSharingServices: [NSSharingService]
+    ) -> [NSSharingService] {
+        filter?(items, proposedSharingServices) ?? proposedSharingServices
+    }
+}
+
+private struct SharingServicesFilterKey: EnvironmentKey {
+    static var defaultValue: (([Any], [NSSharingService]) -> [NSSharingService])? { nil }
+}
+
+extension EnvironmentValues {
+    var sharingServicesFilter: (([Any], [NSSharingService]) -> [NSSharingService])? {
+        get { self[SharingServicesFilterKey.self] }
+        set { self[SharingServicesFilterKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// Changes the services that the sharing pickers of the view offer.
+    nonisolated public func sharingServices(
+        _ services: @escaping ([Any], [NSSharingService]) -> [NSSharingService]
+    ) -> some View {
+        environment(\.sharingServicesFilter, services)
     }
 }
 
@@ -136,6 +178,18 @@ private struct ShareAnchorView: NSViewRepresentable {
 }
 
 // MARK: - ShareLink + initialisers
+
+@available(SwiftUI_v4_0, *)
+extension ShareLink where Label == DefaultShareLinkLabel {
+    nonisolated public init<I>(
+        item: I,
+        subject: Text? = nil,
+        message: Text? = nil,
+        preview: SharePreview<PreviewImage, PreviewIcon>
+    ) where Data == CollectionOfOne<I>, I: Transferable {
+        self.init(items: CollectionOfOne(item), shown: DefaultShareLinkLabel(title: preview.title))
+    }
+}
 
 @available(SwiftUI_v4_0, *)
 extension ShareLink {

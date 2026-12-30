@@ -226,6 +226,7 @@ private struct SearchModifier: ViewModifier {
     @Environment(\.triggerSubmission) private var submit
     @Environment(\.searchFocus) private var focus
     @Environment(\.hiddenSearchSuggestions) private var hiddenSuggestions
+    @Environment(\.searchSuggestionsView) private var modifierSuggestions
 
     func body(content: Content) -> some View {
         content.transformEnvironment(\.self) { environment in
@@ -239,7 +240,7 @@ private struct SearchModifier: ViewModifier {
                     submit: submit,
                     focus: focus,
                     isPresented: isPresented,
-                    suggestions: hiddenSuggestions.contains(.menu) ? nil : suggestions
+                    suggestions: hiddenSuggestions.contains(.menu) ? nil : suggestions ?? modifierSuggestions
                 )
             } source: {
                 prompt
@@ -287,6 +288,12 @@ private struct SearchHost: NSViewRepresentable {
                     .padding(8)
                     .frame(width: max(field.bounds.width, 200), alignment: .leading)
                     .environment(\.self, environment)
+                    .environment(\.searchComplete) { [weak self] completion in
+                        self?.item.searchField.stringValue = completion
+                        self?.text?.wrappedValue = completion
+                        self?.submit?(.search)
+                        self?.closeSuggestions()
+                    }
             )
             let host: NSHostingView<AnyView>
             if let panel, let old = panel.contentView as? NSHostingView<AnyView> {

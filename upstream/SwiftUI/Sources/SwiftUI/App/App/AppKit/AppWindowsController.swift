@@ -134,6 +134,8 @@ final class WindowController<Content>: NSWindowController, NSWindowDelegate wher
             window.setContentSize(size)
         }
         if let position = placement.position {
+            // or showWindow moves the window again
+            shouldCascadeWindows = false
             let top = NSScreen.screens.first?.frame.maxY ?? screen.frame.maxY
             window.setFrameTopLeftPoint(NSPoint(x: position.x, y: top - position.y))
         }

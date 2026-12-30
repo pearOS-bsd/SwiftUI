@@ -126,6 +126,8 @@ extension View {
 /// Sizes of the last layout pass.  The layout writes them, the wheel handler reads them.
 final class ScrollMetrics {
     var viewport: CGSize = .zero
+    /// What was proposed to the scroll view: the container of `containerRelativeFrame`.
+    var container: CGSize = .zero
     var content: CGSize = .zero
 
     var maximumOffset: CGSize {
@@ -220,6 +222,7 @@ private struct ScrollViewBody<Content>: View where Content: View {
         ) {
             scrollContent
                 .environment(\.scrollContentMargins, EdgeInsets())
+                .environment(\.containerMetrics, metrics)
                 .padding(contentMargins)
             track
             Capsule().fill(thumb)
@@ -319,6 +322,7 @@ private struct ScrollLayout: Layout {
         var barWidth: CGFloat = 0
         var barHeight: CGFloat = 0
         var size = CGSize.zero
+        metrics.container = CGSize(width: proposal.width ?? metrics.viewport.width, height: proposal.height ?? metrics.viewport.height)
         // A second pass is needed when the first shows that a scroller takes space.
         for _ in 0 ..< 3 {
             let inner = ProposedViewSize(
