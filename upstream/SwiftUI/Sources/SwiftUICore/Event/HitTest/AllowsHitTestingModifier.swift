@@ -7,9 +7,7 @@
 //  ID: 9EE920A99C667C354EEDF67A755D6AA8 (SwiftUI)
 
 package import Foundation
-import OpenAttributeGraphShims
-@_spi(ForSwiftUIOnly)
-public import SwiftUICore
+package import OpenAttributeGraphShims
 
 // MARK: - _AllowsHitTestingModifier
 
@@ -39,8 +37,9 @@ public struct _AllowsHitTestingModifier: _RendererEffect, Equatable {
             )
             outputs[ViewRespondersKey.self] = Attribute(filter)
         }
-        _makeAccessibilityHitTestingModifier(
-            modifier: modifier,
+        // The accessibility part lives in the SwiftUI module, which declares the conformance.
+        (Self.self as Any.Type as? any AccessibilityHitTestingProvider.Type)?.makeAccessibilityHitTesting(
+            modifier: modifier.value,
             inputs: inputs,
             outputs: &outputs
         )
@@ -50,6 +49,16 @@ public struct _AllowsHitTestingModifier: _RendererEffect, Equatable {
     package func effectValue(size: CGSize) -> DisplayList.Effect {
         allowsHitTesting ? .identity : .properties(.ignoresEvents)
     }
+}
+
+// MARK: - AccessibilityHitTestingProvider
+
+package protocol AccessibilityHitTestingProvider {
+    static func makeAccessibilityHitTesting(
+        modifier: Attribute<_AllowsHitTestingModifier>,
+        inputs: _ViewInputs,
+        outputs: inout _ViewOutputs
+    )
 }
 
 // MARK: - View + allowsHitTesting

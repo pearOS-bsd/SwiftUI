@@ -6,7 +6,7 @@
 //  Status: WIP
 //  ID: F0D6FE3E66D6447B1F7FC2D6B4BA3CAB (SwiftUI)
 
-import OpenAttributeGraphShims
+package import OpenAttributeGraphShims
 @_spi(ForSwiftUIOnly)
 @_spi(Private)
 import SwiftUICore
@@ -247,15 +247,15 @@ package struct AccessibilityLargeContentViewerKey: EnvironmentKey {
     package static var defaultValue: Bool { false }
 }
 
-// MARK: - ViewModifier + makeAccessibilityHitTestingModifier
+// MARK: - _AllowsHitTestingModifier + accessibility
 
-extension ViewModifier {
-    nonisolated static func _makeAccessibilityHitTestingModifier(
-        modifier: _GraphValue<_AllowsHitTestingModifier>,
+extension _AllowsHitTestingModifier: AccessibilityHitTestingProvider {
+    package static func makeAccessibilityHitTesting(
+        modifier: Attribute<_AllowsHitTestingModifier>,
         inputs: _ViewInputs,
         outputs: inout _ViewOutputs
     ) {
-        let allowsHitTesting = modifier[offset: { .of(&$0.allowsHitTesting) }].value
+        let allowsHitTesting = modifier[keyPath: \.allowsHitTesting]
         outputs.preferences.makePreferenceTransformer(
             inputs: inputs.preferences,
             key: AccessibilityLargeContentViewTree.Key.self,

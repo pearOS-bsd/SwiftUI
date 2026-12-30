@@ -8,8 +8,6 @@
 
 import OpenAttributeGraphShims
 public import OpenCoreGraphicsShims
-@_spi(ForSwiftUIOnly)
-public import SwiftUICore
 
 // MARK: - View + alignmentGuide
 
