@@ -25,7 +25,7 @@ func write(_ image: CGImage, _ name: String) {
 func run(_ index: Int) {
     guard index < cases.count else { exit(0) }
     let (name, view) = cases[index]
-    guard filter.isEmpty || name.contains(filter) else { return run(index + 1) }
+    guard filter.isEmpty || name == filter else { return run(index + 1) }
     print("CASE \(name)")
     let host = NSHostingView(rootView: view)
     let size = host.fittingSize

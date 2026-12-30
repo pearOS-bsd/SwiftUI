@@ -463,3 +463,47 @@ package enum EitherGradient: Hashable {
         }
     }
 }
+
+// MARK: - Color.gradient
+
+/// The gradient of `Color.gradient`: the color and a lighter (for very light colors, darker) form of it.
+/// As RenderBox's `RBColorMakeGradient` with style 2 computes it (disassembled on macOS 26.7.2, and compared
+/// with rendered pixels): on the sRGB-encoded components, with `y` their Rec. 709 weighted sum, saturation is
+/// raised by 0.2 and the result mixed towards white, or scaled down.
+private struct ColorGradientProvider: GradientProvider {
+    var color: Color
+
+    func resolve(in environment: EnvironmentValues) -> ResolvedGradient {
+        let base = color.resolve(in: environment)
+        let (red, green, blue) = (base.red, base.green, base.blue)
+        let y = 0.2126 * red + 0.7152 * green + 0.0722 * blue
+        let mix: Float = y <= 0.25 ? 0.2 : y <= 0.5 ? 0.25 : y <= 0.75 ? 0.3 : -0.1
+        func adjusted(_ component: Float) -> Double {
+            let saturated = component + 0.2 * (component - y)
+            return Double(mix < 0 ? saturated * (1 + mix) : saturated + (1 - saturated) * mix)
+        }
+        let other = Color(
+            .sRGB,
+            red: adjusted(red),
+            green: adjusted(green),
+            blue: adjusted(blue),
+            opacity: Double(base.opacity)
+        )
+        let original = Color(base)
+        let stops: [Gradient.Stop] = y <= 0.75
+            ? [.init(color: other, location: 0), .init(color: original, location: 0.7)]
+            : [.init(color: original, location: 0.3), .init(color: other, location: 1)]
+        return Gradient(stops: stops).resolve(in: environment)
+    }
+
+    func fallbackColor(in environment: EnvironmentValues) -> Color? {
+        color
+    }
+}
+
+extension Color {
+    /// The standard gradient of this color.
+    public var gradient: AnyGradient {
+        AnyGradient(provider: ColorGradientProvider(color: self))
+    }
+}
