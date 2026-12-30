@@ -190,18 +190,18 @@ package struct NoKitInterfaceIdiom: InterfaceIdiom {
     package static let hashValue: InterfaceIdiomKind = .nokit
 }
 
-package struct AnyInterfaceIdiom: Hashable {
+public struct AnyInterfaceIdiom: Hashable {
     private let base: any AnyInterfaceIdiomBox.Type
     
     package init<I>(_: I) where I: InterfaceIdiom {
         base = InterfaceIdiomBox<I>.self
     }
     
-    package static func == (lhs: AnyInterfaceIdiom, rhs: AnyInterfaceIdiom) -> Bool {
+    public static func == (lhs: AnyInterfaceIdiom, rhs: AnyInterfaceIdiom) -> Bool {
         lhs.base.isEqual(to: rhs.base)
     }
     
-    package func hash(into hasher: inout Hasher) {
+    public func hash(into hasher: inout Hasher) {
         base.hash(into: &hasher)
     }
     
