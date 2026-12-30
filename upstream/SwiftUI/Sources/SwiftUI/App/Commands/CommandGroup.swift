@@ -131,6 +131,11 @@ public struct CommandGroupPlacement {
     let name: Text
     let id: UUID
 
+    init(name: Text, id: UUID) {
+        self.name = name
+        self.id = id
+    }
+
     init(_ text: String) {
         let name = Text(verbatim: text)
         name.assertUnstyled()
