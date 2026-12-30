@@ -81,6 +81,7 @@ private struct FileExporterModifier<Document: FileDocument>: ViewModifier {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [contentType]
         if let defaultFilename {
+            panel.prompt = "Export"
             panel.nameFieldStringValue = defaultFilename
         }
         let done: (NSApplication.ModalResponse) -> Void = { response in
@@ -225,6 +226,40 @@ public protocol NavigationSplitViewStyle {
 }
 
 @available(SwiftUI_v4_0, *)
+public struct AutomaticNavigationSplitViewStyle: NavigationSplitViewStyle {
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
+        EmptyView()
+    }
+}
+
+@available(SwiftUI_v4_0, *)
+extension NavigationSplitViewStyle where Self == AutomaticNavigationSplitViewStyle {
+    @MainActor @preconcurrency
+    public static var automatic: AutomaticNavigationSplitViewStyle {
+        AutomaticNavigationSplitViewStyle()
+    }
+}
+
+@available(SwiftUI_v4_0, *)
+public struct BalancedNavigationSplitViewStyle: NavigationSplitViewStyle {
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
+        EmptyView()
+    }
+}
+
+@available(SwiftUI_v4_0, *)
+extension NavigationSplitViewStyle where Self == BalancedNavigationSplitViewStyle {
+    @MainActor @preconcurrency
+    public static var balanced: BalancedNavigationSplitViewStyle {
+        BalancedNavigationSplitViewStyle()
+    }
+}
+
+@available(SwiftUI_v4_0, *)
 public struct ProminentDetailNavigationSplitViewStyle: NavigationSplitViewStyle {
     public init() {}
 
@@ -273,8 +308,8 @@ public struct SidebarCommands: Commands {
 
     public var body: some Commands {
         CommandGroup(before: .sidebar) {
-            Button("Toggle Sidebar") {
-                NSApp.sendAction(#selector(NSSplitViewController.toggleSidebar(_:)), to: nil, from: nil)
+            Button(SidebarToggle.title) {
+                SidebarToggle.perform()
             }
             .keyboardShortcut("s", modifiers: [.command, .control])
         }
@@ -320,23 +355,6 @@ public struct ControlSizingBehavior_v0: Sendable {
 extension View {
     nonisolated public func _controlSizingBehavior(_ behavior: ControlSizingBehavior_v0) -> some View {
         self
-    }
-}
-
-// MARK: - searchable with tokens
-
-@available(SwiftUI_v5_0, *)
-extension View {
-    /// The search field of ours does not draw tokens: the text is searched, the tokens stay as the program sets them.
-    nonisolated public func searchable<C>(
-        text: Binding<String>,
-        editableTokens: Binding<C>,
-        isPresented: Binding<Bool>,
-        placement: SearchFieldPlacement = .automatic,
-        prompt: Text? = nil,
-        @ViewBuilder token: @escaping (Binding<C.Element>) -> some View
-    ) -> some View where C: RandomAccessCollection, C: RangeReplaceableCollection, C.Element: Identifiable {
-        searchable(text: text, isPresented: isPresented, placement: placement, prompt: prompt)
     }
 }
 

@@ -74,14 +74,9 @@ extension Text: UnaryView, PrimitiveView {
         let allowsSelection = inputs.base[TextAllowsSelection.self] &&
             !inputs.base[TextSelectionForbidden.self]
         let textRenderer = inputs.textRenderer
+        // A renderer's lines are set from the resolved string (Text+Renderer.swift); asking for a text layout
+        // would pick the TextKit 2 kind of ResolvedStyledText, which is not written.
         var features: ResolvedProperties.Features = inputs.archivedView.isArchived ? [] : .useTextSuffix
-        if textRenderer.attribute != nil {
-            features.formUnion([.customRenderer, .produceTextLayout])
-        } else {
-            if inputs.preferences.contains(Text.LayoutKey.self) {
-                features.formUnion(.produceTextLayout)
-            }
-        }
         if inputs.prefersTextLayoutManager {
             features.formUnion(.useTextLayoutManager)
         }
@@ -95,7 +90,7 @@ extension Text: UnaryView, PrimitiveView {
                 time: inputs.time,
                 referenceDate: inputs.referenceDate,
                 includeDefaultAttributes: true,
-                allowsKeyColors: true,
+                allowsKeyColors: textRenderer.attribute == nil,
                 archiveOptions: inputs.archivedView,
                 features: features,
                 attachmentsAsAuxiliaryMetadata: inputs.hasWidgetMetadata,
@@ -116,7 +111,7 @@ extension Text: UnaryView, PrimitiveView {
                 time: inputs.time,
                 referenceDate: inputs.referenceDate,
                 includeDefaultAttributes: true,
-                allowsKeyColors: true,
+                allowsKeyColors: textRenderer.attribute == nil,
                 archiveOptions: inputs.archivedView,
                 features: features,
                 attachmentsAsAuxiliaryMetadata: inputs.hasWidgetMetadata,
@@ -176,6 +171,15 @@ extension Text: UnaryView, PrimitiveView {
         inputs: _ViewInputs,
         isScrapeable: Bool
     ) -> _ViewOutputs where P: TextAccessibilityProvider {
+        if render.attribute != nil {
+            let query = Attribute(TextRendererQuery<P>(
+                resolvedText: styledText,
+                unresolvedText: view,
+                renderer: render,
+                environment: inputs.environment
+            ))
+            return TextRendererQuery<P>.Value.makeDebuggableView(view: .init(query), inputs: inputs)
+        }
         let query = Attribute(
             TextChildQuery<P>(
                 resolvedText: styledText,
@@ -1698,6 +1702,26 @@ private struct TextChildQuery<P>: Rule, AsyncAttribute, ScrapeableAttribute wher
             needsDrawingGroup: renderer != nil ? environment.textRendererAddsDrawingGroup : false
         )
         return accessibilityView.body
+    }
+}
+
+// MARK: - TextRendererQuery
+
+/// A text that the program's renderer draws.
+private struct TextRendererQuery<P>: Rule, AsyncAttribute where P: TextAccessibilityProvider {
+    @Attribute var resolvedText: ResolvedStyledText
+    @Attribute var unresolvedText: Text
+    @WeakAttribute var renderer: TextRendererBoxBase?
+    @Attribute var environment: EnvironmentValues
+
+    var value: some View {
+        let text = resolvedText
+        let box = renderer ?? TextRendererBoxBase(environment: environment)
+        return TextRendererLayout(box: box, text: text) {
+            P.makeView(content: StyledTextContentView(text: text), text: unresolvedText, resolved: text)
+                .opacity(0)
+            TextRendererCanvas(box: box, text: text)
+        }
     }
 }
 

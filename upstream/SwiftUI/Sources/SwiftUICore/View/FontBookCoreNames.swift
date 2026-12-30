@@ -5,6 +5,7 @@
 //  Written for pearOS (BSD-2-Clause).  Names that Apple's applications import.
 
 public import Foundation
+import OpenAttributeGraphShims
 
 // MARK: - firstTextLineCenter
 
@@ -50,7 +51,7 @@ extension _ContainerRoundedRectangularShapeModifier: Sendable {}
 
 // MARK: - TextRenderer
 
-/// A program's own drawing of a text.  Ours does not call it yet: the text is drawn as usual.
+/// A program's own drawing of a text.
 @available(SwiftUI_v5_0, *)
 public protocol TextRenderer: Animatable {
     func draw(layout: Text.Layout, in ctx: inout GraphicsContext)
@@ -87,7 +88,14 @@ public struct _TextRendererViewModifier<Renderer>: ViewModifier, MultiViewModifi
         inputs: _ViewInputs,
         body: @escaping (_Graph, _ViewInputs) -> _ViewOutputs
     ) -> _ViewOutputs {
-        body(_Graph(), inputs)
+        var renderer = modifier[offset: { .of(&$0.renderer) }]
+        Renderer._makeAnimatable(value: &renderer, inputs: inputs.base)
+        var inputs = inputs
+        inputs.textRenderer = WeakAttribute(Attribute(TextRendererRule(
+            renderer: renderer.value,
+            environment: inputs.environment
+        )))
+        return body(_Graph(), inputs)
     }
 
     public typealias Body = Never
@@ -101,6 +109,15 @@ extension View {
     @_alwaysEmitIntoClient
     nonisolated public func textRenderer<T>(_ renderer: T) -> some View where T: TextRenderer {
         modifier(_TextRendererViewModifier(renderer: renderer))
+    }
+}
+
+private struct TextRendererRule<Renderer>: Rule, AsyncAttribute where Renderer: TextRenderer {
+    @Attribute var renderer: Renderer
+    @Attribute var environment: EnvironmentValues
+
+    var value: TextRendererBoxBase {
+        TextRendererBox(renderer: renderer, environment: environment)
     }
 }
 

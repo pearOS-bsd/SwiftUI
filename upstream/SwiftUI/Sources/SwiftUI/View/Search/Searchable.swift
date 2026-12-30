@@ -8,6 +8,7 @@
 #if os(macOS)
 
 import AppKit
+import UIFoundation_Private
 @_spi(ForSwiftUIOnly)
 @_spi(Private)
 public import SwiftUICore
@@ -223,6 +224,7 @@ private struct SearchModifier: ViewModifier {
     var prompt: Text?
     var suggestions: AnyView?
     var isPresented: Binding<Bool>?
+    var tokens: SearchTokens?
     @Environment(\.triggerSubmission) private var submit
     @Environment(\.searchFocus) private var focus
     @Environment(\.hiddenSearchSuggestions) private var hiddenSuggestions
@@ -240,12 +242,62 @@ private struct SearchModifier: ViewModifier {
                     submit: submit,
                     focus: focus,
                     isPresented: isPresented,
-                    suggestions: hiddenSuggestions.contains(.menu) ? nil : suggestions ?? modifierSuggestions
+                    suggestions: hiddenSuggestions.contains(.menu) ? nil : suggestions ?? modifierSuggestions,
+                    tokens: tokens
                 )
             } source: {
                 prompt
             }
         )
+    }
+}
+
+// MARK: - Tokens
+
+struct SearchTokens {
+    var items: [(id: AnyHashable, view: AnyView)]
+    /// Removes the tokens whose ids are not listed.
+    var keep: ([AnyHashable]) -> Void
+}
+
+private final class TokenAttachment: NSTextAttachment {
+    var id: AnyHashable = 0
+
+    convenience init(id: AnyHashable) {
+        self.init(data: nil, ofType: nil)
+        self.id = id
+    }
+}
+
+@available(SwiftUI_v5_0, *)
+extension View {
+    /// The tokens are attachments in the search field, before the text; deleting one removes it from the program's.
+    nonisolated public func searchable<C>(
+        text: Binding<String>,
+        editableTokens: Binding<C>,
+        isPresented: Binding<Bool>,
+        placement: SearchFieldPlacement = .automatic,
+        prompt: Text? = nil,
+        @ViewBuilder token: @escaping (Binding<C.Element>) -> some View
+    ) -> some View where C: RandomAccessCollection, C: RangeReplaceableCollection, C.Element: Identifiable {
+        let items = editableTokens.wrappedValue.map { element in
+            let binding = Binding<C.Element>(get: {
+                editableTokens.wrappedValue.first { $0.id == element.id } ?? element
+            }, set: { new in
+                var all = editableTokens.wrappedValue
+                if let index = all.firstIndex(where: { $0.id == element.id }) {
+                    all.replaceSubrange(index ..< all.index(after: index), with: [new])
+                    editableTokens.wrappedValue = all
+                }
+            })
+            return (id: AnyHashable(element.id), view: AnyView(token(binding)))
+        }
+        return modifier(SearchModifier(
+            text: text, prompt: prompt, isPresented: isPresented,
+            tokens: SearchTokens(items: items) { kept in
+                editableTokens.wrappedValue.removeAll { !kept.contains(AnyHashable($0.id)) }
+            }
+        ))
     }
 }
 
@@ -258,6 +310,7 @@ private struct SearchHost: NSViewRepresentable {
     var focus: SearchFocusLink?
     var isPresented: Binding<Bool>?
     var suggestions: AnyView?
+    var tokens: SearchTokens?
 
     @MainActor
     final class Coordinator: NSObject, NSToolbarDelegate, NSSearchFieldDelegate {
@@ -271,6 +324,7 @@ private struct SearchHost: NSViewRepresentable {
         var isPresented: Binding<Bool>?
         private var appliedPresented = false
         var suggestions: AnyView?
+        var tokens: SearchTokens?
         var environment = EnvironmentValues()
         private var panel: NSPanel?
         private var isEditing = false
@@ -412,7 +466,56 @@ private struct SearchHost: NSViewRepresentable {
         }
 
         func controlTextDidChange(_ notification: Notification) {
-            text?.wrappedValue = item.searchField.stringValue
+            guard let tokens else {
+                text?.wrappedValue = item.searchField.stringValue
+                return
+            }
+            let (kept, typed) = contents()
+            if kept.count < tokens.items.count {
+                tokens.keep(kept)
+            }
+            text?.wrappedValue = typed
+        }
+
+        /// The tokens and the text that the field holds.
+        private func contents() -> ([AnyHashable], String) {
+            let string = item.searchField.attributedStringValue
+            var ids: [AnyHashable] = []
+            string.enumerateAttribute(.attachment, in: NSRange(location: 0, length: string.length)) { value, _, _ in
+                if let token = value as? TokenAttachment {
+                    ids.append(token.id)
+                }
+            }
+            return (ids, string.string.replacingOccurrences(of: "\u{fffc}", with: ""))
+        }
+
+        /// The field shows the program's tokens as attachments before its text.
+        func showTokens() {
+            guard let tokens, let text else { return }
+            let field = item.searchField
+            let ids = tokens.items.map(\.id)
+            guard contents() != (ids, text.wrappedValue) else { return }
+            field.allowsEditingTextAttributes = true
+            let font = field.font ?? NSFont.systemFont(ofSize: NSFont.systemFontSize)
+            let string = NSMutableAttributedString()
+            for token in tokens.items {
+                let attachment = TokenAttachment(id: token.id)
+                let renderer = ImageRenderer(content: token.view
+                    .font(.system(size: font.pointSize - 1))
+                    .padding(.horizontal, 5)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(Color.accentColor.opacity(0.25)))
+                    .environment(\.self, environment))
+                renderer.scale = field.window?.backingScaleFactor ?? 2
+                if let image = renderer.nsImage {
+                    attachment.image = image
+                    attachment.bounds = CGRect(x: 0, y: font.descender, width: image.size.width, height: image.size.height)
+                }
+                string.append(NSAttributedString(attachment: attachment))
+            }
+            string.append(NSAttributedString(string: text.wrappedValue))
+            string.addAttributes([.font: font, .foregroundColor: NSColor.controlTextColor],
+                                 range: NSRange(location: 0, length: string.length))
+            field.attributedStringValue = string
         }
 
         func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
@@ -469,13 +572,16 @@ private struct SearchHost: NSViewRepresentable {
         coordinator.focus = focus
         coordinator.isPresented = isPresented
         coordinator.suggestions = suggestions
+        coordinator.tokens = tokens
         coordinator.environment = context.environment
         let field = coordinator.item.searchField
         if let prompt {
             field.placeholderString = prompt
         }
         let value = text.wrappedValue
-        if field.stringValue != value {
+        if tokens != nil {
+            coordinator.showTokens()
+        } else if field.stringValue != value {
             field.stringValue = value
         }
         // the view is not in its window yet at the first update

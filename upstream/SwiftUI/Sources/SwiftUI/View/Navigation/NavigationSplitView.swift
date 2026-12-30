@@ -108,11 +108,20 @@ public struct NavigationSplitView<Sidebar, Content, Detail>: View where Sidebar:
     }
 
     @Environment(\.isSidebarFixed) private var isSidebarFixed
+    /// The user hid or showed the sidebar ("Toggle Sidebar") and the program keeps no visibility.
+    @State private var sidebarHidden = false
 
     public var body: some View {
         _VariadicView.Tree(NavigationColumnReader { sidebarWidth in
             _VariadicView.Tree(NavigationColumnReader { contentWidth in
-                PlatformSplitView(columns: columns(sidebarWidth, contentWidth))
+                PlatformSplitView(columns: columns(sidebarWidth, contentWidth), toggleSidebar: {
+                    if let visibility {
+                        let hidden = visibility.wrappedValue.kind == .detailOnly
+                        visibility.wrappedValue = hidden ? .all : .detailOnly
+                    } else {
+                        sidebarHidden.toggle()
+                    }
+                })
             }) { content }
         }) { sidebar }
     }
@@ -121,7 +130,7 @@ public struct NavigationSplitView<Sidebar, Content, Detail>: View where Sidebar:
         _ sidebarColumn: NavigationColumn,
         _ contentColumn: NavigationColumn
     ) -> [PlatformSplitView.Column] {
-        let kind = visibility?.wrappedValue.kind ?? .automatic
+        let kind = visibility?.wrappedValue.kind ?? (sidebarHidden ? .detailOnly : .automatic)
         let threeColumns = Content.self != EmptyView.self
         var columns: [PlatformSplitView.Column] = []
         // A fixed sidebar stays whatever the column visibility says.
@@ -171,6 +180,7 @@ struct PlatformSplitView: NSViewRepresentable {
     }
 
     var columns: [Column]
+    var toggleSidebar: () -> Void
 
     /// Sizes measured on macOS 26.7: the sidebar is inset by 8 points, 140 wide
     /// inside, the content column 200; the detail column takes what is left.
@@ -207,7 +217,7 @@ struct PlatformSplitView: NSViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeNSView(context: Context) -> NSSplitView {
-        let view = NSSplitView()
+        let view = SidebarSplitView()
         view.isVertical = true
         view.dividerStyle = .thin
         view.delegate = context.coordinator
@@ -243,6 +253,57 @@ struct PlatformSplitView: NSViewRepresentable {
             }
         }
         coordinator.place(in: view)
+        if let view = view as? SidebarSplitView {
+            view.toggle = toggleSidebar
+            view.isSidebarShown = ids.contains(0)
+            DispatchQueue.main.async { SidebarToggle.retitle() }
+        }
+    }
+}
+
+// MARK: - The sidebar command
+
+/// The split view of a NavigationSplitView: `toggleSidebar:` of the responder chain, and what "Toggle Sidebar" finds.
+final class SidebarSplitView: NSSplitView {
+    var toggle: (() -> Void)?
+    var isSidebarShown = true
+
+    @objc func toggleSidebar(_ sender: Any?) {
+        toggle?()
+    }
+}
+
+@MainActor
+enum SidebarToggle {
+    static let title = "Show Sidebar"
+
+    private static func find(in view: NSView) -> SidebarSplitView? {
+        if let split = view as? SidebarSplitView { return split }
+        for child in view.subviews {
+            if let split = find(in: child) { return split }
+        }
+        return nil
+    }
+
+    private static var current: SidebarSplitView? {
+        [NSApp.keyWindow, NSApp.mainWindow].compactMap { $0?.contentView }.lazy.compactMap { find(in: $0) }.first
+            ?? NSApp.windows.lazy.filter(\.isVisible).compactMap { $0.contentView.flatMap(find) }.first
+    }
+
+    static func perform() {
+        if NSApp.sendAction(NSSelectorFromString("toggleSidebar:"), to: nil, from: nil) { return }
+        current?.toggle?()
+    }
+
+    /// The menu item says what it will do, as AppKit titles it.
+    static func retitle() {
+        guard let split = current else { return }
+        let title = split.isSidebarShown ? "Hide Sidebar" : "Show Sidebar"
+        for menu in (NSApp.mainMenu?.items ?? []).compactMap(\.submenu) {
+            for item in menu.items where item.keyEquivalent == "s" && item.keyEquivalentModifierMask == [.command, .control] {
+                item.title = title
+            }
+        }
     }
 }
 #endif

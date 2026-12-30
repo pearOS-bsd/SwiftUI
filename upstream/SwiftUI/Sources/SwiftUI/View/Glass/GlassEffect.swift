@@ -53,8 +53,31 @@ extension View {
         _ glass: Glass = .regular,
         in shape: some Shape = DefaultGlassEffectShape()
     ) -> some View {
-        background {
-            if glass.variant != .identity {
+        modifier(GlassEffectModifier(glass: glass, shape: shape))
+    }
+}
+
+private struct GlassEffectModifier<S: Shape>: ViewModifier {
+    var glass: Glass
+    var shape: S
+    @Environment(\.isInGlassContainer) private var contained
+
+    func body(content: Content) -> some View {
+        if glass.variant == .identity {
+            content
+        } else if contained {
+            // the container makes the glass: views of one container merge
+            content.background {
+                GeometryReader { geometry in
+                    Color.clear.preference(key: GlassShapesKey.self, value: [GlassShape(
+                        frame: geometry.frame(in: .global),
+                        glass: glass,
+                        radius: glassCornerRadius(of: shape, in: geometry.size)
+                    )])
+                }
+            }
+        } else {
+            content.background {
                 GeometryReader { geometry in
                     GlassHost(glass: glass, radius: glassCornerRadius(of: shape, in: geometry.size))
                 }
@@ -63,9 +86,35 @@ extension View {
     }
 }
 
+private struct GlassShape: Equatable {
+    var frame: CGRect
+    var glass: Glass
+    var radius: CGFloat
+}
+
+private struct GlassShapesKey: PreferenceKey {
+    static var defaultValue: [GlassShape] { [] }
+
+    static func reduce(value: inout [GlassShape], nextValue: () -> [GlassShape]) {
+        value += nextValue()
+    }
+}
+
+private struct IsInGlassContainerKey: EnvironmentKey {
+    static var defaultValue: Bool { false }
+}
+
+extension EnvironmentValues {
+    fileprivate var isInGlassContainer: Bool {
+        get { self[IsInGlassContainerKey.self] }
+        set { self[IsInGlassContainerKey.self] = newValue }
+    }
+}
+
 // MARK: - GlassEffectContainer
 
-/// Glass shapes that are near each other merge in Apple's; here each view draws its own glass.
+/// Glass shapes that are near each other merge: AppKit's NSGlassEffectContainerView behind the content, with a glass
+/// view at the place of each `glassEffect` inside.
 @available(SwiftUI_v6_0, *)
 public struct GlassEffectContainer<Content>: View where Content: View {
     var spacing: CGFloat?
@@ -76,8 +125,74 @@ public struct GlassEffectContainer<Content>: View where Content: View {
         self.content = content()
     }
 
+    @State private var shapes: [GlassShape] = []
+
     public var body: some View {
         content
+            .environment(\.isInGlassContainer, true)
+            .onPreferenceChange(GlassShapesKey.self) { shapes = $0 }
+            // what is inside is drawn here; a container around this one does not draw it again
+            .transformPreference(GlassShapesKey.self) { $0 = [] }
+            .background {
+                GeometryReader { geometry in
+                    let origin = geometry.frame(in: .global).origin
+                    GlassContainerHost(spacing: spacing, shapes: shapes.map { shape in
+                        (shape.frame.offsetBy(dx: -origin.x, dy: -origin.y), shape.glass, shape.radius)
+                    })
+                }
+            }
+    }
+}
+
+private struct GlassContainerHost: NSViewRepresentable {
+    var spacing: CGFloat?
+    var shapes: [(CGRect, Glass, CGFloat)]
+
+    final class Content: NSView {
+        override var isFlipped: Bool { true }
+    }
+
+    func makeNSView(context: Context) -> NSView {
+        // by name: the classes are new in macOS 26
+        guard let type = NSClassFromString("NSGlassEffectContainerView") as? NSView.Type else {
+            return Content()
+        }
+        let view = type.init(frame: .zero)
+        view.setValue(Content(), forKey: "contentView")
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        if let spacing, view.responds(to: NSSelectorFromString("setSpacing:")) {
+            view.setValue(spacing, forKey: "spacing")
+        }
+        let content = view.responds(to: NSSelectorFromString("contentView"))
+            ? view.value(forKey: "contentView") as? NSView ?? view : view
+        while content.subviews.count > shapes.count {
+            content.subviews.last?.removeFromSuperview()
+        }
+        while content.subviews.count < shapes.count {
+            content.addSubview(makeGlassView())
+        }
+        for (child, shape) in zip(content.subviews, shapes) {
+            child.frame = shape.0
+            update(child, glass: shape.1, radius: shape.2)
+        }
+    }
+}
+
+private func makeGlassView() -> NSView {
+    let type = NSClassFromString("NSGlassEffectView") as? NSView.Type
+    return type?.init(frame: .zero) ?? NSVisualEffectView()
+}
+
+private func update(_ view: NSView, glass: Glass, radius: CGFloat) {
+    if view.responds(to: NSSelectorFromString("setCornerRadius:")) {
+        view.setValue(radius, forKey: "cornerRadius")
+    }
+    if view.responds(to: NSSelectorFromString("setStyle:")) {
+        // NSGlassEffectView.Style: regular 0, clear 1
+        view.setValue(glass.variant == .clear ? 1 : 0, forKey: "style")
     }
 }
 
@@ -118,20 +233,10 @@ private struct GlassHost: NSViewRepresentable {
     var glass: Glass
     var radius: CGFloat
 
-    func makeNSView(context: Context) -> NSView {
-        // by name: the class is new in macOS 26
-        let type = NSClassFromString("NSGlassEffectView") as? NSView.Type
-        return type?.init(frame: .zero) ?? NSVisualEffectView()
-    }
+    func makeNSView(context: Context) -> NSView { makeGlassView() }
 
     func updateNSView(_ view: NSView, context: Context) {
-        if view.responds(to: NSSelectorFromString("setCornerRadius:")) {
-            view.setValue(radius, forKey: "cornerRadius")
-        }
-        if view.responds(to: NSSelectorFromString("setStyle:")) {
-            // NSGlassEffectView.Style: regular 0, clear 1
-            view.setValue(glass.variant == .clear ? 1 : 0, forKey: "style")
-        }
+        update(view, glass: glass, radius: radius)
     }
 }
 
