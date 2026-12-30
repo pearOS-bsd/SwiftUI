@@ -21,7 +21,16 @@ Games, Mail, Notes, Passwords, Photos, Preview, QuickTime Player, Reminders, Scr
 System Settings, Tips, iPhone Mirroring and Magnifier.  That a program has all its names does not mean it was run.
 `tests/rest` compares the behaviour with Apple's.
 
+Print Center, VoiceOver Utility and Passwords then added: sortable table columns and `sortOrder`, column customization
+(`customizationID`, `TableColumnCustomization`, also in `AppStorage`), `tableStyle` with the inset and bordered styles, the
+balanced split view style, `EditActions` and `List(_:editActions:rowContent:)`, `accessibilityLabel(content:)`,
+`accessibilityRole`, `speechAlwaysIncludesPunctuation` and `windowCascadeBehavior`.  A `Scene` body that reads an
+observable object no longer traps.  With this, 3121 of the 3598 names are ours.
+
 ## Where ours differs
+
+- A column customization is stored in our own encoding (Apple's was not examined); a click on a sortable header was not
+  tried by a test.  `accessibilityAutoInteractable` has no effect.
 
 - `scrollEdgeEffectStyle` and `scrollEdgeEffectDisabled` are stored; no edge effect is drawn.
 - The rows of an outline are not separate list rows; sizes of disclosure groups were not compared.

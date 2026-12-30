@@ -8,28 +8,40 @@ each application copied from a Mac (macOS 26.7.2) to `/tmp/apple` for the test o
 with Apple's SwiftUI (`/var/run/pear-swiftui.off`), so a difference is ours.  "Stays up" means the process lives; a started
 program does not always show a window this way.  Not compared with a real Mac.
 
-## Results
+## Results (sweep of 2026-12-30, night)
 
-| program | ours | Apple's | first reason with ours |
-|---|---|---|---|
-| QuickTime Player | stays up | stays up | |
-| Preview (needs Hydra.framework from the Mac on the dv26 image) | stays up | stays up | |
-| System Settings (the image's) | window | window | needed the `Scene.onChange` fix |
-| Calculator | dies | stays up | `CommandMenu` |
-| Print Center | dies | stays up | `CommandMenu` |
-| Font Book | dies | stays up | `HelpButton(anchor:book:)` |
-| Tips | dies | stays up | `ButtonRole.close` |
-| Screen Sharing | dies | stays up | `InsetListStyle(alternatesRowBackgrounds:)` |
-| System Information | dies | stays up | `View.alert(item:content:)` |
-| Magnifier | dies | stays up | no message, not examined |
-| Weather | dies | stays up | `UIViewRepresentable` (Catalyst) |
-| App Store | SIGSEGV | stays up | JetUI, see below |
-| iPhone Mirroring | dies | dies | `CommandMenu` |
-| Passwords, Notes, Reminders, Shortcuts, Freeform, VoiceOver Utility | dies | dies | `CommandMenu`, `OutlineGroup`, `BorderedListStyle(alternatesRowBackgrounds:)`, `TableRowContent.TableRowBody`, `_AllowsHitTestingModifier: View`, `AppStorage` of `TableColumnCustomization` |
-| Clock, FaceTime, Find My, Games, Journal, Maps, Phone, Podcasts, Voice Memos | dies | dies | Catalyst: `UIViewRepresentable`, `UIHostingController`, `UIHostingConfiguration` |
-| Photos, Contacts, Mail | dies | dies | not SwiftUI (library, contactsd, a missing sql resource) |
+Each program is started on the dv26 image and judged by a screenshot and its windows, not only by the process staying up.
+"Apple's" is the same start with Apple's SwiftUI.
 
-Only the first missing name of each program is listed; there may be more.
+| program | with ours | note |
+|---|---|---|
+| Print Center | window; the add button opens "Add Printer" | needed table sorting by column |
+| Font Book | window with the fonts | toolbar buttons missing; a yellow "cannot draw" sign shows behind each tile |
+| Screen Sharing | window | toolbar buttons missing (Apple's shows sidebar, view, menu and add); sidebar icons cut |
+| System Information | window, the same picture as Apple's | |
+| System Settings (the image's) | window; a click changes the pane | |
+| QuickTime Player, Preview | stay up, as before | no document opened in this sweep |
+| Calculator | dies; Apple's stays up | a view's body uses `popoverTip` of TipKit, a cache framework (below) |
+| Tips | dies; Apple's stays up | a view's body uses a modifier of a cache framework (`onTipActionURL`) |
+| Magnifier | dies; Apple's shows its window | `MagnifierSupport`, a cache framework, uses a name ours lacks (`0xBAD4007`) |
+| App Store | dies; Apple's stays up | JetUI, a cache framework (below) |
+| VoiceOver Utility | all names present; dies with Apple's too (`nil file argument`) | not SwiftUI |
+| Passwords | all names present; dies with Apple's too (SIGILL) | not SwiftUI |
+| Notes, Reminders | die with Apple's too | not SwiftUI |
+| Games | dies (`Body` of `MoltresApp` cannot be demangled); Apple's dies too | cause with ours not examined |
+| Freeform | dies: `ScrollPosition(idType:)` | its embedded frameworks lack 54 names |
+| iPhone Mirroring | dies: `OffsetShape` | its embedded frameworks lack 60 names (keyframes, window drag, ...) |
+| System Settings (Apple's copy) | stays up without a window | handled separately |
+| Shortcuts | not started (45 names missing) | table rows (`TableRow`, `Section` of rows) |
+
+`tools/swiftui-app-symbols.py` reads only the programs' main executables; the names of embedded frameworks were counted with
+`dyld_info -imports` on each file under `Contents/Frameworks`.
+
+A compiled program that builds its views with a modifier of a cache framework (TipKit's `popoverTip`) fails in the Swift
+runtime ("subject type x does not conform to protocol View"): the cache framework asks for Apple's SwiftUICore `View`, the
+program's type conforms to ours.  It is the same limit as App Store's and needs ours as the cache's SwiftUICore too.
+
+Screenshots are kept on the test machine only (they show Apple's programs).
 
 ## Catalyst
 

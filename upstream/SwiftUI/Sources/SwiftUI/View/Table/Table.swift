@@ -338,16 +338,13 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
         self.content = content
         self.comparator = KeyPathComparator(value, comparator: comparator)
     }
-}
 
-@available(SwiftUI_v3_0, *)
-extension TableColumn where Sort == KeyPathComparator<RowValue>, Content == Text, Label == Text {
     @_disfavoredOverload
     nonisolated public init<S>(
         _ title: S,
         value: KeyPath<RowValue, String>,
         comparator: String.StandardComparator = .localizedStandard
-    ) where S: StringProtocol {
+    ) where Content == Text, S: StringProtocol {
         self.title = Text(title)
         self.content = { Text($0[keyPath: value]) }
         self.comparator = KeyPathComparator(value, comparator: comparator)
