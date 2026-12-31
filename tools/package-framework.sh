@@ -7,8 +7,9 @@ mkdir -p "$1"
 out=$(cd "$1" && pwd)
 config=${CONFIG:-release}
 export SWIFTUI_OPENATTRIBUTESHIMS_COMPUTE=1
-swift build --package-path tests/window/ours -c "$config" ${J:+-j "$J"}
-build=$(swift build --package-path tests/window/ours -c "$config" --show-bin-path)
+# SWIFT_BUILD_FLAGS: more options for swift build (tools/remote-build-host.sh cross-builds with them).
+swift build --package-path tests/window/ours -c "$config" ${J:+-j "$J"} $SWIFT_BUILD_FLAGS
+build=$(swift build --package-path tests/window/ours -c "$config" $SWIFT_BUILD_FLAGS --show-bin-path)
 rm -rf "$out/SwiftUI.framework" "$out/licenses"
 sh tools/pack-framework.sh "$build" Window "$out"
 strip -x "$out/SwiftUI.framework/Versions/A/SwiftUI"
