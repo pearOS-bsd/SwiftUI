@@ -83,26 +83,6 @@ public struct RotatedShape<Content>: Shape where Content: Shape {
     }
 }
 
-/// A shape drawn in a given size.
-private struct SizedShape<Content: Shape>: Shape {
-    var shape: Content
-    var size: CGSize
-    var anchor: UnitPoint
-
-    nonisolated func path(in rect: CGRect) -> Path {
-        shape.path(in: CGRect(
-            x: rect.minX + (rect.width - size.width) * anchor.x,
-            y: rect.minY + (rect.height - size.height) * anchor.y,
-            width: size.width,
-            height: size.height
-        ))
-    }
-
-    nonisolated func sizeThatFits(_ proposal: ProposedViewSize) -> CGSize {
-        size
-    }
-}
-
 @available(SwiftUI_v1_0, *)
 extension Shape {
     @inlinable
@@ -118,10 +98,6 @@ extension Shape {
     @inlinable
     nonisolated public func rotation(_ angle: Angle, anchor: UnitPoint = .center) -> RotatedShape<Self> {
         RotatedShape(shape: self, angle: angle, anchor: anchor)
-    }
-
-    nonisolated public func size(_ size: CGSize, anchor: UnitPoint) -> some Shape {
-        SizedShape(shape: self, size: size, anchor: anchor)
     }
 }
 

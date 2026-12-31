@@ -8,6 +8,7 @@
 //  user's scrolling.
 
 public import Foundation
+public import OpenCoreGraphicsShims
 @_spi(ForSwiftUIOnly)
 public import SwiftUICore
 
