@@ -38,6 +38,15 @@ public enum ControlSize: CaseIterable, Sendable {
 
 extension ControlSize: Hashable {}
 
+// DesignLibrary picks metrics by ranges of sizes.
+@available(SwiftUI_v1_0, *)
+@available(tvOS, unavailable)
+extension ControlSize: Comparable {
+    public static func < (lhs: ControlSize, rhs: ControlSize) -> Bool {
+        allCases.firstIndex(of: lhs)! < allCases.firstIndex(of: rhs)!
+    }
+}
+
 private struct ControlSizeKey: EnvironmentKey {
     static let defaultValue: ControlSize? = nil
 }

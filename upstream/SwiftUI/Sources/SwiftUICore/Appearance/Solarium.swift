@@ -68,4 +68,11 @@ public struct Solarium {
     public static func evaluate(inputs: _GraphInputs) -> Bool {
         isEnabled(for: inputs.interfaceIdiom)
     }
+
+    public static func evaluate(listInputs: _ViewListInputs) -> Bool {
+        evaluate(inputs: listInputs.base)
+    }
 }
+
+@available(SwiftUI_v6_0, *)
+extension Solarium: ViewInputPredicate {}
