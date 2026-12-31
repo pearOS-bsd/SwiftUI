@@ -116,6 +116,7 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
     package let eventBindingManager = EventBindingManager()
 
     var focusBridge = FocusBridge()
+    var toolbarContribution = AppKitToolbarContribution()
 
     let pullDownMenuBridge = PullDownMenuBridge<Content>()
 
@@ -385,6 +386,7 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
         viewGraph.addPreference(FocusStoreList.Key.self)
         viewGraph.addPreference(AccessibilityFocusStoreList.Key.self)
         viewGraph.addPreference(KeyViewLoopSeedKey.self)
+        viewGraph.addPreference(ToolbarKey.self)
         if GestureRecognizerBasedEvents.isEnabled {
             addGestureRecognizer(eventBridge.recognizer)
         }
@@ -554,6 +556,10 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
             // TODO: removeObserver for KVO on "showsWindowSharingTitlebarButton"
             removeWindowContentSizeExtremaIfNecessary()
         }
+        if newWindow !== oldWindow {
+            toolbarContribution.bridge?.remove(self)
+            toolbarContribution = .init()
+        }
         
         if let newWindow {
             center.addObserver(self, selector: #selector(windowDidChangeMain), name: NSWindow.didBecomeMainNotification, object: newWindow)
@@ -607,6 +613,15 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
         updateRemovedState()
         // TODO: initialInheritedEnvironment / inferredGraphTraits
         super.viewDidMoveToWindow()
+        if window != nil {
+            // the preferences may have come before the window did
+            DispatchQueue.main.async { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.updateToolbar(self.viewGraph.preferenceValues())
+                }
+            }
+        }
         popoverBridge.hostHierarchyDidChange()
         focusBridge.hostHierarchyDidChange()
         Update.end()
@@ -1686,6 +1701,7 @@ extension NSHostingView: ViewRendererHost {
         popoverBridge.preferencesDidChange(preferences)
         pullDownMenuBridge.preferencesDidChange(preferences)
         tooltipBridge.preferencesDidChange(preferences)
+        updateToolbar(preferences)
         // TODO: Notify the remaining preference bridges.
         delegate?.hostingView(self, didChangePreferences: preferences)
     }
@@ -1742,6 +1758,23 @@ extension NSHostingView: ViewRendererHost {
                 guard let self else { return }
                 requestUpdate(after: delay)
             }
+        }
+    }
+}
+
+// MARK: - NSHostingView + toolbar
+
+extension NSHostingView {
+    /// Gives this view's `.toolbar` items to the window's toolbar: in a scene's window, or when the program asks.
+    func updateToolbar(_ preferences: PreferenceValues) {
+        guard !((self as NSView) is ToolbarItemHostingView), let window,
+              window is AppKitWindow || window.contentView === self || sceneBridgingOptions.contains(.toolbars)
+        else { return }
+        let bridge = AppKitToolbarBridge.bridge(for: window)
+        toolbarContribution.bridge = bridge
+        let environment = viewGraph.environment
+        toolbarContribution.seed.didChange(preferences) { storage in
+            bridge.set(storage, environment: environment, from: self)
         }
     }
 }
