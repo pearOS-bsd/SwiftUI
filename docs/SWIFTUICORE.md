@@ -124,13 +124,24 @@ A matching name is not enough:
 * A missing method descriptor is fatal even if the method is never called: the runtime refuses a conformance that names
   a requirement outside the protocol.
 
+## Glass and distance field layers
+
+A material made of SDF layers (DesignLibrary's glass, `Material.Layer.sdfLayer`) is a platform layer of the display
+list (`Shape/ShapeStyle/Material/SDFLayerFactory.swift`).  The tree is the one read from Apple's live layers on 26.7.2
+for a toolbar capsule: a `CABackdropLayer` named `@0` with the provider's `glassBackground` filter and `marginWidth`,
+under it a `CASDFLayer` `@0` with `CASDFOutputEffect` and a `CASDFElementLayer` of the shape; the key and fill highlight
+is a `CASDFLayer` with `CASDFKeyFillHighlightEffect`.  The item takes the shape's rectangle and corner radius and is not
+clipped.  Not drawn yet: gradient, glassHighlight, glassDisplacement and customFill contents; Apple's `SDFPortalLayer`s.
+
 ## What is left
 
-Plain layers under AppKit's hosting views, `CoreViewRepresentable`'s view responder, glass and SDF layers of
-materials (they are accepted and drawn clear: toolbar capsules and menu backgrounds are transparent), and these names of AppKit and DesignLibrary (11): `ImageRenderer`'s
-members for AppKit, the `lineHeight` and `alignment` text attributes, and `AnimatableValues`' arithmetic.
+Plain layers under AppKit's hosting views and `CoreViewRepresentable`'s view responder (AppKit's hosting views hit-test
+through their subviews, so the responder has no user until the plain layers exist), and `appendFeature(to:)`.
+In TextEdit the paragraph toolbar row Apple's SwiftUICore shows (styles, lists) is missing with ours, and pop-up
+buttons have no chevrons.  No name of AppKit or DesignLibrary is missing.  `AttributeScopes.SwiftUIAttributes`'
+`alignment` and `lineHeight` are computed, not stored (the deployment target predates CoreText's types).
 
-The table below is the older measure, taken after step 3; 11 names of AppKit and DesignLibrary are missing now.
+The table below is the older measure, taken after step 3.
 
 493 names of AppKit and DesignLibrary (after step 3), 61 of them method descriptors (classes that are subclassed, protocols with
 requirements):

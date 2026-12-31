@@ -97,6 +97,18 @@ final public class ImageRenderer<Content>: ObservableObject where Content: View 
     @MainActor
     public init(content view: Content) {
         renderer = ImageRendererHost(content: view)
+        observeRenderer()
+    }
+
+    /// AppKit's spelling.
+    @MainActor
+    public init(_content view: Content) {
+        renderer = ImageRendererHost(content: view)
+        observeRenderer()
+    }
+
+    @MainActor
+    private func observeRenderer() {
         renderer.observer = { [weak self] in
             self?.objectWillChange.send()
             if self?.observationEnabled == true {
@@ -163,6 +175,35 @@ final public class ImageRenderer<Content>: ObservableObject where Content: View 
 
     private func withSeedMutation(_ mutation: () throws -> Void) rethrows {
         try observationRegistrar.withMutation(of: self, keyPath: \.seed, mutation)
+    }
+}
+
+// The spellings AppKit takes from SwiftUI (they are in an extension in Apple's, tools/pack-framework.sh).
+@available(SwiftUI_v4_0, *)
+extension ImageRenderer {
+    @MainActor
+    public var _proposedSize: ProposedViewSize {
+        get { proposedSize }
+        set { proposedSize = newValue }
+    }
+
+    @MainActor
+    public var _scale: CGFloat {
+        get { scale }
+        set { scale = newValue }
+    }
+
+    @MainActor
+    public var _cgImage: CGImage? {
+        cgImage
+    }
+
+    @MainActor
+    public func _render(
+        rasterizationScale: CGFloat,
+        renderer: (CGSize, (CGContext) -> Void) -> Void
+    ) {
+        render(rasterizationScale: rasterizationScale, renderer: renderer)
     }
 }
 

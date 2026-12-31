@@ -297,6 +297,22 @@ extension AttributeScopes {
 @available(*, unavailable)
 extension AttributeScopes.SwiftUIAttributes: Sendable {}
 
+// The CoreText paragraph attributes AppKit reads through this scope.  Computed: the deployment target is older than
+// CoreText's types, so they cannot be stored fields, and the scope does not list them when it enumerates itself.
+#if canImport(CoreText)
+extension AttributeScopes.SwiftUIAttributes {
+    @available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
+    public var alignment: AttributeScopes.CoreTextAttributes.TextAlignmentAttribute {
+        fatalError("an attribute key has no value")
+    }
+
+    @available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
+    public var lineHeight: AttributeScopes.CoreTextAttributes.LineHeightAttribute {
+        fatalError("an attribute key has no value")
+    }
+}
+#endif
+
 // MARK: - AttributeScopes.SwiftUIAttributes + AttributedStringKey
 
 @available(SwiftUI_v3_0, *)
