@@ -92,6 +92,7 @@ import OpenAttributeGraphShims
 /// For example, the content on the Home Screen doesn't affect the appearance
 /// of a widget.
 @available(SwiftUI_v3_0, *)
+@_originallyDefinedIn(module: "SwiftUI", macOS 26.0)
 public struct Material: Sendable {
     package enum ID: Hashable {
         case ultraThin
@@ -259,6 +260,7 @@ public struct Material: Sendable {
 // MARK: - Material options
 
 @available(SwiftUI_v4_0, *)
+@_originallyDefinedIn(module: "SwiftUI", macOS 26.0)
 extension Material {
     @_spi(_)
     public func disablingBlur(_ flag: Bool = true) -> Material {
@@ -312,6 +314,7 @@ extension ShapeStyle where Self == Material {
 
 @available(SwiftUI_v3_0, *)
 @available(SwiftUI_watchOS_v5_0, *)
+@_originallyDefinedIn(module: "SwiftUI", macOS 26.0)
 extension Material {
     /// A material that's somewhat translucent.
     public static let regular = Material(.regular)
@@ -331,6 +334,7 @@ extension Material {
 
 @available(SwiftUI_v3_0, *)
 @available(SwiftUI_watchOS_v5_0, *)
+@_originallyDefinedIn(module: "SwiftUI", macOS 26.0)
 extension Material {
     @_spi(_)
     public static var pinched: Material {
@@ -368,6 +372,7 @@ extension Material {
 @available(SwiftUI_v3_0, *)
 @available(tvOS, unavailable)
 @available(watchOS, unavailable)
+@_originallyDefinedIn(module: "SwiftUI", macOS 26.0)
 extension Material {
     /// A material matching the style of system toolbars.
     public static let bar = Material(.systemBars)
@@ -378,6 +383,7 @@ extension Material {
 @available(macOS, unavailable)
 @available(tvOS, unavailable)
 @available(watchOS, unavailable)
+@_originallyDefinedIn(module: "SwiftUI", macOS 26.0)
 extension Material {
     @available(*, deprecated, renamed: "bar")
     public static let chrome = Material(.systemBars)
@@ -388,6 +394,7 @@ extension Material {
 @available(iOS, unavailable)
 @available(macOS, unavailable)
 @available(tvOS, unavailable)
+@_originallyDefinedIn(module: "SwiftUI", macOS 26.0)
 extension Material {
     public static var modal: Material {
         #if os(watchOS)
@@ -403,6 +410,7 @@ extension Material {
 @available(iOS, unavailable)
 @available(macOS, unavailable)
 @available(tvOS, unavailable)
+@_originallyDefinedIn(module: "SwiftUI", macOS 26.0)
 extension Material {
     public static var toolbarButton: Material {
         #if os(watchOS)
@@ -414,6 +422,8 @@ extension Material {
 }
 
 #if os(macOS)
+@available(SwiftUI_v3_0, *)
+@_originallyDefinedIn(module: "SwiftUI", macOS 26.0)
 extension Material {
     package static let contentFill = Material(.contentFill)
 
@@ -443,6 +453,7 @@ extension Material {
 @available(tvOS, unavailable)
 @available(watchOS, unavailable)
 @available(visionOS, unavailable)
+@_originallyDefinedIn(module: "SwiftUI", macOS 26.0)
 extension Material {
     public static func _intelligenceLightSource(prefersAudioReactivity: Bool = false) -> Material {
         #if os(iOS) || os(visionOS)
@@ -631,6 +642,7 @@ package protocol MaterialLayerVisitor {
 // MARK: - Material + ShapeStyle
 
 @available(SwiftUI_v3_0, *)
+@_originallyDefinedIn(module: "SwiftUI", macOS 26.0)
 extension Material: ShapeStyle, PrimitiveShapeStyle {
     nonisolated public static func _makeView<S>(
         view: _GraphValue<_ShapeView<S, Material>>,
@@ -804,6 +816,7 @@ extension EnvironmentValues {
 }
 
 @available(SwiftUI_v6_0, *)
+@_originallyDefinedIn(module: "SwiftUI", macOS 26.0)
 extension Material {
     /// Sets an explicit active appearance for this material.
     ///

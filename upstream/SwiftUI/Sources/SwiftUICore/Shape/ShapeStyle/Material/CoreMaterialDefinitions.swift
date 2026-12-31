@@ -86,6 +86,8 @@ extension ContentStyle.MaterialStyle {
 
 // MARK: - Material.ResolvedMaterial
 
+@available(SwiftUI_v3_0, *)
+@_originallyDefinedIn(module: "SwiftUI", macOS 26.0)
 extension Material.ResolvedMaterial {
     package func visitCoreMaterialLayers<V: MaterialLayerVisitor>(_ visitor: inout V) {
         let layers = CoreMaterialCache.$shared.access { $0[self] }
