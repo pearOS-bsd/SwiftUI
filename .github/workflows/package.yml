@@ -1,28 +1,46 @@
 name: package
 # SwiftUI.framework for the pearOS image (tools/package-framework.sh): published as the release "swiftui-framework", which
 # iso tools/swiftui.sh downloads.  Published from main only; other runs keep it as an artifact.
+# A push builds on the project's Apple silicon Mac (self-hosted runner "m1", cross-compiling x86_64); a manual run builds
+# on a GitHub Intel Mac, to compare the two.  Never add pull_request: the runner must not execute other people's code.
 on:
   push:
-    branches: [main]
-    paths: ['upstream/**', 'tools/pack-framework.sh', 'tools/package-framework.sh', '.github/workflows/package.yml']
+    branches: [main, 'ci/**']
+    paths: ['upstream/**', 'tools/pack-framework.sh', 'tools/package-framework.sh', 'tools/remote-build-host.sh', '.github/workflows/package.yml']
   workflow_dispatch:
 
 jobs:
   framework:
-    runs-on: macos-26-intel
+    runs-on: ${{ fromJSON(github.event_name == 'push' && '["self-hosted","m1"]' || '"macos-26-intel"') }}
     timeout-minutes: 120
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
       - name: Select the newest Xcode
+        if: runner.environment == 'github-hosted'
         run: |
           x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$x"; swift --version
       - name: Build and pack
+        if: runner.environment == 'github-hosted'
         run: sh tools/package-framework.sh out
+      - name: Build and pack (all it writes stays in ~/pearos-build)
+        if: runner.environment == 'self-hosted'
+        run: |
+          w="$HOME/pearos-build"
+          mkdir -p "$w/ci/src/swiftui" out
+          rsync -a --delete --exclude=/.git --exclude=/out --exclude=.build --exclude=Package.resolved ./ "$w/ci/src/swiftui/"
+          # one build at a time on this Mac, with tools/remote-build.sh
+          caffeinate -i lockf -k "$w/lock" sh tools/remote-build-host.sh "$w/ci" swiftui
+          rm -rf out/SwiftUI.framework
+          tar -C out -xzf "$w/ci/out/swiftui/swiftui-x86_64.tar.gz"
+          cp "$w/ci/out/swiftui/swiftui-x86_64.tar.gz" out/
       - name: A program built with Apple's SDK finds every name it imports
         run: |
-          swiftc -O tests/window/ours/Sources/*.swift -o out/window-apple
+          if [ "$RUNNER_ENVIRONMENT" = self-hosted ]; then
+              export SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk
+              export CLANG_MODULE_CACHE_PATH="$HOME/pearos-build/ci/cache/modules"
+              target="-target x86_64-apple-macosx26.0 -runtime-compatibility-version none -module-cache-path $CLANG_MODULE_CACHE_PATH"
+          fi
+          swiftc $target -O tests/window/ours/Sources/*.swift -o out/window-apple
           nm -um out/window-apple | sed -n 's/.* external \([^ ]*\) (from SwiftUI)$/\1/p' | sort -u > out/want
           nm -gUj out/SwiftUI.framework/Versions/A/SwiftUI | sort -u > out/have
           comm -23 out/want out/have > out/missing
@@ -32,10 +50,21 @@ jobs:
         with:
           name: swiftui-framework
           path: out/swiftui-x86_64.tar.gz
+
+  publish:
+    needs: framework
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: swiftui-framework
       - name: Publish
-        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           gh release view swiftui-framework >/dev/null 2>&1 || gh release create swiftui-framework --title "SwiftUI.framework for the pearOS image" --notes "Built by .github/workflows/package.yml (x86_64)."
-          gh release upload swiftui-framework out/swiftui-x86_64.tar.gz --clobber
+          gh release upload swiftui-framework swiftui-x86_64.tar.gz --clobber
