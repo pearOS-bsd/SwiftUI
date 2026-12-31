@@ -129,7 +129,11 @@ struct GroupedFormTextFieldStyle: TextFieldStyle {
 struct ToolbarLabeledContentStyle: LabeledContentStyle {
     // a toolbar shows icons: the content alone, with the label read by accessibility
     func makeBody(configuration: Configuration) -> some View {
+        #if os(macOS)
         configuration.content
             .accessibilityLabel(content: { _ in configuration.label })
+        #else
+        configuration.content
+        #endif
     }
 }

@@ -248,7 +248,8 @@ struct PlatformSplitView: NSViewRepresentable {
             host.rootView = root
             coordinator.hosts[column.id] = host
             if !column.isDetail {
-                coordinator.minimums[column.id] = host.sizeThatFits(_ProposedSize(width: 0, height: view.bounds.height)).width
+                let measure = NSHostingController(rootView: root)
+                coordinator.minimums[column.id] = measure.sizeThatFits(in: CGSize(width: 0, height: view.bounds.height)).width
             }
         }
         let ids = columns.map(\.id)
