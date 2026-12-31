@@ -17,6 +17,24 @@ package func makeSecondaryLayerView<SecondaryLayer>(
     body: @escaping (_Graph, _ViewInputs) -> _ViewOutputs,
     flipOrder: Bool
 ) -> _ViewOutputs where SecondaryLayer: View {
+    makeSecondaryLayerView(
+        secondaryLayer: { _ in secondaryLayer },
+        alignment: alignment,
+        inputs: inputs,
+        body: body,
+        flipOrder: flipOrder
+    )
+}
+
+/// As above, with a secondary layer made after the primary content, so that it
+/// can be built from what the primary content puts out.
+func makeSecondaryLayerView<SecondaryLayer>(
+    secondaryLayer: (_ViewOutputs) -> Attribute<SecondaryLayer>,
+    alignment: Attribute<Alignment>?,
+    inputs: _ViewInputs,
+    body: @escaping (_Graph, _ViewInputs) -> _ViewOutputs,
+    flipOrder: Bool
+) -> _ViewOutputs where SecondaryLayer: View {
     var inputs = inputs
     inputs.base.pushStableIndex(0)
     let primaryOutputs = body(_Graph(), inputs)
@@ -35,7 +53,7 @@ package func makeSecondaryLayerView<SecondaryLayer>(
     if Semantics.DepthWiseSecondaryLayers.isEnabled {
         inputs.implicitRootType = _ZStackLayout.self
     }
-    let secondaryOutputs = SecondaryLayer.makeDebuggableView(view: .init(secondaryLayer), inputs: inputs)
+    let secondaryOutputs = SecondaryLayer.makeDebuggableView(view: .init(secondaryLayer(primaryOutputs)), inputs: inputs)
     geometry.mutateBody(as: SecondaryLayerGeometryQuery.self, invalidating: true) { query in
         query.$secondaryLayoutComputer = secondaryOutputs.layoutComputer
     }
