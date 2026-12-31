@@ -57,9 +57,27 @@ Screenshots are kept on the test machine only (they show Apple's programs).
 | Games | dies with Apple's SwiftUI too (SIGILL); not examined further |
 
 `tools/cache-symbols.sh` lists what a framework of the shared cache takes from SwiftUI and ours lacks (`dyld_info` shows
-nothing for cache images).  Missing on 2026-12-31: `_JetEngine_SwiftUI` 72, `GameStoreKit` 82, `ContactsUI` 4,
-`ContactsUICore` 10, `AccountsUISettings` 25, `CalendarUIKit` 2.  Exporting them is not enough by itself: a cache framework
-passes views of Apple's SwiftUICore to our generic types.
+nothing for cache images).  Exporting the names is not enough by itself: a cache framework passes views of Apple's
+SwiftUICore to our generic types.
+
+## Third pass: the names (2026-12-31)
+
+On the second pass's build, checked again on pearOS: Screen Sharing shows its own toolbar buttons (sidebar, view, menu,
+add, search) and Font Book shows no yellow sign behind its tiles.  The table above is older than that build.
+
+`GameStoreKit`, `_JetEngine_SwiftUI`, `AccountsUISettings`, `ContactsUICore`, `ContactsUI`, `CalendarUIKit`,
+`MagnifierSupport`, Freeform, iPhone Mirroring, Shortcuts, Font Book, Screen Sharing and Magnifier now miss no SwiftUI
+name (checked with `tools/cache-symbols.sh` and `dyld_info -imports` against macOS 26.7.2).  That a name is there does not
+say it does what Apple's does.
+
+| names | what they do on ours |
+|---|---|
+| `KeyframeTimeline`, keyframe tracks | the same values as Apple's (`tests/keyframes`) |
+| `keyframeAnimator`, `phaseAnimator`, scroll target behaviours, `ScrollPosition`, table rows, `Tab`/`TabSection`, shapes, `SequenceGesture` | work, not compared with Apple's |
+| table headers and row modifiers; tab badges, roles and section headers | not drawn |
+| `SequenceGesture` | both gestures see the events from the start |
+| `_DelayedPreferenceView`, `_PreferenceReadingView`, `_OverlayPreferenceModifier` | partial: the closure gets the key's default value |
+| widgets and controls, presentation sizing, navigation transitions, private materials (drawn as the regular one), symbol effects, several window, toolbar and accessibility modifiers | link only: nothing happens |
 
 ## Catalyst
 
