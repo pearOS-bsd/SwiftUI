@@ -9,6 +9,7 @@ package typealias ViewRendererHostProperties = ViewGraphRootValues
 
 @_spi(ForSwiftUIOnly)
 @available(SwiftUI_v6_0, *)
+@frozen
 public struct ViewGraphRootValues: OptionSet, Sendable {
     public let rawValue: UInt16
 
