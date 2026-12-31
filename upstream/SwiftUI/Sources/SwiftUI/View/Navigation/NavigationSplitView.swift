@@ -138,7 +138,8 @@ public struct NavigationSplitView<Sidebar, Content, Detail>: View where Sidebar:
         var columns: [PlatformSplitView.Column] = []
         // A fixed sidebar stays whatever the column visibility says.
         if isSidebarFixed || sidebarColumn.isFixed || (kind != .detailOnly && !(kind == .doubleColumn && threeColumns)) {
-            columns.append(.init(id: 0, view: sidebarColumn.view, width: sidebarColumn.width, isDetail: false))
+            // lists of the sidebar column take the sidebar style; a list's own style still wins
+            columns.append(.init(id: 0, view: AnyView(sidebarColumn.view.listStyle(.sidebar)), width: sidebarColumn.width, isDetail: false))
         }
         if threeColumns, kind != .detailOnly {
             columns.append(.init(id: 1, view: contentColumn.view, width: contentColumn.width, isDetail: false))
@@ -195,6 +196,8 @@ struct PlatformSplitView: NSViewRepresentable {
         var columns: [Column] = []
         var hosts: [Int: NSHostingView<AnyView>] = [:]
         var shown: [Int] = []
+        /// The narrowest each column's content can be (its own minimum width frames), padding included.
+        var minimums: [Int: CGFloat] = [:]
 
         func splitView(_ splitView: NSSplitView, resizeSubviewsWithOldSize oldSize: NSSize) {
             place(in: splitView)
@@ -209,6 +212,8 @@ struct PlatformSplitView: NSViewRepresentable {
                 if !column.isDetail {
                     width = column.width?.ideal ?? (isSidebar ? PlatformSplitView.sidebarWidth : PlatformSplitView.contentWidth)
                     if isSidebar { width += PlatformSplitView.sidebarInset }
+                    // content narrower than its minimum would be centred and cut on both sides
+                    width = max(width, min(minimums[column.id] ?? 0, size.width / 2))
                 }
                 view.frame = NSRect(x: x, y: 0, width: max(0, width), height: size.height)
                 // No divider after the sidebar, one point after the content column.
@@ -239,10 +244,11 @@ struct PlatformSplitView: NSViewRepresentable {
                     .padding(EdgeInsets(top: inset, leading: inset, bottom: inset, trailing: 0))
                     .environment(\.self, environment)
             )
-            if let host = coordinator.hosts[column.id] {
-                host.rootView = root
-            } else {
-                coordinator.hosts[column.id] = NSHostingView(rootView: root)
+            let host = coordinator.hosts[column.id] ?? NSHostingView(rootView: root)
+            host.rootView = root
+            coordinator.hosts[column.id] = host
+            if !column.isDetail {
+                coordinator.minimums[column.id] = host.sizeThatFits(_ProposedSize(width: 0, height: view.bounds.height)).width
             }
         }
         let ids = columns.map(\.id)
