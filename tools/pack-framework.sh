@@ -31,6 +31,13 @@ sed -nE -e 's/^(_\$s7SwiftUI23PlatformColorDefinitionC.*AA0D0V)(11ResolvedHDRV.*
     -e "s/^(_\\\$s7SwiftUI17EnvironmentValuesV)(($env).*)\$/\1\2 \1AAE\2/p" \
     -e 's/^(_\$s7SwiftUI5ColorV)((09_platformC0|15_settingOpacity|9_adaptive).*)$/\1\2 \1AAE\2/p' \
     -e 's/^(_\$s7SwiftUI12_GraphInputsV)((04viewC9HostIdiom|33allowsSolariumInCompatibilityApps).*)$/\1\2 \1AAE\2/p' "$out/defined" >> "$out/aliases"
+# OpenRenderBox's display list class is Apple's RBDisplayList: AppKit's drawables name the requirement with it.
+for s in Tj Tq; do
+    d='_$s7SwiftUI16PlatformDrawableP14drawForTesting2inySo'
+    if grep -qxF "${d}14ORBDisplayListC_tF$s" "$out/defined"; then
+        echo "${d}14ORBDisplayListC_tF$s ${d}13RBDisplayListC_tF$s" >> "$out/aliases"
+    fi
+done
 # -not_for_dyld_shared_cache: the objects carry interposing tuples, which ld refuses for an install name in /System.
 swiftc -emit-library -o "$F/Versions/A/SwiftUI" -module-name SwiftUIPack @"$out/objects" -lc++ \
     -Xlinker -install_name -Xlinker "$name" -Xlinker -current_version -Xlinker 7.5.3 \
