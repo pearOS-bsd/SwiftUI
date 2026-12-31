@@ -67,8 +67,9 @@ clang -bundle -o "$F/Versions/A/libPearAppleGlue.dylib" "$out/glue.o" -isysroot 
     -Wl,-client_name,SwiftUI -framework SwiftUICore -framework Foundation
 codesign -f -s - "$F/Versions/A/libPearAppleGlue.dylib"
 # AttributeGraph.framework for those imports: AppKit hands graph values from our SwiftUICore to these functions, so
-# they must be the same graph.  It goes in only together with ours as SwiftUICore.
-A="$out/AttributeGraph.framework"
+# they must be the same graph.  It goes in only together with ours as SwiftUICore, so it is kept out of <out-dir> itself:
+# with DYLD_FRAMEWORK_PATH there, Apple's SwiftUICore would load it too and crash.
+A="$out/core/AttributeGraph.framework"
 mkdir -p "$A/Versions/A"
 echo 'static const int pear_attributegraph __attribute__((used)) = 0;' > "$out/ag.c"
 clang -dynamiclib -o "$A/Versions/A/AttributeGraph" "$out/ag.c" -isysroot "$(xcrun --show-sdk-path)" \
