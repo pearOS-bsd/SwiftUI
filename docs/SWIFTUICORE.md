@@ -131,15 +131,35 @@ list (`Shape/ShapeStyle/Material/SDFLayerFactory.swift`).  The tree is the one r
 for a toolbar capsule: a `CABackdropLayer` named `@0` with the provider's `glassBackground` filter and `marginWidth`,
 under it a `CASDFLayer` `@0` with `CASDFOutputEffect` and a `CASDFElementLayer` of the shape; the key and fill highlight
 is a `CASDFLayer` with `CASDFKeyFillHighlightEffect`.  The item takes the shape's rectangle and corner radius and is not
-clipped.  Not drawn yet: gradient, glassHighlight, glassDisplacement and customFill contents; Apple's `SDFPortalLayer`s.
+clipped.  Gradient, glassHighlight and glassDisplacement contents make a `CASDFLayer` with `CASDFGradientEffect`,
+`CASDFGlassHighlightEffect` or `CASDFGlassDisplacementEffect`, filled by property name (the gradient's interpolations
+are not set).  That mapping is not compared with Apple's live layers, none of the five test apps produces these
+contents, and the WindowServer draws none of the three effects yet.  Not made: customFill, Apple's `SDFPortalLayer`s.
+
+## TextEdit's toolbar compared with Apple's SwiftUICore (2026-12-31)
+
+* The pop-up chevrons were missing: AppKit's pop-up button draws `Image("chevron.popup" / "chevron.pulldown",
+  bundle: DesignLibrary)` (also the window controls, `WindowControls/*`).  `SystemSymbol.swift` looked up only the
+  system catalogues, so a named image of a bundle was empty.  It now reads the bundle's catalogue
+  (`tests/symbols`: `bundle-popup`, `bundle-pulldown` equal to Apple's on pearOS).
+* The second toolbar row (paragraph styles, lists) seen with Apple's SwiftUICore is not SwiftUI's: it is the stock
+  ruler accessory of `NSTextView`, which the pearOS TextEdit removes on purpose (`apps/textedit-mac`, macOS 26 TextEdit
+  has no such row).  With Apple's SwiftUICore the removal (a `dispatch_async`) runs before a later `-updateRuler` puts
+  the accessory back, or AppKit restyles its scrollers afterwards; with ours the order is the other way round.
+* Still different: the selected segment of an alignment control has no blue plate.  AppKit's `LiftPortalView` hosts
+  `_ViewModifier_Content` in a second `_NSCoreHostingView`; with ours that view stays empty.
 
 ## What is left
 
-Plain layers under AppKit's hosting views and `CoreViewRepresentable`'s view responder (AppKit's hosting views hit-test
-through their subviews, so the responder has no user until the plain layers exist), and `appendFeature(to:)`.
-In TextEdit the paragraph toolbar row Apple's SwiftUICore shows (styles, lists) is missing with ours, and pop-up
-buttons have no chevrons.  No name of AppKit or DesignLibrary is missing.  `AttributeScopes.SwiftUIAttributes`'
-`alignment` and `lineHeight` are computed, not stored (the deployment target predates CoreText's types).
+* Plain layers under AppKit's hosting views.  Apple's hosting view has plain `CALayer`s, `CGDrawingLayer`s and
+  `ColorShapeLayer`s and no subviews.  Ours calls AppKit's view definition (`system == .nsView`) for every item, so each
+  layer is wrapped in an `NSView`.  Needed: the view updater using two view systems in one host (layers for drawn
+  items, views only for platform views).  `CoreViewRepresentable`'s view responder has no user before that (AppKit's
+  hosting views hit-test through their subviews), and `appendFeature(to:)` changes nothing for AppKit, which imports no
+  `append` of the feature buffer.
+* The content of `LiftPortalView` (above).
+* No name of AppKit or DesignLibrary is missing.  `AttributeScopes.SwiftUIAttributes`' `alignment` and `lineHeight` are
+  computed, not stored (the deployment target predates CoreText's types).
 
 The table below is the older measure, taken after step 3.
 
