@@ -301,11 +301,4 @@ extension View {
     }
 }
 
-@available(SwiftUI_v3_0, *)
-extension Material {
-    public static var _experimentalGlass: Material {
-        .ultraThin
-    }
-}
-
 #endif

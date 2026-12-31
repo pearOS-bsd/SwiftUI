@@ -81,11 +81,23 @@ public struct AnyShape: Shape {
 @_spi(ForSwiftUIOnly)
 @available(SwiftUI_v6_0, *)
 public struct _ShapeSet {
-    public struct Tags: OptionSet, Sendable {
+    // AppKit passes it in a register.
+    @frozen public struct Tags: OptionSet, Sendable {
         public var rawValue: UInt
 
         public init(rawValue: UInt) {
             self.rawValue = rawValue
+        }
+    }
+
+    /// The elements whose tags, under `mask`, are `value`.
+    @frozen public struct Filter: Equatable, Sendable {
+        public var value: Tags
+        public var mask: Tags
+
+        package init(value: Tags, mask: Tags) {
+            self.value = value
+            self.mask = mask
         }
     }
 

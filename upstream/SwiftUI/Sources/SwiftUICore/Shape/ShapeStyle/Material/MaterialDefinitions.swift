@@ -81,6 +81,8 @@ extension ContentStyle.MaterialStyle {
 
 // MARK: - Material.ResolvedMaterial
 
+@available(SwiftUI_v3_0, *)
+@_originallyDefinedIn(module: "SwiftUI", macOS 26.0)
 extension Material.ResolvedMaterial {
     #if os(macOS)
     @AtomicBox

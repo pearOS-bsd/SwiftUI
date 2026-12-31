@@ -10,6 +10,8 @@
 import OpenCoreGraphicsShims
 import SwiftUI_SPI
 
+@available(SwiftUI_v3_0, *)
+@_originallyDefinedIn(module: "SwiftUI", macOS 26.0)
 extension Material.ResolvedMaterial {
     package func visitIntelligenceLightSourceLayers<V: MaterialLayerVisitor>(_ visitor: inout V) {
         visitor.visit(layer: IntelligenceLightSourceLayer(

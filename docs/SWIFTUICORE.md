@@ -80,17 +80,19 @@ the exports of macOS 26.7.2 (not all of it is implemented):
 After it: `CoreViewRepresentable` (15 requirements) and `CoreViewRepresentableHost` (10, associated types `Content`;
 `CoreViewRepresentable` has `Host` and `Coordinator`), then `Material` and `_Glass`.
 
-## State 2026-12-31: TextEdit and Calculator start with ours
+## State 2026-12-31: the five test apps start with ours
 
 Private pearOS VM, ours as `SwiftUICore` (missing names replaced by traps), no Apple `SwiftUI`/`SwiftUICore` loaded:
 
 | app | result |
 |---|---|
-| TextEdit | stays up; the window has no traffic lights and most toolbar controls are not drawn (Apple's core draws them) |
+| TextEdit | stays up; no traffic lights and most toolbar controls are not drawn (Apple's core draws them) |
 | Calculator | stays up, keypad drawn; no traffic lights |
-| System Settings, Tips, Pear Store | die: `Material.Context` is missing (the sidebar's material) |
+| System Settings | stays up, sidebar and the General pane drawn; no traffic lights or toolbar buttons |
+| Pear Store | stays up, sidebar and page drawn; no traffic lights |
+| Tips | stays up, page drawn; no traffic lights or toolbar |
 
-The default is not switched.
+The default is not switched: it waits for the controls.
 
 Two things the launch needed beyond names:
 
@@ -101,12 +103,25 @@ Two things the launch needed beyond names:
 * `CoreViewRepresentable` (`SwiftUICore/Integration`): AppKit brings the host class; ours makes it, updates it, sizes it
   and puts it in the display list.  Not done: a view responder for the host and `appendFeature(to:)`.
 
+## ABI shapes that are not names
+
+A matching name is not enough:
+
+* A type that Apple declares `@frozen` comes back in registers.  Ours built without it writes through `rax` instead and
+  the caller dies in a trivial initialiser (`GroupLayer.Options(rawValue:)` did).  Comparing each exported function's
+  use of `rax` as the indirect result register with the same function in the dyld cache finds these.
+* Apple declares some types in extensions, so every name that mentions them has `AAE`, also where the mention is a
+  substitution (`Color` written as `0G0`).  `tools/pack-framework.sh` adds those spellings.
+* A missing method descriptor is fatal even if the method is never called: the runtime refuses a conformance that names
+  a requirement outside the protocol.
+
 ## What is left
 
-Next is `Material.Layer` and its types (`Material.Context`, `ShapeMetrics`, `Layer.Filter`, `Layer.SDFLayer`, about 300
-names, mostly asked by DesignLibrary), then the undrawn controls and traffic lights of the two apps that start.
+The undrawn traffic lights and toolbar controls, `CoreViewRepresentable`'s view responder, glass and SDF layers of
+materials (they are accepted and drawn clear), and these names of AppKit and DesignLibrary (11): `ImageRenderer`'s
+members for AppKit, the `lineHeight` and `alignment` text attributes, and `AnimatableValues`' arithmetic.
 
-The table below is the older measure, taken after step 3; 175 names of AppKit and DesignLibrary are missing now.
+The table below is the older measure, taken after step 3; 11 names of AppKit and DesignLibrary are missing now.
 
 493 names of AppKit and DesignLibrary (after step 3), 61 of them method descriptors (classes that are subclassed, protocols with
 requirements):

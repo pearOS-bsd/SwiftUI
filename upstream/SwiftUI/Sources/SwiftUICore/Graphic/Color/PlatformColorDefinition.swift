@@ -79,3 +79,58 @@ extension Color {
         }
     }
 }
+
+// MARK: - Color.ResolvedHDR: animation
+
+@available(SwiftUI_v1_0, *)
+extension Color.ResolvedHDR: Animatable {
+    public struct _Animatable: VectorArithmetic {
+        package var color: Color.Resolved.AnimatableData
+        package var headroom: Float
+
+        public static var zero: _Animatable {
+            _Animatable(color: .zero, headroom: 0)
+        }
+
+        public static func + (lhs: _Animatable, rhs: _Animatable) -> _Animatable {
+            _Animatable(color: lhs.color + rhs.color, headroom: lhs.headroom + rhs.headroom)
+        }
+
+        public static func - (lhs: _Animatable, rhs: _Animatable) -> _Animatable {
+            _Animatable(color: lhs.color - rhs.color, headroom: lhs.headroom - rhs.headroom)
+        }
+
+        public static func += (lhs: inout _Animatable, rhs: _Animatable) {
+            lhs = lhs + rhs
+        }
+
+        public static func -= (lhs: inout _Animatable, rhs: _Animatable) {
+            lhs = lhs - rhs
+        }
+
+        public mutating func scale(by rhs: Double) {
+            color.scale(by: rhs)
+            headroom *= Float(rhs)
+        }
+
+        public var magnitudeSquared: Double {
+            color.magnitudeSquared + Double(headroom * headroom)
+        }
+    }
+
+    public var animatableData: _Animatable {
+        get { _Animatable(color: base.animatableData, headroom: _headroom) }
+        set {
+            base.animatableData = newValue.color
+            _headroom = newValue.headroom
+        }
+    }
+}
+
+@_spi(ForSwiftUIOnly)
+@available(SwiftUI_v6_0, *)
+extension Color {
+    public func resolveHDR(in environment: EnvironmentValues) -> Color.ResolvedHDR {
+        ResolvedHDR(resolve(in: environment))
+    }
+}

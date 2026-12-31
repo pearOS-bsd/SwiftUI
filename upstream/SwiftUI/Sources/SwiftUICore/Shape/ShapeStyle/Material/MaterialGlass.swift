@@ -6,6 +6,7 @@
 //  regular material: there is no glass shader behind a material yet.
 
 @available(SwiftUI_v3_0, *)
+@_originallyDefinedIn(module: "SwiftUI", macOS 26.0)
 extension Material {
     public struct _GlassVariant: Sendable {
         var name: String
