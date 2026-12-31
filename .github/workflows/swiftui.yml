@@ -164,8 +164,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build SwiftUICore and SwiftUI
         run: |
-          swift build --package-path upstream/SwiftUI --target SwiftUIKernel 2>&1 | tail -30
-          swift build --package-path upstream/SwiftUI --target SwiftUI 2>&1 | tail -30
+          for t in SwiftUIKernel SwiftUI; do
+            swift build --package-path upstream/SwiftUI --target $t > build.log 2>&1 && continue
+            # the failing line is often far above the end of the log
+            grep -E -B3 -A8 '(^|: )(fatal )?error:|^error|Stack dump|Segmentation|Killed' build.log | head -80
+            tail -30 build.log
+            exit 1
+          done
         shell: bash
 
   unmodified:
