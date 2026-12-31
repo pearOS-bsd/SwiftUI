@@ -139,7 +139,7 @@ struct KeyframeCurve<Value> where Value: Animatable {
     func value(time: TimeInterval) -> Value {
         guard let last = solved.last else { return initial }
         var result = initial
-        if let item = solved.first(where: { time < $0.start + $0.duration }) {
+        if let item = solved.first(where: { time <= $0.start + $0.duration }) {
             result.animatableData = item.data(at: max(time, item.start))
         } else {
             result.animatableData = last.duration > 0 ? last.data(at: last.start + last.duration) : last.data(at: time)

@@ -125,28 +125,6 @@ extension Shape {
     }
 }
 
-@available(SwiftUI_v4_0, *)
-@frozen
-public struct AnyShape: Shape, @unchecked Sendable {
-    @usableFromInline
-    var draw: (CGRect) -> Path
-    @usableFromInline
-    var measure: (ProposedViewSize) -> CGSize
-
-    public init<S>(_ shape: S) where S: Shape {
-        draw = { shape.path(in: $0) }
-        measure = { shape.sizeThatFits($0) }
-    }
-
-    nonisolated public func path(in rect: CGRect) -> Path {
-        draw(rect)
-    }
-
-    nonisolated public func sizeThatFits(_ proposal: ProposedViewSize) -> CGSize {
-        measure(proposal)
-    }
-}
-
 // MARK: - Sizing of presentations (links only: our sheets and windows keep their fitted size)
 
 @available(SwiftUI_v6_0, *)

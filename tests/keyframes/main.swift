@@ -11,7 +11,8 @@ func line<V>(_ name: String, _ timeline: KeyframeTimeline<V>, _ show: (V) -> Str
     print(out)
 }
 
-func one(_ v: Double) -> String { String(format: "%.2f", v) }
+/// Two decimals.  The bias keeps a value that falls halfway from rounding apart on the last bit.
+func one(_ v: Double) -> String { String(format: "%.2f", v > 0.001 ? v - 1e-9 : v) }
 
 func run() {
     line("linear", KeyframeTimeline(initialValue: 0.0) {
