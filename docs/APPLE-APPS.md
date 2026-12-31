@@ -45,6 +45,22 @@ program's type conforms to ours.  It is the same limit as App Store's and needs 
 
 Screenshots are kept on the test machine only (they show Apple's programs).
 
+## Second pass (2026-12-31)
+
+| program | state with ours |
+|---|---|
+| Font Book | `.toolbar` items are in the window's toolbar; the yellow sign behind the tiles is still there |
+| Screen Sharing | sidebar as a sidebar list, icons whole; its own toolbar buttons still do not show (only the search field) |
+| Magnifier | no name missing any more; still dies, demangling `MAGApp.Body` (likely the two SwiftUICores below) |
+| Contacts | dies with Apple's SwiftUI too.  The store's data model and the strings were missing (`macdeps` brings them now); next, `+[ABPerson builtInLabels]` gets nil, after Core Data fails to reach its XPC store |
+| Mail | dies with Apple's SwiftUI too.  The library's SQL schema was missing (`macdeps` brings it now); next, a `MailUI` colour is nil (`MUIBucket.swift:20`) |
+| Games | dies with Apple's SwiftUI too (SIGILL); not examined further |
+
+`tools/cache-symbols.sh` lists what a framework of the shared cache takes from SwiftUI and ours lacks (`dyld_info` shows
+nothing for cache images).  Missing on 2026-12-31: `_JetEngine_SwiftUI` 72, `GameStoreKit` 82, `ContactsUI` 4,
+`ContactsUICore` 10, `AccountsUISettings` 25, `CalendarUIKit` 2.  Exporting them is not enough by itself: a cache framework
+passes views of Apple's SwiftUICore to our generic types.
+
 ## Catalyst
 
 Catalyst programs use the SwiftUI of `/System/iOSSupport`, built on UIKit.  The framework search path gives them ours, which
