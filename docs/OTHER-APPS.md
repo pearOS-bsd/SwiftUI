@@ -29,9 +29,9 @@ observable object no longer traps.  With this, 3121 of the 3598 names are ours.
 
 ## Where ours differs
 
-- A column customization is stored in our own encoding (Apple's was not examined); a click on a sortable header was not
-  tried by a test.  `accessibilityAutoInteractable` has no effect.
-
+- A column customization is stored in our own encoding (Apple's was not examined).  `tests/table` checks sorting through
+  the table's sort descriptors, not a real click; no test moves or hides a column.
+  `accessibilityAutoInteractable` has no effect.
 - `scrollEdgeEffectStyle` and `scrollEdgeEffectDisabled` are stored; no edge effect is drawn.
 - The rows of an outline are not separate list rows; sizes of disclosure groups were not compared.
 - The metrics of the glass button style were not compared.
