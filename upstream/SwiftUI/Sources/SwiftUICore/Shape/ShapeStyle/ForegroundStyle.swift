@@ -227,10 +227,12 @@ extension View {
     }
 }
 
-struct _DefaultForegroundStyleModifier<Style>: PrimitiveViewModifier, ViewInputsModifier where Style: ShapeStyle {
-    var style: Style?
+@_spi(ForSwiftUIOnly)
+@available(SwiftUI_v3_0, *)
+public struct _DefaultForegroundStyleModifier<Style>: PrimitiveViewModifier, ViewInputsModifier where Style: ShapeStyle {
+    public var style: Style?
 
-    nonisolated static func _makeViewInputs(
+    nonisolated public static func _makeViewInputs(
         modifier: _GraphValue<Self>,
         inputs: inout _ViewInputs
     ) {

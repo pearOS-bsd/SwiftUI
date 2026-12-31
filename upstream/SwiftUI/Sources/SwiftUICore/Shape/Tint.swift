@@ -176,6 +176,21 @@ extension EnvironmentValues {
     }
 }
 
+// The names AppKit and DesignLibrary use for the tint.
+@_spi(ForSwiftUIOnly)
+@available(SwiftUI_v3_0, *)
+extension EnvironmentValues {
+    public var _tint: AnyShapeStyle? {
+        get { tint }
+        set { tint = newValue }
+    }
+
+    public var _tintColor: Color? {
+        get { tintColor }
+        set { tintColor = newValue }
+    }
+}
+
 extension CachedEnvironment.ID {
     package static let tintColor: CachedEnvironment.ID = .init()
 }
