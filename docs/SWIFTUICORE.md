@@ -86,13 +86,22 @@ Private pearOS VM, ours as `SwiftUICore` (missing names replaced by traps), no A
 
 | app | result |
 |---|---|
-| TextEdit | stays up; no traffic lights and most toolbar controls are not drawn (Apple's core draws them) |
-| Calculator | stays up, keypad drawn; no traffic lights |
-| System Settings | stays up, sidebar and the General pane drawn; no traffic lights or toolbar buttons |
-| Pear Store | stays up, sidebar and page drawn; no traffic lights |
-| Tips | stays up, page drawn; no traffic lights or toolbar |
+| TextEdit | traffic lights and toolbar drawn; typing and the font pop-up work; the Bold button lights up but the typed text did not turn bold (not compared with Apple's) |
+| Calculator | works: 7 + 8 = 15, the red button closes it |
+| System Settings | sidebar, pane and toolbar drawn; a click in the sidebar changes the pane |
+| Pear Store | sidebar and page drawn |
+| Tips | page and toolbar drawn |
 
-The default is not switched: it waits for the controls.
+The sidebars of System Settings and Pear Store need a WindowServer that leaves the source of a portal visible when no
+glass is near it (WindowServer branch `fix/portal-no-glass`).  The default is not switched: it waits for the glass.
+
+### Layers under AppKit's hosting views
+
+AppKit's `_NSCoreHostingView` has a `supportsMixedHierarchy` ivar and answers `!supportsMixedHierarchy` to
+`-_shouldArrangeSublayers` (Zword, macOS 26.7.2, AppKit `0x7ff80722fae0`), so AppKit does not attach the layers of its
+subviews.  On the Mac the view has plain sublayers and no subviews.  Ours still renders into views (AppKit's
+`SwiftUIPlatformViewDefinition` makes them) and `-swiftui_addRenderedSubview:positioned:relativeTo:` puts their layers
+into the host's layer.  Not done: rendering plain layers as Apple does.
 
 Two things the launch needed beyond names:
 
@@ -117,8 +126,8 @@ A matching name is not enough:
 
 ## What is left
 
-The undrawn traffic lights and toolbar controls, `CoreViewRepresentable`'s view responder, glass and SDF layers of
-materials (they are accepted and drawn clear), and these names of AppKit and DesignLibrary (11): `ImageRenderer`'s
+Plain layers under AppKit's hosting views, `CoreViewRepresentable`'s view responder, glass and SDF layers of
+materials (they are accepted and drawn clear: toolbar capsules and menu backgrounds are transparent), and these names of AppKit and DesignLibrary (11): `ImageRenderer`'s
 members for AppKit, the `lineHeight` and `alignment` text attributes, and `AnimatableValues`' arithmetic.
 
 The table below is the older measure, taken after step 3; 11 names of AppKit and DesignLibrary are missing now.

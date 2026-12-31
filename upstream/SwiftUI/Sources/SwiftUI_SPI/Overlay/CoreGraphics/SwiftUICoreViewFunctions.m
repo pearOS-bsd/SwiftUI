@@ -19,6 +19,20 @@
 #include <AppKit/AppKit.h>
 #endif
 
+#if SWIFTUI_TARGET_OS_OSX
+// AppKit's _NSCoreHostingView answers NO to -_shouldArrangeSublayers: AppKit leaves the sublayers of
+// that view alone and SwiftUICore has to put the layers of what it renders there itself.
+static BOOL hostArrangesNoSublayers(NSView *view) {
+    SEL arranges = NSSelectorFromString(@"_shouldArrangeSublayers");
+    for (; view != nil; view = [view superview]) {
+        if ([view respondsToSelector:arranges] && !((BOOL (*)(id, SEL))[view methodForSelector:arranges])(view, arranges)) {
+            return YES;
+        }
+    }
+    return NO;
+}
+#endif
+
 // MARK: - NSObject (SwiftUICore_Additions)
 
 // NOTE:
@@ -44,6 +58,15 @@
 - (void)swiftui_addRenderedSubview:(id)subview positioned:(NSInteger)place relativeTo:(id _Nullable)otherView {
     #if SWIFTUI_TARGET_OS_OSX
     [(NSView *)self addSubview:subview positioned:place relativeTo:otherView];
+    if (hostArrangesNoSublayers((NSView *)self)) {
+        unsigned index = 0;
+        for (NSView *child in [(NSView *)self subviews]) {
+            CALayer *layer = [child layer];
+            if (layer != nil) {
+                [[(NSView *)self layer] insertSublayer:layer atIndex:index++];
+            }
+        }
+    }
     #endif
 }
 @end
@@ -106,7 +129,14 @@ void SwiftUICoreViewRemoveFromSuperview(SwiftUIViewSystem system, id view) {
     if (system == SwiftUIViewSystemCALayer) {
         [view removeFromSuperlayer];
     } else {
+        CALayer *layer = nil;
+        #if SWIFTUI_TARGET_OS_OSX
+        if (system == SwiftUIViewSystemNSView && hostArrangesNoSublayers([view superview])) {
+            layer = [view layer];
+        }
+        #endif
         [view removeFromSuperview];
+        [layer removeFromSuperlayer];
     }
 }
 
