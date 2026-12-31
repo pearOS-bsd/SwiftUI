@@ -5,17 +5,20 @@
 //  Audited for 6.5.4
 //  Status: Complete
 
-package protocol ViewGraphDelegate: GraphDelegate {
+@_spi(ForSwiftUIOnly)
+@available(SwiftUI_v6_0, *)
+public protocol ViewGraphDelegate: GraphDelegate {
     func `as`<T>(_ type: T.Type) -> T?
-    func updateViewGraph<T>(body: (ViewGraph) -> T) -> T
-    func requestUpdate(after: Double) -> ()
+    func requestUpdate(after delay: Double)
+    func setNeedsUpdate()
 }
 
 @_spi(ForSwiftUIOnly)
+@available(SwiftUI_v6_0, *)
 extension ViewGraphDelegate {
-    package func `as`<T>(_ type: T.Type) -> T? { nil }
+    public func `as`<T>(_ type: T.Type) -> T? { nil }
 
-    public func updateGraph<T>(body: (GraphHost) -> T) -> T {
-        updateViewGraph { body($0) }
+    public func setNeedsUpdate() {
+        requestUpdate(after: 0)
     }
 }

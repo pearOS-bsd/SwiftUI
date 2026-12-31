@@ -223,7 +223,7 @@ private struct AccessibilityOnOffLabelsKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    package var accessibilityPrefersOnOffLabels: Bool {
+    public var accessibilityPrefersOnOffLabels: Bool {
         get { self[AccessibilityOnOffLabelsKey.self] }
         set { self[AccessibilityOnOffLabelsKey.self] = newValue }
     }

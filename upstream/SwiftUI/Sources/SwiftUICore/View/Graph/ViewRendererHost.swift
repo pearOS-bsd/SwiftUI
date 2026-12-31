@@ -100,6 +100,12 @@ extension ViewRendererHost {
     
     @_spi(ForSwiftUIOnly)
     @available(SwiftUI_v6_0, *)
+    public func updateGraph<T>(body: (GraphHost) -> T) -> T {
+        updateViewGraph { body($0) }
+    }
+
+    @_spi(ForSwiftUIOnly)
+    @available(SwiftUI_v6_0, *)
     public func graphDidChange() {
         Update.locked {
             if !isRendering {

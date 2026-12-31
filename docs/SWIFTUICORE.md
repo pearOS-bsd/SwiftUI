@@ -50,11 +50,21 @@ Steps 1 to 3 are done (2026-12-31, private pearOS VM, no Apple SwiftUICore mappe
 method descriptor (`...Tq`), and a trapped one aborts the Swift runtime.  A resilient class or protocol is matched by
 descriptor, so only the names matter, not the order of the members.  TextEdit now stops at step 4.
 
-## The next step: ViewGraphHost
+## ViewGraphHost and the button's environment
 
-`ViewGraphHost` is the object that owns a view graph, its renderer and its display link; `NSHostingView` and AppKit's
-SwiftUI controls are built on it.  Ours has no such class: the same work sits inside `NSHostingView`
-(`ViewRendererHost`).  What Apple declares, from the exports of macOS 26.7.2:
+Step 4 and what followed it are done: `ViewGraphHost`, `ViewGraphRootValueUpdater`, the platform definitions (colour,
+system, glass) and the environment values AppKit sets.  AppKit's button now asks our code for its size.  Rules learnt
+on the way:
+
+* A resilient class member that is not `final` exports only its thunk (`Tj`) and descriptor (`Tq`).  Where Apple
+  exports the direct symbol, the member is `final`.
+* A `@frozen` type of Apple's returns in registers, a resilient one through a pointer.  `ViewGraphRootValues` is frozen.
+* A member Apple declares in an extension of `EnvironmentValues` or `Color` is mangled with `(extension in SwiftUI)`;
+  `tools/pack-framework.sh` adds the alias.
+
+`ViewGraphHost` is the object that owns a view graph, its renderer and its display link; AppKit's SwiftUI controls are
+built on it.  `NSHostingView` of ours still does the same work itself (`ViewRendererHost`).  What Apple declares, from
+the exports of macOS 26.7.2 (not all of it is implemented):
 
 * `ViewGraphHost`: `init(rootViewType:viewDefinition:)` and `init(rootViewType:outputs:viewDefinition:)`, `setUp`,
   `tearDown(delegate:)`, `setRootView`, `updateRootView(transaction:)`, `delegate`, `updateDelegate`, `renderDelegate`,

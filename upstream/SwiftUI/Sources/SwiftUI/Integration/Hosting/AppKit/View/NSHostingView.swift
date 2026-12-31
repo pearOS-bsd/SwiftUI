@@ -9,7 +9,7 @@
 #if os(macOS)
 @_spi(ForSwiftUIOnly)
 @_spi(Private)
-public import SwiftUICore
+@_spi(ForSwiftUIOnly) public import SwiftUICore
 import SwiftUI_SPI
 import CSwiftUI
 
@@ -1339,7 +1339,8 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
 
     static func defaultViewGraphOutputs() -> ViewGraph.Outputs { .defaults }
 
-    func setNeedsUpdate() {
+    @_spi(ForSwiftUIOnly)
+    public func setNeedsUpdate() {
         if isUpdating {
             needsDeferredUpdate = true
         } else {
@@ -1706,7 +1707,7 @@ extension NSHostingView: ViewRendererHost {
         delegate?.hostingView(self, didChangePreferences: preferences)
     }
 
-    package func `as`<T>(_ type: T.Type) -> T? {
+    public func `as`<T>(_ type: T.Type) -> T? {
         if ViewGraphRenderDelegate.self == T.self {
             return unsafeBitCast(self as any ViewGraphRenderDelegate, to: T.self)
         } else if DisplayList.ViewRenderer.self == T.self {
@@ -1728,7 +1729,7 @@ extension NSHostingView: ViewRendererHost {
         }
     }
 
-    package func requestUpdate(after delay: Double) {
+    public func requestUpdate(after delay: Double) {
         if Thread.isMainThread {
             Update.locked {
                 cancelAsyncRendering()
@@ -1944,16 +1945,17 @@ extension NSHostingView: EventBindingManagerDelegate {
 }
 
 // FIXME
+@_spi(ForSwiftUIOnly)
 extension NSHostingView: ViewGraphRenderDelegate {
-    package var renderingRootView: AnyObject {
+    public var renderingRootView: AnyObject {
         self
     }
     
-    package func updateRenderContext(_ context: inout ViewGraphRenderContext) {
+    public func updateRenderContext(_ context: inout ViewGraphRenderContext) {
         context.contentsScale = window?.backingScaleFactor ?? 1.0
     }
     
-    package func withMainThreadRender(wasAsync: Bool, _ body: () -> Time) -> Time {
+    public func withMainThreadRender(wasAsync: Bool, _ body: () -> Time) -> Time {
         // TODO
         return body()
     }

@@ -7,7 +7,7 @@
 //  ID: C46338C7764E4E02DFE8CA9F275E0662 (SwiftUI)
 
 #if os(macOS)
-import SwiftUICore
+@_spi(ForSwiftUIOnly) import SwiftUICore
 
 private var observerKey: UInt8 = 0
 private var observerContext: UInt8 = 0
