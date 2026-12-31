@@ -135,8 +135,32 @@ struct SDFLayerFactory: PlatformLayerFactory {
                 return layers(for: value.content)
             case let .group(group):
                 return layers(for: group)
-            case .gradient, .glassHighlight, .glassDisplacement, .customFill:
-                // Not drawn yet.
+            // The next three: the effect classes of QuartzCore and their property names (macOS 26.7.2).  Which field of
+            // Apple's value goes to which property is read from the names only, not from Apple's live layers, and the
+            // pearOS window server does not draw these effects yet.
+            case let .gradient(value):
+                return [shape(effect("CASDFGradientEffect", [
+                    "colors": value.colors.map(\.cgColor),
+                    "distances": value.distances,
+                ]))]
+            case let .glassHighlight(value):
+                return [shape(effect("CASDFGlassHighlightEffect", [
+                    "color": value.color.cgColor,
+                    "height": value.height,
+                    "angle": value.angle.radians,
+                    "spread": value.spread.radians,
+                    "amount": value.amount,
+                    "curvature": value.curvature,
+                ]))]
+            case let .glassDisplacement(value):
+                return [shape(effect("CASDFGlassDisplacementEffect", [
+                    "height": value.height,
+                    "curvature": value.curvature,
+                    "angle": value.angle.radians,
+                    "maskOffset": value.maskInset,
+                ]))]
+            case .customFill:
+                // Not drawn: the provider renders it with shaders of its own.
                 return []
             }
         }
