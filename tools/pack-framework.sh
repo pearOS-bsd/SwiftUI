@@ -26,7 +26,7 @@ sed -n 's/^\(_\$s7SwiftUI[0-9][0-9]*[A-Za-z0-9_]*[VOC]\)AAE\(.*\)$/\1AAE\2 \1\2/
 # And the other way round: Apple declares these in extensions, so their mangled names carry the extension mark where
 # ours do not.
 env='18_systemAccentValue|19_defaultAccentColor|21isLowPowerModeEnabled|24windowBackgroundIsOpaque|20backgroundGroupLevel'
-env="$env|31accessibilityPrefersOnOffLabels|16glassColorScheme|10glassFrost|14glassDiffusion|11isIdentical|8override"
+env="$env|31accessibilityPrefersOnOffLabels|16glassColorScheme|10glassFrost|14glassDiffusion|11isIdentical|8override|21materialBackdropProxy"
 sed -nE -e 's/^(_\$s7SwiftUI23PlatformColorDefinitionC.*AA0D0V)(11ResolvedHDRV.*)$/\1\2 \1AAE\2/p' \
     -e "s/^(_\\\$s7SwiftUI17EnvironmentValuesV)(($env).*)\$/\1\2 \1AAE\2/p" \
     -e 's/^(_\$s7SwiftUI5ColorV)(09_platformC0.*)$/\1\2 \1AAE\2/p' "$out/defined" >> "$out/aliases"

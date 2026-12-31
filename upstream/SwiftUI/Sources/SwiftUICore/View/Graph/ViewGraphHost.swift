@@ -6,6 +6,7 @@
 //  backed controls hold one and act as its `ViewGraphRootValueUpdater` and
 //  render delegate. The member signatures are those of Apple's exports.
 
+#if canImport(QuartzCore)
 public import Foundation
 package import OpenAttributeGraphShims
 public import QuartzCore
@@ -387,3 +388,4 @@ extension _GraphInputs {
         set { self[InterfaceIdiomInput.self] = newValue?.base }
     }
 }
+#endif
