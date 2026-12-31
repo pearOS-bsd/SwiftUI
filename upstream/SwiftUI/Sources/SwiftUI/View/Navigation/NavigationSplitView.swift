@@ -294,8 +294,12 @@ enum SidebarToggle {
     }
 
     static func perform() {
-        if NSApp.sendAction(NSSelectorFromString("toggleSidebar:"), to: nil, from: nil) { return }
-        current?.toggle?()
+        // our split view first: a window answers toggleSidebar: and does nothing with it
+        if let split = current {
+            split.toggle?()
+        } else {
+            NSApp.sendAction(NSSelectorFromString("toggleSidebar:"), to: nil, from: nil)
+        }
     }
 
     /// The menu item says what it will do, as AppKit titles it.

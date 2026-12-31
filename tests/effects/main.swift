@@ -88,12 +88,7 @@ func drag(_ window: NSWindow, from: CGPoint, to: CGPoint) {
             let t = CGFloat(i) / 20
             post(.leftMouseDragged, CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t))
         }
-        // the destination has to have seen the pointer before the button goes up
-        for i in 0..<6 {
-            usleep(useconds_t(50000 * slow))
-            post(.leftMouseDragged, CGPoint(x: b.x + CGFloat(i % 2), y: b.y))
-        }
-        usleep(useconds_t(100000 * slow))
+        usleep(useconds_t(300000 * slow))
         post(.leftMouseUp, b)
     }
 }
@@ -353,17 +348,17 @@ struct DragSection: View {
                     return NSItemProvider(object: "by onDrag" as NSString)
                 }
             }
+            Color.gray.frame(width: 120, height: 180).onDrop(of: [.plainText], delegate: Drops())
             Color.blue.frame(width: 120, height: 180)
                 .dropDestination(for: String.self) { items, location in
                     say("destination got \(items) at \(rounded(location.x / 10))0,\(rounded(location.y / 10))0")
                     return true
                 } isTargeted: { once("destination targeted \($0)") }
-            Color.gray.frame(width: 120, height: 180).onDrop(of: [.plainText], delegate: Drops())
         }
         .frame(width: 440, height: 220)
         .onAppear {
             let green = CGPoint(x: 80, y: 60), yellow = CGPoint(x: 80, y: 160)
-            let blue = CGPoint(x: 210, y: 110), gray = CGPoint(x: 350, y: 110)
+            let gray = CGPoint(x: 210, y: 110), blue = CGPoint(x: 350, y: 110)
             steps([{ drag(mainWindow, from: green, to: blue) }, {}, {}, { say("-") },
                    { drag(mainWindow, from: yellow, to: blue) }, {}, {}, { say("-") },
                    { drag(mainWindow, from: yellow, to: gray) }, {}, {}, { say("-") },
@@ -441,7 +436,11 @@ struct PinchSection: View {
                     say("event magnify \(String(format: "%.2f", $0.magnification)) phase \($0.phase.rawValue)")
                     return $0
                 }
-                steps([{ CGWarpMouseCursorPosition(screenPoint(window(), CGPoint(x: 100, y: 100))) }, {},
+                steps([{
+                           window().makeKeyAndOrderFront(nil)
+                           NSApp.activate(ignoringOtherApps: true)
+                           CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: screenPoint(window(), CGPoint(x: 100, y: 100)), mouseButton: .left)?.post(tap: .cghidEventTap)
+                       }, { say("active \(NSApp.isActive) key \(window().isKeyWindow)") },
                        { pinch(window(), phase: 1, by: 0) },
                        { pinch(window(), phase: 2, by: 0.25) },
                        { pinch(window(), phase: 2, by: 0.25) },

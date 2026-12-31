@@ -164,7 +164,7 @@ private struct GlassContainerHost: NSViewRepresentable {
 
     func updateNSView(_ view: NSView, context: Context) {
         // without a spacing Apple's merges shapes 2 points apart and not 6 (tests/effects)
-        let spacing = spacing ?? 4
+        let spacing = spacing ?? 8
         if view.responds(to: NSSelectorFromString("setSpacing:")) {
             view.setValue(spacing, forKey: "spacing")
         }

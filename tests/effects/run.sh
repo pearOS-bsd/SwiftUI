@@ -5,7 +5,7 @@
 set -e
 out=$(cd "$1" && pwd)
 shift
-[ $# -gt 0 ] || set -- text glass "split automatic" "split balanced" "split prominentDetail" tokens drag export pinch swipe commands pinch
+[ $# -gt 0 ] || set -- text glass "split automatic" "split balanced" "split prominentDetail" tokens drag export pinch swipe commands
 sdk=$(xcrun --show-sdk-path)
 mod="$out/spi/SwiftUI.swiftmodule"
 mkdir -p "$mod" "$out/shots/apple" "$out/shots/ours"

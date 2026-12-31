@@ -13,6 +13,11 @@ import SwiftUICore
 
 final class AppKitWindow: NSWindow {
     var barConfigurations: [ToolbarPlacement.Role: ToolbarAppearanceConfiguration] = [:]
+
+    /// NSWindow takes `toggleSidebar:` itself and looks for an NSSplitViewController: ours is a plain split view.
+    @objc func toggleSidebar(_ sender: Any?) {
+        contentView.flatMap(SidebarToggle.find)?.toggle?()
+    }
 }
 
 // FIXME
@@ -46,11 +51,6 @@ final class WindowController<Content>: NSWindowController, NSWindowDelegate wher
     let sceneStorageValues: SceneStorageValues
 
     let barAppearanceBridge = BarAppearanceBridge()
-
-    /// "Toggle Sidebar" comes here when the focus is not in the split view: the window's controller is in the chain.
-    @objc func toggleSidebar(_ sender: Any?) {
-        window?.contentView.flatMap(SidebarToggle.find)?.toggle?()
-    }
 
     override func loadWindow() {
         let window = AppKitWindow(contentViewController: hostingVC)
