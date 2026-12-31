@@ -24,6 +24,30 @@ State (2026-12-25): 54 % of Apple's declared API and exported names; builds on t
 
     cd upstream/SwiftUI && swift build --product SwiftUI
 
+### Building on another Mac (Apple silicon cross-build)
+
+`tools/remote-build.sh` copies the working tree to a Mac over ssh, builds the x86_64 `SwiftUI.framework` there with
+`tools/package-framework.sh` and fetches `swiftui-x86_64.tar.gz`.  Nothing is installed on that Mac: it needs ssh with a
+key and the Command Line Tools with the macOS 26 SDK, and everything written stays in `~/pearos-build` (about 1.5 GB per
+tree name and 0.3 GB of shared cache; it stops when less than 8 GB are free).  Builds wait for each other.
+
+    REMOTE_HOST=<host> REMOTE_USER=<user> sh tools/remote-build.sh /path/to/out
+
+Measured 2026-12-31, clean release builds with 4 jobs: Apple M1 with 8 GB (macOS 27.0, Swift 6.4) 437 s; the x86_64
+macOS 26.7 virtual machine with 4 cores (Swift 6.3.3, also loaded by other work) 998 s.  A second run on the M1 with
+nothing changed took 102 s.
+
+The archive built on the M1 passes `tests/{system,names,symbols,rest,table,keyframes,toolbar,imagerenderer,settings}`
+on the x86_64 virtual machine, and a program built with Apple's SDK opens its window on it.
+
+Both builds use SDK 26.5 and the same flags.  They have the same 48851 exported names except 7 on each side, all
+compiler-made symbols of internal types (specializations, witness thunks, metadata caches), and link the same libraries.
+Swift 6.4 needs two things that `tools/remote-build-host.sh` sets: `--build-system native` (its default is now Swift
+Build, whose output layout `pack-framework.sh` does not read; SwiftPM calls `native` deprecated) and
+`-runtime-compatibility-version none` (the back-deployment libraries of the Command Line Tools 27 have no x86_64 slice).
+The tests still run on an x86_64 Mac: unpack the archive there and give the folder to `tests/*/run.sh`.  CI and the
+published release are still built by `.github/workflows/package.yml`.
+
 How OpenRenderBox draws, and how close it is to Apple: [docs/RENDERBOX.md](docs/RENDERBOX.md).
 
 `tests/probe` is one small program built against Apple's SwiftUI and against ours; `tools/probe-diff.py` compares layout, image size and pixels. `tools/interface-coverage.py` measures the declared API against Apple's `.swiftinterface`, `tools/stub-count.py` the stubs, `tools/swiftui-app-symbols.py` the
