@@ -10,12 +10,6 @@ public import Foundation
 
 /// The design of macOS 26.
 @available(SwiftUI_v6_0, *)
-extension Solarium: ViewInputPredicate {
-    public static func evaluate(listInputs: _ViewListInputs) -> Bool {
-        evaluate(inputs: listInputs.base)
-    }
-}
-
 public struct Solarium {
     public enum EnablementIdiom: Hashable {
         case iOS
@@ -74,4 +68,11 @@ public struct Solarium {
     public static func evaluate(inputs: _GraphInputs) -> Bool {
         isEnabled(for: inputs.interfaceIdiom)
     }
+
+    public static func evaluate(listInputs: _ViewListInputs) -> Bool {
+        evaluate(inputs: listInputs.base)
+    }
 }
+
+@available(SwiftUI_v6_0, *)
+extension Solarium: ViewInputPredicate {}

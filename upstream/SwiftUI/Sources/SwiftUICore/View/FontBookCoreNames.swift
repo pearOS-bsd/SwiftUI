@@ -34,6 +34,48 @@ public protocol RoundedRectangularShape: InsettableShape {
 }
 
 @available(SwiftUI_v6_0, *)
+extension Capsule: RoundedRectangularShape {
+    public func corners(in size: CGSize?) -> RoundedRectangularShapeCorners? {
+        size.map { RoundedRectangularShapeCorners(radius: min($0.width, $0.height) / 2) }
+    }
+}
+
+@available(SwiftUI_v6_0, *)
+extension Circle: RoundedRectangularShape {
+    public func corners(in size: CGSize?) -> RoundedRectangularShapeCorners? {
+        size.map { RoundedRectangularShapeCorners(radius: min($0.width, $0.height) / 2) }
+    }
+}
+
+@available(SwiftUI_v6_0, *)
+extension RoundedRectangle: RoundedRectangularShape {
+    public func corners(in size: CGSize?) -> RoundedRectangularShapeCorners? {
+        RoundedRectangularShapeCorners(radius: cornerSize.width)
+    }
+}
+
+/// `RoundedRectangularShapeCorners` holds one radius here, so only equal
+/// corners have an answer.
+@available(SwiftUI_v6_0, *)
+extension UnevenRoundedRectangle: RoundedRectangularShape {
+    public func corners(in size: CGSize?) -> RoundedRectangularShapeCorners? {
+        let radius = cornerRadii.topLeading
+        guard cornerRadii.topTrailing == radius,
+              cornerRadii.bottomLeading == radius,
+              cornerRadii.bottomTrailing == radius
+        else { return nil }
+        return RoundedRectangularShapeCorners(radius: radius)
+    }
+}
+
+@available(SwiftUI_v6_0, *)
+extension View {
+    nonisolated public func containerShape<S>(_ shape: S) -> some View where S: RoundedRectangularShape {
+        modifier(_ContainerRoundedRectangularShapeModifier(shape: shape))
+    }
+}
+
+@available(SwiftUI_v6_0, *)
 public struct _ContainerRoundedRectangularShapeModifier<Shape>: ViewModifier where Shape: RoundedRectangularShape {
     public var shape: Shape
 
@@ -42,7 +84,8 @@ public struct _ContainerRoundedRectangularShapeModifier<Shape>: ViewModifier whe
     }
 
     public func body(content: Content) -> some View {
-        content.containerShape(shape)
+        // `containerShape` here would pick the overload that builds this modifier.
+        content._containerShape(shape)
     }
 }
 

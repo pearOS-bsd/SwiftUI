@@ -18,6 +18,7 @@
 ///
 /// Use this when you need conditional views based on input parameters like
 /// environment values, interface idioms, or view context properties.
+@available(SwiftUI_v1_0, *)
 public struct StaticIf<Predicate, TrueBody, FalseBody> {
     package var trueBody: TrueBody
     package var falseBody: FalseBody

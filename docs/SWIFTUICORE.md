@@ -80,7 +80,33 @@ the exports of macOS 26.7.2 (not all of it is implemented):
 After it: `CoreViewRepresentable` (15 requirements) and `CoreViewRepresentableHost` (10, associated types `Content`;
 `CoreViewRepresentable` has `Host` and `Coordinator`), then `Material` and `_Glass`.
 
+## State 2026-12-31: TextEdit and Calculator start with ours
+
+Private pearOS VM, ours as `SwiftUICore` (missing names replaced by traps), no Apple `SwiftUI`/`SwiftUICore` loaded:
+
+| app | result |
+|---|---|
+| TextEdit | stays up; the window has no traffic lights and most toolbar controls are not drawn (Apple's core draws them) |
+| Calculator | stays up, keypad drawn; no traffic lights |
+| System Settings, Tips, Pear Store | die: `Material.Context` is missing (the sidebar's material) |
+
+The default is not switched.
+
+Two things the launch needed beyond names:
+
+* AppKit uses the attribute graph itself (`AttributeGraph.Attribute`, `AGGraphCreateOffsetAttribute2`), so it must be the
+  graph SwiftUICore runs on.  `Compute` has the ABI module name `AttributeGraph`; `tools/pack-framework.sh` exports the
+  `AG*` functions of `tools/attributegraph.exports` and makes an `AttributeGraph.framework` that re-exports them.  That
+  framework is installed only together with ours as `SwiftUICore`; it is not in the release archive.
+* `CoreViewRepresentable` (`SwiftUICore/Integration`): AppKit brings the host class; ours makes it, updates it, sizes it
+  and puts it in the display list.  Not done: a view responder for the host and `appendFeature(to:)`.
+
 ## What is left
+
+Next is `Material.Layer` and its types (`Material.Context`, `ShapeMetrics`, `Layer.Filter`, `Layer.SDFLayer`, about 300
+names, mostly asked by DesignLibrary), then the undrawn controls and traffic lights of the two apps that start.
+
+The table below is the older measure, taken after step 3; 175 names of AppKit and DesignLibrary are missing now.
 
 493 names of AppKit and DesignLibrary (after step 3), 61 of them method descriptors (classes that are subclassed, protocols with
 requirements):

@@ -55,7 +55,7 @@ protocol PlatformViewRepresentable: View {
 
     func _identifiedViewTree(in provider: PlatformViewProvider) -> _IdentifiedViewTree
 
-    func sizeThatFits(_ proposal: ProposedViewSize, provider: PlatformViewProvider, context: PlatformViewRepresentableContext<Self>) -> CGSize?
+    func sizeThatFits(_ proposal: ProposedViewSize, provider: PlatformViewProvider, context: PlatformRepresentableContext<Self>) -> CGSize?
 
     func overrideSizeThatFits(_ size: inout CGSize, in proposedSize: _ProposedSize, platformView: PlatformViewProvider)
 
@@ -69,7 +69,7 @@ protocol PlatformViewRepresentable: View {
 
     static func layoutOptions(_ provider: PlatformViewProvider) -> LayoutOptions
 
-    typealias Context = PlatformViewRepresentableContext<Self>
+    typealias Context = PlatformRepresentableContext<Self>
 
     typealias LayoutOptions = _PlatformViewRepresentableLayoutOptions
 }
@@ -317,7 +317,7 @@ struct PlatformViewChild<Content: PlatformViewRepresentable>: StatefulRule {
                 return self.transaction
             }
             environment.preferenceBridge = bridge
-            let context: PlatformViewRepresentableContext<Content>
+            let context: PlatformRepresentableContext<Content>
             if let platformView {
                 if environmentChanged, tracker.hasDifferentUsedValues(environment.plist) {
                     tracker.reset()
@@ -338,7 +338,7 @@ struct PlatformViewChild<Content: PlatformViewRepresentable>: StatefulRule {
                         platformView.focusedValues = focusedValues
                     }
                 }
-                context = PlatformViewRepresentableContext<Content>(
+                context = PlatformRepresentableContext<Content>(
                     coordinator: coordinator!,
                     preferenceBridge: bridge,
                     transaction: transaction,
@@ -348,7 +348,7 @@ struct PlatformViewChild<Content: PlatformViewRepresentable>: StatefulRule {
                 tracker.reset()
                 changed = true
                 let env = EnvironmentValues(environment.plist, tracker: tracker)
-                context = PlatformViewRepresentableContext<Content>(
+                context = PlatformRepresentableContext<Content>(
                     coordinator: coordinator!,
                     preferenceBridge: bridge,
                     transaction: transaction,
@@ -536,7 +536,7 @@ struct ViewLeafView<Content>: PrimitiveView, UnaryView where Content: PlatformVi
     ) -> CGSize {
         var size: CGSize = .zero
         Update.syncMain {
-            let context = PlatformViewRepresentableContext<Content>(
+            let context = PlatformRepresentableContext<Content>(
                 coordinator: coordinator,
                 preferenceBridge: nil,
                 transaction: .init(),

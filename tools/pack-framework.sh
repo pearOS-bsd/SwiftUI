@@ -9,6 +9,7 @@
 # SDK binds its symbols to "SwiftUI" (the SDK's SwiftUI re-exports SwiftUICore).  Apple's SwiftUICore stays loaded for
 # AppKit, so the runtime reports duplicate class names.
 set -e
+root=$(cd "$(dirname "$0")/.." && pwd)
 build=$(cd "$1" && pwd)
 program=$2
 mkdir -p "$3"
@@ -29,8 +30,25 @@ env='18_systemAccentValue|19_defaultAccentColor|21isLowPowerModeEnabled|24window
 env="$env|31accessibilityPrefersOnOffLabels|16glassColorScheme|10glassFrost|14glassDiffusion|11isIdentical|8override|21materialBackdropProxy"
 sed -nE -e 's/^(_\$s7SwiftUI23PlatformColorDefinitionC.*AA0D0V)(11ResolvedHDRV.*)$/\1\2 \1AAE\2/p' \
     -e "s/^(_\\\$s7SwiftUI17EnvironmentValuesV)(($env).*)\$/\1\2 \1AAE\2/p" \
-    -e 's/^(_\$s7SwiftUI5ColorV)(09_platformC0.*)$/\1\2 \1AAE\2/p' \
+    -e 's/^(_\$s7SwiftUI5ColorV)((09_platformC0|15_settingOpacity|9_adaptive).*)$/\1\2 \1AAE\2/p' \
     -e 's/^(_\$s7SwiftUI12_GraphInputsV)((04viewC9HostIdiom|33allowsSolariumInCompatibilityApps).*)$/\1\2 \1AAE\2/p' "$out/defined" >> "$out/aliases"
+# OpenRenderBox's display list class is Apple's RBDisplayList: AppKit's drawables name the requirement with it.
+for s in Tj Tq; do
+    d='_$s7SwiftUI16PlatformDrawableP14drawForTesting2inySo'
+    if grep -qxF "${d}14ORBDisplayListC_tF$s" "$out/defined"; then
+        echo "${d}14ORBDisplayListC_tF$s ${d}13RBDisplayListC_tF$s" >> "$out/aliases"
+    fi
+done
+# AttributeGraph's C functions as the cache frameworks import them; Compute names its own IAG*.
+ag="$root/tools/attributegraph.exports"
+: > "$out/agexports"
+while read -r sym; do
+    case $sym in ''|'#'*) continue ;; esac
+    if grep -qx "_I${sym#_}" "$out/defined"; then
+        echo "_I${sym#_} $sym" >> "$out/aliases"
+        echo "$sym" >> "$out/agexports"
+    fi
+done < "$ag"
 # -not_for_dyld_shared_cache: the objects carry interposing tuples, which ld refuses for an install name in /System.
 # TARGET (for example x86_64-apple-macosx26.0) cross-builds: the links below must not take the host's architecture,
 # and libswiftDemangle of the Command Line Tools has only the host's, so the SDK's stub comes first.
@@ -45,7 +63,6 @@ swiftc ${TARGET:+-target "$TARGET"} $lib -emit-library -o "$F/Versions/A/SwiftUI
     -L "$(xcode-select -p)/usr/lib" -lswiftDemangle -lAccessibility -lMobileGestalt
 # what Apple's SwiftUICore (loaded for AppKit) asks of SwiftUI.framework: a separate image, so that its references
 # bind to Apple's core and not to ours.  SwiftUICore lets the client named SwiftUI link it.
-root=$(cd "$(dirname "$0")/.." && pwd)
 swiftc ${TARGET:+-target "$TARGET"} -c -O -parse-as-library -module-name PearAppleGlue -I "$root/upstream/SwiftUI/AppleGlue" \
     -o "$out/glue.o" "$root/upstream/SwiftUI/AppleGlue/Glue.swift"
 # a bundle: ld takes -client_name only for bundles and programs
@@ -53,6 +70,19 @@ clang ${TARGET:+-target "$TARGET"} -bundle -o "$F/Versions/A/libPearAppleGlue.dy
     -L "$(xcrun --show-sdk-path)/usr/lib/swift" -F "$(xcrun --show-sdk-path)/System/Library/Frameworks" \
     -Wl,-client_name,SwiftUI -framework SwiftUICore -framework Foundation
 codesign -f -s - "$F/Versions/A/libPearAppleGlue.dylib"
+# AttributeGraph.framework for those imports: AppKit hands graph values from our SwiftUICore to these functions, so
+# they must be the same graph.  It goes in only together with ours as SwiftUICore, so it is kept out of <out-dir> itself:
+# with DYLD_FRAMEWORK_PATH there, Apple's SwiftUICore would load it too and crash.
+A="$out/core/AttributeGraph.framework"
+mkdir -p "$A/Versions/A"
+echo 'static const int pear_attributegraph __attribute__((used)) = 0;' > "$out/ag.c"
+clang ${TARGET:+-target "$TARGET"} -dynamiclib -o "$A/Versions/A/AttributeGraph" "$out/ag.c" -isysroot "$(xcrun --show-sdk-path)" \
+    -install_name /System/Library/PrivateFrameworks/AttributeGraph.framework/Versions/A/AttributeGraph \
+    -current_version 7.0 -compatibility_version 1.0 -Wl,-not_for_dyld_shared_cache \
+    -Wl,-reexport_library,"$F/Versions/A/SwiftUI"
+ln -sfh A "$A/Versions/Current"
+ln -sf Versions/Current/AttributeGraph "$A/AttributeGraph"
+codesign -f -s - "$A/Versions/A/AttributeGraph"
 ln -sfh A "$F/Versions/Current"
 ln -sf Versions/Current/SwiftUI "$F/SwiftUI"
 # the resources of the packages (materials, strings) where Bundle(identifier: "org.pearos.SwiftUI") finds them
