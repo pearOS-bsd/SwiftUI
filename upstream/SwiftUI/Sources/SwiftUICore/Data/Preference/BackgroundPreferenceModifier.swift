@@ -26,6 +26,15 @@ public struct _BackgroundPreferenceModifier<Key, Background>: ViewModifier, Mult
         inputs: _ViewInputs,
         body: @escaping (_Graph, _ViewInputs) -> _ViewOutputs
     ) -> _ViewOutputs {
+        makeView(modifier: modifier, inputs: inputs, behind: true, body: body)
+    }
+
+    nonisolated static func makeView(
+        modifier: _GraphValue<Self>,
+        inputs: _ViewInputs,
+        behind: Bool,
+        body: @escaping (_Graph, _ViewInputs) -> _ViewOutputs
+    ) -> _ViewOutputs {
         var inputs = inputs
         let isAsked = inputs.preferences.contains(Key.self)
         inputs.preferences.add(Key.self)
@@ -39,7 +48,7 @@ public struct _BackgroundPreferenceModifier<Key, Background>: ViewModifier, Mult
             alignment: modifier[offset: { .of(&$0.alignment) }].value,
             inputs: inputs,
             body: body,
-            flipOrder: true
+            flipOrder: behind
         )
         // Nobody above asked for the key: it stops here.
         if !isAsked {
@@ -55,5 +64,63 @@ private struct BackgroundFromPreference<Key, Background>: Rule where Key: Prefer
 
     var value: Background {
         modifier.transform(keyValue ?? Key.defaultValue)
+    }
+}
+
+// MARK: - _OverlayPreferenceModifier
+
+struct _OverlayPreferenceModifier<Key, Overlay>: ViewModifier, MultiViewModifier, PrimitiveViewModifier where Key: PreferenceKey, Overlay: View {
+    var front: _BackgroundPreferenceModifier<Key, Overlay>
+
+    nonisolated static func _makeView(
+        modifier: _GraphValue<Self>,
+        inputs: _ViewInputs,
+        body: @escaping (_Graph, _ViewInputs) -> _ViewOutputs
+    ) -> _ViewOutputs {
+        _BackgroundPreferenceModifier.makeView(
+            modifier: modifier[offset: { .of(&$0.front) }],
+            inputs: inputs,
+            behind: false,
+            body: body
+        )
+    }
+}
+
+// MARK: - View + preference values
+
+@available(SwiftUI_v1_0, *)
+extension View {
+    /// Puts a view made from the value of `key` behind this view.
+    nonisolated public func backgroundPreferenceValue<Key, T>(
+        _ key: Key.Type = Key.self,
+        @ViewBuilder _ transform: @escaping (Key.Value) -> T
+    ) -> some View where Key: PreferenceKey, T: View {
+        modifier(_BackgroundPreferenceModifier<Key, T>(alignment: .center, transform: transform))
+    }
+
+    @_disfavoredOverload
+    nonisolated public func backgroundPreferenceValue<Key, T>(
+        _ key: Key.Type = Key.self,
+        alignment: Alignment = .center,
+        @ViewBuilder _ transform: @escaping (Key.Value) -> T
+    ) -> some View where Key: PreferenceKey, T: View {
+        modifier(_BackgroundPreferenceModifier<Key, T>(alignment: alignment, transform: transform))
+    }
+
+    /// Puts a view made from the value of `key` in front of this view.
+    nonisolated public func overlayPreferenceValue<Key, T>(
+        _ key: Key.Type = Key.self,
+        @ViewBuilder _ transform: @escaping (Key.Value) -> T
+    ) -> some View where Key: PreferenceKey, T: View {
+        modifier(_OverlayPreferenceModifier<Key, T>(front: .init(alignment: .center, transform: transform)))
+    }
+
+    @_disfavoredOverload
+    nonisolated public func overlayPreferenceValue<Key, T>(
+        _ key: Key.Type = Key.self,
+        alignment: Alignment = .center,
+        @ViewBuilder _ transform: @escaping (Key.Value) -> T
+    ) -> some View where Key: PreferenceKey, T: View {
+        modifier(_OverlayPreferenceModifier<Key, T>(front: .init(alignment: alignment, transform: transform)))
     }
 }
