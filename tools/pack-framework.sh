@@ -26,19 +26,28 @@ sed -n 's/^\(_\$s7SwiftUI[0-9][0-9]*[A-Za-z0-9_]*[VOC]\)AAE\(.*\)$/\1AAE\2 \1\2/
     awk 'NR==FNR { have[$1]=1; next } !($2 in have) && !seen[$2]++' "$out/defined" - > "$out/aliases"
 # And the other way round: Apple declares these in extensions, so their mangled names carry the extension mark where
 # ours do not.
-env='18_systemAccentValue|19_defaultAccentColor|21isLowPowerModeEnabled|24windowBackgroundIsOpaque|20backgroundGroupLevel'
+env='40materialEffectContainerTintConfiguration|18_systemAccentValue|19_defaultAccentColor|21isLowPowerModeEnabled|24windowBackgroundIsOpaque|20backgroundGroupLevel'
 env="$env|31accessibilityPrefersOnOffLabels|16glassColorScheme|10glassFrost|14glassDiffusion|11isIdentical|8override|21materialBackdropProxy"
 sed -nE -e 's/^(_\$s7SwiftUI23PlatformColorDefinitionC.*AA0D0V)(11ResolvedHDRV.*)$/\1\2 \1AAE\2/p' \
     -e "s/^(_\\\$s7SwiftUI17EnvironmentValuesV)(($env).*)\$/\1\2 \1AAE\2/p" \
     -e 's/^(_\$s7SwiftUI5ColorV)((09_platformC0|15_settingOpacity|9_adaptive).*)$/\1\2 \1AAE\2/p' \
     -e 's/^(_\$s7SwiftUI12_GraphInputsV)((04viewC9HostIdiom|33allowsSolariumInCompatibilityApps).*)$/\1\2 \1AAE\2/p' "$out/defined" >> "$out/aliases"
-# OpenRenderBox's display list class is Apple's RBDisplayList: AppKit's drawables name the requirement with it.
-for s in Tj Tq; do
-    d='_$s7SwiftUI16PlatformDrawableP14drawForTesting2inySo'
-    if grep -qxF "${d}14ORBDisplayListC_tF$s" "$out/defined"; then
-        echo "${d}14ORBDisplayListC_tF$s ${d}13RBDisplayListC_tF$s" >> "$out/aliases"
-    fi
-done
+# Apple declares these types and members in extensions: every name that mentions one carries the extension mark.
+# (Color.ResolvedHDR also appears with Color written as a substitution.)  And Apple's name for OpenRenderBox's
+# display list class is RBDisplayList: AppKit's drawables name their requirements with it.
+awk 'pass == 1 { taken[$1] = 1; next }
+    pass == 2 { taken[$2] = 1; next }
+    {
+        n = $1
+        gsub(/V11ResolvedHDRV/, "VAAE11ResolvedHDRV", n)
+        gsub(/4FontV8ResolvedV/, "4FontVAAE8ResolvedV", n)
+        gsub(/4FontV7default/, "4FontVAAE7default", n)
+        gsub(/4FontV7resolve2inAC8ResolvedV/, "4FontVAAE7resolve2inAcAE8ResolvedV", n)
+        gsub(/5ColorV10resolveHDR2inAC08ResolvedE0V/, "5ColorV10resolveHDR2inAcAE08ResolvedE0V", n)
+        if (n ~ /16PlatformDrawable(P14drawForTesting|ContentV4draw)/) gsub(/14ORBDisplayListC/, "13RBDisplayListC", n)
+        if (n != $1 && !(n in taken)) { taken[n] = 1; print $1, n }
+    }' pass=1 "$out/defined" pass=2 "$out/aliases" pass=3 "$out/defined" > "$out/aliases.ext"
+cat "$out/aliases.ext" >> "$out/aliases"
 # AttributeGraph's C functions as the cache frameworks import them; Compute names its own IAG*.
 ag="$root/tools/attributegraph.exports"
 : > "$out/agexports"
