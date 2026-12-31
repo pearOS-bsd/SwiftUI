@@ -39,12 +39,24 @@ func rounded(_ value: CGFloat) -> Int { Int(value.rounded()) }
 /// The window as the screen shows it, one pixel per point, from its top left corner.
 func shot(_ name: String, of window: NSWindow) -> NSBitmapImageRep {
     let path = "\(shots)/\(section)-\(name).png"
-    let task = Process()
-    task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
-    task.arguments = ["-x", "-o", "-l\(window.windowNumber)", path]
-    try! task.run()
-    task.waitUntilExit()
-    return NSBitmapImageRep(data: try! Data(contentsOf: URL(fileURLWithPath: path)))!
+    func capture(_ arguments: [String]) -> Data? {
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        task.arguments = arguments + [path]
+        try! task.run()
+        task.waitUntilExit()
+        return try? Data(contentsOf: URL(fileURLWithPath: path))
+    }
+    try? FileManager.default.removeItem(atPath: path)
+    if let data = capture(["-x", "-o", "-l\(window.windowNumber)"]) {
+        return NSBitmapImageRep(data: data)!
+    }
+    // pearOS does not capture one window yet: the screen, cut to the window's frame
+    let screen = NSBitmapImageRep(data: capture(["-x"])!)!
+    let scale = CGFloat(screen.pixelsWide) / NSScreen.screens[0].frame.width
+    let frame = window.frame
+    let cut = CGRect(x: frame.minX, y: NSScreen.screens[0].frame.maxY - frame.maxY, width: frame.width, height: frame.height)
+    return NSBitmapImageRep(cgImage: screen.cgImage!.cropping(to: cut.applying(CGAffineTransform(scaleX: scale, y: scale)))!)
 }
 
 func pixel(_ image: NSBitmapImageRep, _ window: NSWindow, _ point: CGPoint) -> (Double, Double, Double) {
@@ -77,6 +89,11 @@ func key(_ code: CGKeyCode) {
 /// Moves the real pointer: down at `from`, over to `to`, up.
 func drag(_ window: NSWindow, from: CGPoint, to: CGPoint) {
     let a = screenPoint(window, from), b = screenPoint(window, to)
+    // EFFECTS_HAND: something outside moves the pointer (pearOS: events an application posts do not start a drag)
+    if ProcessInfo.processInfo.environment["EFFECTS_HAND"] != nil {
+        fputs("drag \(rounded(a.x)) \(rounded(a.y)) \(rounded(b.x)) \(rounded(b.y))\n", stderr)
+        return
+    }
     DispatchQueue.global().async {
         func post(_ type: CGEventType, _ point: CGPoint) {
             CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .left)?.post(tap: .cghidEventTap)
@@ -338,14 +355,23 @@ final class Drops: DropDelegate {
     }
 }
 
+/// How often the data of an `onDrag` was asked for.
+var asks = 0
+
 struct DragSection: View {
+    // the data names it: does a drag after a change of state get new data?
+    @State private var version = 1
+
     var body: some View {
-        HStack(spacing: 20) {
+        // read here, so that a change updates the view
+        let named = version
+        return HStack(spacing: 20) {
             VStack(spacing: 20) {
                 Color.green.frame(width: 100, height: 80).draggable("by draggable")
                 Color.yellow.frame(width: 100, height: 80).onDrag {
-                    say("onDrag asked")
-                    return NSItemProvider(object: "by onDrag" as NSString)
+                    asks += 1
+                    say("onDrag asked \(asks)")
+                    return NSItemProvider(object: "by onDrag, version \(named), asked \(asks)" as NSString)
                 }
             }
             Color.gray.frame(width: 120, height: 180).onDrop(of: [.plainText], delegate: Drops())
@@ -362,7 +388,10 @@ struct DragSection: View {
             steps([{ drag(mainWindow, from: green, to: blue) }, {}, {}, { say("-") },
                    { drag(mainWindow, from: yellow, to: blue) }, {}, {}, { say("-") },
                    { drag(mainWindow, from: yellow, to: gray) }, {}, {}, { say("-") },
-                   { drag(mainWindow, from: green, to: gray) }, {}, {}])
+                   { drag(mainWindow, from: green, to: gray) }, {}, {}, { say("-") },
+                   { drag(mainWindow, from: yellow, to: blue) }, {}, {}, { say("-"); version = 2 },
+                   { drag(mainWindow, from: yellow, to: blue) }, {}, {}, { say("-") },
+                   { drag(mainWindow, from: yellow, to: blue) }, {}, {}])
         }
     }
 }

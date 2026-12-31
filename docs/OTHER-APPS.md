@@ -64,9 +64,21 @@ attributes, bounds, pixels), glass of a container, search tokens, `draggable` / 
 `fileExporter` (panel, its button and the written file), `SidebarCommands` and `windowShouldClose`.  The test moves the
 real pointer.
 
-The last full run (2026-12-30): all sections printed what Apple's printed, except `split` (the toolbar's sidebar button
-is missing and the hidden column leaves the split view) and `drag` (ours was asked for the `onDrag` item once more).
-No drop was performed in that run, on either side; an earlier run performed the drops of `draggable` and `onDrag` on a
-`dropDestination` with the same result on both.  The drop delegate was only seen to validate, enter and exit.
+On the Mac VM (2026-12-30) all sections printed what Apple's printed, except `split` (the toolbar's sidebar button is
+missing and the hidden column leaves the split view).  Events posted by the program do not perform drops reliably
+there, so drag and drop is judged on pearOS.
+
+On pearOS (private VM, 2026-12-31; the programs built on the Mac, our SwiftUI as the system one):
+
+- `text`, `glass`, `tokens`, `commands`, `rest`, `rest-scenes` and `rest-apps` print what Apple's printed on the Mac.
+  (`text` counts one dark unit less, with Apple's SwiftUI on pearOS too.)
+- `drag`, with the pointer moved from outside over VNC (`EFFECTS_HAND=1` prints the points and posts nothing): the drops
+  of `draggable` and `onDrag`, on `dropDestination` and on a drop delegate (validate, enter, perform), are those of
+  Apple's SwiftUI on the same system.  `onDrag` is asked for its item once and again only after the view was updated,
+  as Apple's.
+- `export` fails with both SwiftUIs: the open and save panel service crashes (`com.apple.appkit.xpc`), so there is no
+  sheet.
+- `split` differs as on the Mac.  `pinch` and `swipe` were not run: nothing here can move two fingers.
+- `screencapture -l` does not capture one window on pearOS yet; the test cuts the window out of the screen.
 - `inspectorColumnWidth` takes effect one frame after the column appears.
 - The interface emission step of the CI needs Xcode (module `Testing`); it was not run on the Mac VM.

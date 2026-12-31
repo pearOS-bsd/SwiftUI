@@ -19,12 +19,17 @@ private struct ProviderDragModifier<Preview: View>: ViewModifier {
     @State private var source = DragSource()
 
     func body(content: Content) -> some View {
-        content
+        // an update of the view may change what `data` gives
+        source.provider = nil
+        return content
             .background(DragSourceView(source: source))
             .simultaneousGesture(DragGesture(minimumDistance: 4).onChanged { _ in
                 MainActor.assumeIsolated {
-                    guard !source.dragging else { return }
-                    source.begin(data(), image: image())
+                    source.begin({
+                        let provider = source.provider ?? data()
+                        source.provider = provider
+                        return provider
+                    }, image: image)
                 }
             })
     }
