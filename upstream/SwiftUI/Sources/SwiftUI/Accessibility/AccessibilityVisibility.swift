@@ -12,7 +12,7 @@ public import SwiftUICore
 // MARK: - View + AccessibilityVisibility
 
 extension View {
-    func accessibilityDisabled() -> some View {
+    nonisolated public func accessibilityDisabled() -> some View {
         modifier(DisableAccessibilityNodesModifier())
             .environment(\.accessibilityEnabled, false)
     }
