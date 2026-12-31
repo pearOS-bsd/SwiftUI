@@ -44,6 +44,23 @@ private func catalog(named name: String) -> AnyObject? {
     return cls.perform(selector, with: bundle)?.takeUnretainedValue()
 }
 
+// The catalogues of the named images of other bundles (Assets.car), one for each bundle.
+private nonisolated(unsafe) var bundleCatalogs: [String: AnyObject] = [:]
+private let bundleCatalogLock = NSLock()
+
+private func catalog(of bundle: Bundle) -> AnyObject? {
+    bundleCatalogLock.lock()
+    defer { bundleCatalogLock.unlock() }
+    if let catalog = bundleCatalogs[bundle.bundlePath] { return catalog }
+    _ = dlopen("/System/Library/PrivateFrameworks/CoreUI.framework/CoreUI", RTLD_LAZY)
+    let selector = NSSelectorFromString("defaultUICatalogForBundle:")
+    guard let cls = NSClassFromString("CUICatalog") as AnyObject?,
+          let catalog = cls.perform(selector, with: bundle)?.takeUnretainedValue()
+    else { return nil }
+    bundleCatalogs[bundle.bundlePath] = catalog
+    return catalog
+}
+
 // Immutable after initialisation.
 private nonisolated(unsafe) let publicCatalog = catalog(named: "CoreGlyphs")
 private nonisolated(unsafe) let privateCatalog = catalog(named: "CoreGlyphsPrivate")
@@ -68,7 +85,8 @@ private func rgba(_ image: CGImage) -> CGImage? {
 }
 
 extension Image.NamedImageProvider {
-    /// The symbol as a template bitmap of the glyph's alignment rectangle, with the layout metrics of the glyph.
+    /// A symbol of the system or of a bundle's asset catalogue as a template bitmap of the glyph's alignment rectangle,
+    /// with the layout metrics of the glyph.  (DesignLibrary keeps the chevrons of pop-up buttons this way.)
     func resolveSystemSymbol(in context: ImageResolutionContext) -> Image.Resolved? {
         let environment = context.environment
         let traits = context.textStyle?.fontTraits(in: environment)
@@ -81,7 +99,12 @@ extension Image.NamedImageProvider {
         let scale = environment.displayScale
         let direction = environment.layoutDirection == .rightToLeft ? 4 : 5 // CUILayoutDirection
         for location in [self.location, backupLocation].compactMap({ $0 }) {
-            guard let catalog = location == .system ? publicCatalog : location == .privateSystem ? privateCatalog : nil,
+            let found: AnyObject? = switch location {
+            case .system: publicCatalog
+            case .privateSystem: privateCatalog
+            case let .bundle(bundle): catalog(of: bundle)
+            }
+            guard let catalog = found,
                   let (lookup, selector) = method(
                       catalog,
                       "namedVectorGlyphWithName:scaleFactor:deviceIdiom:layoutDirection:glyphSize:glyphWeight:glyphPointSize:appearanceName:locale:",

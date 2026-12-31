@@ -20,6 +20,9 @@ let cases: [(String, AnyView)] = [
     ("resizable", AnyView(Image(systemName: "star").resizable().frame(width: 40, height: 40))),
     ("label", AnyView(Label("Trash", systemImage: "trash"))),
     ("button", AnyView(Button {} label: { Image(systemName: "plus") })),
+    // A symbol of another bundle's asset catalogue (the chevrons AppKit's pop-up buttons draw).
+    ("bundle-popup", AnyView(Image("chevron.popup", bundle: Bundle(path: "/System/Library/PrivateFrameworks/DesignLibrary.framework")))),
+    ("bundle-pulldown", AnyView(Image("chevron.pulldown", bundle: Bundle(path: "/System/Library/PrivateFrameworks/DesignLibrary.framework")))),
     ("unknown", AnyView(Image(systemName: "no.such.symbol"))),
 ]
 
