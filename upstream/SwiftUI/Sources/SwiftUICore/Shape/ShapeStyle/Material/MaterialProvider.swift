@@ -314,8 +314,10 @@ extension Material {
                     ))
                 case let .chameleon(chameleon):
                     .chameleonColor(fallback: chameleon.fallbackColor, filters: chameleon.filters.compactMap(\.graphicsFilter))
-                // Glass and distance field layers are not drawn yet.
-                case .glass, .sdfLayer:
+                case let .sdfLayer(layer):
+                    Material.Layer.distanceFieldContent(layer)
+                // The older glass layers are not drawn yet.
+                case .glass:
                     .color(Color.Resolved(linearRed: 0, linearGreen: 0, linearBlue: 0, opacity: 0))
                 }
             }
@@ -346,6 +348,17 @@ extension Material {
                 visitor.visit(layer: Layer.Wrapper(layer: layer))
             }
         }
+    }
+}
+
+@available(SwiftUI_v6_0, *)
+extension Material.Layer {
+    fileprivate static func distanceFieldContent(_ layer: SDFLayer) -> DisplayList.Content.Value {
+        #if canImport(QuartzCore) && canImport(ObjectiveC)
+        .platformLayer(SDFLayerFactory(root: layer, cornerRadius: 0))
+        #else
+        .color(Color.Resolved(linearRed: 0, linearGreen: 0, linearBlue: 0, opacity: 0))
+        #endif
     }
 }
 
