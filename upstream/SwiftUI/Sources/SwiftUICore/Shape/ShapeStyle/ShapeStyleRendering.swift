@@ -570,14 +570,33 @@ package struct _ShapeStyle_RenderedShape {
     }
 
     private mutating func render(material: Material.ResolvedMaterial) {
-        let bounds = bounds
+        var bounds = bounds
+        // A distance field layer takes the shape itself (its own frame and corner radius) and is not clipped:
+        // the glass draws outside the shape.
+        var rounded: (rect: CGRect, radius: CGFloat)?
+        if case let .path(path, _) = shape {
+            switch path.storage {
+            case let .rect(rect): rounded = (rect, 0)
+            case let .ellipse(rect): rounded = (rect, min(rect.width, rect.height) / 2)
+            case let .roundedRect(value):
+                rounded = (value.rect, min(value.cornerSize.width, min(value.rect.width, value.rect.height) / 2))
+            default: break
+            }
+        }
         var layers = MaterialLayers(
             size: bounds.size,
             version: item.version,
             contentSeed: contentSeed,
             options: options
         )
+        layers.cornerRadius = rounded?.radius ?? 0
         material.visitLayers(&layers)
+        if layers.hasDistanceField, let rounded, rounded.rect != bounds {
+            bounds = rounded.rect
+            layers = MaterialLayers(size: bounds.size, version: item.version, contentSeed: contentSeed, options: options)
+            layers.cornerRadius = rounded.radius
+            material.visitLayers(&layers)
+        }
         let value: DisplayList.Item.Value
         switch layers.items.count {
         case 0: value = .empty
@@ -590,7 +609,9 @@ package struct _ShapeStyle_RenderedShape {
             identity: .none,
             version: item.version
         )
-        if case let .path(path, fillStyle) = shape, interpolatorData == nil {
+        if layers.hasDistanceField {
+            item.value = .effect(.identity, DisplayList(materialItem))
+        } else if case let .path(path, fillStyle) = shape, interpolatorData == nil {
             item.value = .effect(.clip(path, fillStyle), DisplayList(materialItem))
         } else {
             render(color: .white)
@@ -1395,8 +1416,19 @@ private struct MaterialLayers: MaterialLayerVisitor {
     var items: [DisplayList.Item] = []
     var needsBackdrop: Bool = false
 
+    var cornerRadius: CGFloat = 0
+    var hasDistanceField: Bool = false
+
     mutating func visit<L: MaterialLayer>(layer: L) {
-        let content = layer.content
+        var content = layer.content
+        #if canImport(QuartzCore) && canImport(ObjectiveC)
+        if case let .platformLayer(factory) = content, #available(SwiftUI_v6_0, *), var distanceField = factory as? SDFLayerFactory {
+            distanceField.cornerRadius = cornerRadius
+            content = .platformLayer(distanceField)
+            hasDistanceField = true
+            needsBackdrop = true
+        }
+        #endif
         switch content {
         case .backdrop, .chameleonColor:
             needsBackdrop = true
