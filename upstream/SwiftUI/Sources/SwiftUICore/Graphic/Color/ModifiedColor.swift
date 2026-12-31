@@ -44,6 +44,15 @@ extension Color {
         Color(provider: OpacityColor(base: self, opacity: opacity))
     }
 
+    // MARK: - Names DesignLibrary uses
+
+    /// Apple's color that a material adjusts to what is behind it. Ours has no
+    /// such material treatment, so it is the color itself.
+    @_spi(ForSwiftUIOnly)
+    public var _adaptive: Color {
+        self
+    }
+
     // MARK: - HierarchicalOpacityColor [6.4.41]
 
     private struct HierarchicalOpacityColor: ColorProvider, CustomStringConvertible {
