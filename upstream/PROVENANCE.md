@@ -66,6 +66,8 @@ observed on macOS, not Apple files.
 * The Swift and clang module of the core is called `SwiftUIKernel` (sources keep `import SwiftUICore` through
   `-module-alias`; product name and ABI module name `SwiftUI` unchanged): Apple's AppKit imports a module named
   `SwiftUICore`, and a module of ours with that name breaks every build that imports AppKit.
+* `Compute/Package.swift`: on Apple platforms the ABI module name of `Compute` is `AttributeGraph`, Apple's, because
+  AppKit and the SwiftUI cache frameworks import those names.
 * `Integration/LegacyPreviewProvider.swift` and `CSwiftUI/Util/PreviewProvider.m` removed, and the Xcode `#Preview`
   initialiser in `PreviewShims.swift`: they adapt these views to Apple's SwiftUI, which cannot exist once this module
   is `SwiftUI`.
