@@ -359,6 +359,22 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
         )
         // TODO
         super.init(frame: .zero)
+        finishInit()
+    }
+
+    /// The private form that decodes nothing from the coder.
+    public init?(coder: NSCoder, rootView: Content) {
+        self._rootView = rootView
+        Update.begin()
+        self.viewGraph = ViewGraph(
+            rootViewType: ModifiedContent<Content, HitTestBindingModifier>.self
+        )
+        super.init(frame: .zero)
+        finishInit()
+    }
+
+    /// What both initializers do once the view exists.  It ends the update they began.
+    private func finishInit() {
         eventBindingManager.addForwardedEventDispatcher(KeyEventDispatcher())
         appendViewGraphFeatures()
         initializeViewGraph()

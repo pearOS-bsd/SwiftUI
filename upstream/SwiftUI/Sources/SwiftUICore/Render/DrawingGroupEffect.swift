@@ -171,6 +171,11 @@ extension View {
 
 @available(SwiftUI_v2_0, *)
 extension _DrawingGroupEffect {
+    public var rendersAsynchronously: Bool {
+        get { rasterizationOptions.rendersAsynchronously }
+        set { rasterizationOptions.rendersAsynchronously = newValue }
+    }
+
     package var _rendersAsynchronously: Bool {
         get { rasterizationOptions.rendersAsynchronously }
         set { rasterizationOptions.rendersAsynchronously = newValue }

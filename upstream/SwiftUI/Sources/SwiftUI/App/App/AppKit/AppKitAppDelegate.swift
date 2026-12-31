@@ -155,6 +155,13 @@ class AppDelegate: NSResponder, NSApplicationDelegate {
         }
     }
 
+    /// `dismissWindow(id:)`: closes the windows of the scene.
+    func dismissWindow(id: String) {
+        for entry in windows where entry.id == .string(id) {
+            entry.controller.window?.performClose(nil)
+        }
+    }
+
     /// `openWindow(id:)`: a `Window` scene has one window, which comes to the front; a window group gets a new one.
     func openWindow(id: String) -> Bool {
         guard let item = graph.rootSceneList?.items.first(where: { $0.id == .string(id) }) else { return false }

@@ -18,12 +18,12 @@
 ///
 /// Use this when you need conditional views based on input parameters like
 /// environment values, interface idioms, or view context properties.
-package struct StaticIf<Predicate, TrueBody, FalseBody> where Predicate: ViewInputPredicate {
+public struct StaticIf<Predicate, TrueBody, FalseBody> {
     package var trueBody: TrueBody
     package var falseBody: FalseBody
 }
 
-extension StaticIf: PrimitiveView, View where TrueBody: View, FalseBody: View {
+extension StaticIf: PrimitiveView, View where Predicate: ViewInputPredicate, TrueBody: View, FalseBody: View {
     /// Creates a new instance that statically selects between two views based on a predicate type.
     ///
     /// - Parameters:
@@ -41,7 +41,7 @@ extension StaticIf: PrimitiveView, View where TrueBody: View, FalseBody: View {
     ///   - predicate: The predicate instance used to evaluate against view inputs.
     ///   - then: A closure that returns the view to display when the predicate evaluates to `true`.
     ///   - else: A closure that returns the view to display when the predicate evaluates to `false`.
-    package init(_ predicate: Predicate, then: () -> TrueBody, else: () -> FalseBody) {
+    public init(_ predicate: Predicate, then: () -> TrueBody, else: () -> FalseBody) {
         trueBody = then()
         falseBody = `else`()
     }
@@ -68,7 +68,7 @@ extension StaticIf: PrimitiveView, View where TrueBody: View, FalseBody: View {
         falseBody = `else`()
     }
 
-    nonisolated package static func _makeView(view: _GraphValue<Self>, inputs: _ViewInputs) -> _ViewOutputs {
+    nonisolated public static func _makeView(view: _GraphValue<Self>, inputs: _ViewInputs) -> _ViewOutputs {
         if Predicate.evaluate(inputs: inputs.base) {
             TrueBody._makeView(view: view[offset: { .of(&$0.trueBody) }], inputs: inputs)
         } else {
@@ -76,7 +76,7 @@ extension StaticIf: PrimitiveView, View where TrueBody: View, FalseBody: View {
         }
     }
 
-    nonisolated package static func _makeViewList(view: _GraphValue<Self>, inputs: _ViewListInputs) -> _ViewListOutputs {
+    nonisolated public static func _makeViewList(view: _GraphValue<Self>, inputs: _ViewListInputs) -> _ViewListOutputs {
         if Predicate.evaluate(inputs: inputs.base) {
             TrueBody._makeViewList(view: view[offset: { .of(&$0.trueBody) }], inputs: inputs)
         } else {
@@ -84,7 +84,7 @@ extension StaticIf: PrimitiveView, View where TrueBody: View, FalseBody: View {
         }
     }
 
-    nonisolated package static func _viewListCount(inputs: _ViewListCountInputs) -> Int? {
+    nonisolated public static func _viewListCount(inputs: _ViewListCountInputs) -> Int? {
         if Predicate.evaluate(inputs: inputs.base) {
             TrueBody._viewListCount(inputs: inputs)
         } else {
@@ -93,7 +93,7 @@ extension StaticIf: PrimitiveView, View where TrueBody: View, FalseBody: View {
     }
 }
 
-extension StaticIf: PrimitiveViewModifier, ViewModifier where TrueBody: ViewModifier, FalseBody: ViewModifier {
+extension StaticIf: PrimitiveViewModifier, ViewModifier where Predicate: ViewInputPredicate, TrueBody: ViewModifier, FalseBody: ViewModifier {
     /// Creates a new modifier that statically applies one of two modifiers based on a predicate type.
     ///
     /// - Parameters:
@@ -138,7 +138,7 @@ extension StaticIf: PrimitiveViewModifier, ViewModifier where TrueBody: ViewModi
         falseBody = `else`()
     }
 
-    nonisolated package static func _makeView(modifier: _GraphValue<Self>, inputs: _ViewInputs, body: @escaping (_Graph, _ViewInputs) -> _ViewOutputs) -> _ViewOutputs {
+    nonisolated public static func _makeView(modifier: _GraphValue<Self>, inputs: _ViewInputs, body: @escaping (_Graph, _ViewInputs) -> _ViewOutputs) -> _ViewOutputs {
         if Predicate.evaluate(inputs: inputs.base) {
             TrueBody._makeView(modifier: modifier[offset: { .of(&$0.trueBody) }], inputs: inputs, body: body)
         } else {
@@ -146,7 +146,7 @@ extension StaticIf: PrimitiveViewModifier, ViewModifier where TrueBody: ViewModi
         }
     }
 
-    nonisolated package static func _makeViewList(modifier: _GraphValue<Self>, inputs: _ViewListInputs, body: @escaping (_Graph, _ViewListInputs) -> _ViewListOutputs) -> _ViewListOutputs {
+    nonisolated public static func _makeViewList(modifier: _GraphValue<Self>, inputs: _ViewListInputs, body: @escaping (_Graph, _ViewListInputs) -> _ViewListOutputs) -> _ViewListOutputs {
         if Predicate.evaluate(inputs: inputs.base) {
             TrueBody._makeViewList(modifier: modifier[offset: { .of(&$0.trueBody) }], inputs: inputs, body: body)
         } else {
@@ -154,7 +154,7 @@ extension StaticIf: PrimitiveViewModifier, ViewModifier where TrueBody: ViewModi
         }
     }
 
-    nonisolated package static func _viewListCount(inputs: _ViewListCountInputs, body: (_ViewListCountInputs) -> Int?) -> Int? {
+    nonisolated public static func _viewListCount(inputs: _ViewListCountInputs, body: (_ViewListCountInputs) -> Int?) -> Int? {
         if Predicate.evaluate(inputs: inputs.base) {
             TrueBody._viewListCount(inputs: inputs, body: body)
         } else {
@@ -165,13 +165,13 @@ extension StaticIf: PrimitiveViewModifier, ViewModifier where TrueBody: ViewModi
 
 // MARK: - StaticIf + Gesture
 
-extension StaticIf: PrimitiveGesture, Gesture where TrueBody: Gesture, FalseBody: Gesture, TrueBody.Value == FalseBody.Value {
+extension StaticIf: PrimitiveGesture, Gesture where Predicate: ViewInputPredicate, TrueBody: Gesture, FalseBody: Gesture, TrueBody.Value == FalseBody.Value {
     package init(_ predicate: Predicate.Type, then: () -> TrueBody, else: () -> FalseBody) {
         trueBody = then()
         falseBody = `else`()
     }
 
-    nonisolated package static func _makeGesture(
+    nonisolated public static func _makeGesture(
         gesture: _GraphValue<Self>,
         inputs: _GestureInputs
     ) -> _GestureOutputs<TrueBody.Value> {
@@ -182,7 +182,7 @@ extension StaticIf: PrimitiveGesture, Gesture where TrueBody: Gesture, FalseBody
         }
     }
 
-    package typealias Value = TrueBody.Value
+    public typealias Value = TrueBody.Value
 }
 
 extension View {
