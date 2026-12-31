@@ -361,7 +361,7 @@ final public class _ArchivedViewHost<Content, Delegate>: AnyArchivedViewHost, Vi
         viewGraph.incrementPhase()
     }
 
-    package func requestUpdate(after delay: Double) {
+    public func requestUpdate(after delay: Double) {
         if ignoreUpdateRequests {
             pendingIgnoredUpdates = true
         } else {

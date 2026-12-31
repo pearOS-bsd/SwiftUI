@@ -249,7 +249,7 @@ extension CAHostingLayer: EventBindingManagerDelegate {}
 @_spi(ForUIKitOnly)
 @_spi(ForAppKitOnly)
 extension CAHostingLayer: ViewRendererHost {
-    package func `as`<T>(_ type: T.Type) -> T? {
+    public func `as`<T>(_ type: T.Type) -> T? {
         if EventGraphHost.self == T.self {
             return unsafeBitCast(self as any EventGraphHost, to: T.self)
         } else if CALayer.self == T.self {
@@ -286,7 +286,7 @@ extension CAHostingLayer: ViewRendererHost {
         viewGraph.setSafeAreaInsets(insets)
     }
 
-    package func requestUpdate(after delay: Double) {
+    public func requestUpdate(after delay: Double) {
         guard Thread.isMainThread else {
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
@@ -345,11 +345,11 @@ extension CAHostingLayer: ViewRendererHost {
 // MARK: - CAHostingLayer + ViewGraphRenderDelegate
 
 extension CAHostingLayer: ViewGraphRenderDelegate {
-    package var renderingRootView: AnyObject {
+    public var renderingRootView: AnyObject {
         self
     }
 
-    package func updateRenderContext(_ context: inout ViewGraphRenderContext) {
+    public func updateRenderContext(_ context: inout ViewGraphRenderContext) {
         context.contentsScale = contentsScale
     }
 }
