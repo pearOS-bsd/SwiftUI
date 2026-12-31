@@ -253,6 +253,11 @@ extension CoreViewRepresentable {
                 CoreViewLayoutComputer<Self>(leaf: child, environment: inputs.environment)
             )
         }
+        // A hosting view made inside the represented view takes the bridge
+        // from its environment, and with it these inputs: that is how the
+        // `content` of a view modifier keeps its body there (Apple's
+        // `_makeView` makes the same call).
+        bridge.wrapOutputs(&outputs.preferences, inputs: inputs)
         return outputs
     }
 }

@@ -146,8 +146,12 @@ contents, and the WindowServer draws none of the three effects yet.  Not made: c
   ruler accessory of `NSTextView`, which the pearOS TextEdit removes on purpose (`apps/textedit-mac`, macOS 26 TextEdit
   has no such row).  With Apple's SwiftUICore the removal (a `dispatch_async`) runs before a later `-updateRuler` puts
   the accessory back, or AppKit restyles its scrollers afterwards; with ours the order is the other way round.
-* Still different: the selected segment of an alignment control has no blue plate.  AppKit's `LiftPortalView` hosts
-  `_ViewModifier_Content` in a second `_NSCoreHostingView`; with ours that view stays empty.
+* The selected segment of an alignment control had no blue plate: AppKit's `LiftPortalView` hosts
+  `_ViewModifier_Content<LiftPortalEffect>` in a second `_NSCoreHostingView`.  The body of `content` is a view input,
+  and it reaches the second graph through the `PreferenceBridge` of the representable's environment, which saves the
+  inputs in `wrapOutputs`.  Apple's `CoreViewRepresentable._makeView` calls it (Zword, SwiftUICore 26.7.2); ours did
+  not.  With the call the plate is drawn and follows the click, as with Apple's SwiftUICore (private pearOS VM).
+  The same call is still missing for the public `NSViewRepresentable` (`PlatformViewRepresentable`): not measured.
 
 ## What is left
 
@@ -157,7 +161,6 @@ contents, and the WindowServer draws none of the three effects yet.  Not made: c
   items, views only for platform views).  `CoreViewRepresentable`'s view responder has no user before that (AppKit's
   hosting views hit-test through their subviews), and `appendFeature(to:)` changes nothing for AppKit, which imports no
   `append` of the feature buffer.
-* The content of `LiftPortalView` (above).
 * No name of AppKit or DesignLibrary is missing.  `AttributeScopes.SwiftUIAttributes`' `alignment` and `lineHeight` are
   computed, not stored (the deployment target predates CoreText's types).
 
