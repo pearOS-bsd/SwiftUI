@@ -7,7 +7,8 @@
 
 // MARK: - ViewInputPredicate
 
-package protocol ViewInputPredicate {
+@available(SwiftUI_v1_0, *)
+public protocol ViewInputPredicate {
     static func evaluate(inputs: _GraphInputs) -> Bool
 
     static func evaluate(listInputs: _ViewListInputs) -> Bool

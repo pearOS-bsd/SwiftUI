@@ -193,14 +193,15 @@ extension View {
     ///
     /// - Parameters:
     ///   - predicate: The predicate type used to evaluate against view inputs.
-    ///   - trueModifier: A closure that takes the current view and returns a modified view when the predicate evaluates to true.
+    ///   - then: A closure that takes the current view and returns a modified view when the predicate evaluates to true.
     /// - Returns: Either the modified view or the original view, depending on the predicate result.
-    package func staticIf<Predicate, TrueBody>(
+    @available(SwiftUI_v6_0, *)
+    nonisolated public func staticIf<Predicate, TrueBody>(
         _ predicate: Predicate.Type,
-        trueModifier: (Self) -> TrueBody
+        then: (Self) -> TrueBody
     ) -> some View where Predicate: ViewInputPredicate, TrueBody: View {
         StaticIf(predicate) {
-            trueModifier(self)
+            then(self)
         } else: {
             self
         }
