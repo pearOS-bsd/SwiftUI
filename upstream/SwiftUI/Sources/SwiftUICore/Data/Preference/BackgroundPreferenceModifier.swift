@@ -67,9 +67,9 @@ private struct BackgroundFromPreference<Key, Background>: Rule where Key: Prefer
     }
 }
 
-// MARK: - _OverlayPreferenceModifier
+// MARK: - _PreferenceOverlayLayer
 
-struct _OverlayPreferenceModifier<Key, Overlay>: ViewModifier, MultiViewModifier, PrimitiveViewModifier where Key: PreferenceKey, Overlay: View {
+struct _PreferenceOverlayLayer<Key, Overlay>: ViewModifier, MultiViewModifier, PrimitiveViewModifier where Key: PreferenceKey, Overlay: View {
     var front: _BackgroundPreferenceModifier<Key, Overlay>
 
     nonisolated static func _makeView(
@@ -112,7 +112,7 @@ extension View {
         _ key: Key.Type = Key.self,
         @ViewBuilder _ transform: @escaping (Key.Value) -> T
     ) -> some View where Key: PreferenceKey, T: View {
-        modifier(_OverlayPreferenceModifier<Key, T>(front: .init(alignment: .center, transform: transform)))
+        modifier(_PreferenceOverlayLayer<Key, T>(front: .init(alignment: .center, transform: transform)))
     }
 
     @_disfavoredOverload
@@ -121,6 +121,6 @@ extension View {
         alignment: Alignment = .center,
         @ViewBuilder _ transform: @escaping (Key.Value) -> T
     ) -> some View where Key: PreferenceKey, T: View {
-        modifier(_OverlayPreferenceModifier<Key, T>(front: .init(alignment: alignment, transform: transform)))
+        modifier(_PreferenceOverlayLayer<Key, T>(front: .init(alignment: alignment, transform: transform)))
     }
 }

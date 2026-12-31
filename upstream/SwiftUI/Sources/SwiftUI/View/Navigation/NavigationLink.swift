@@ -33,6 +33,11 @@ public struct NavigationLink<Label, Destination>: View where Label: View, Destin
         self.destination = destination
     }
 
+    init(label: Label, value: AnyHashable?) {
+        self.label = label
+        self.value = value
+    }
+
     public var body: some View {
         Button {
             if let value {

@@ -108,25 +108,38 @@ public struct NavigationSplitView<Sidebar, Content, Detail>: View where Sidebar:
     }
 
     @Environment(\.isSidebarFixed) private var isSidebarFixed
+    /// The user hid or showed the sidebar ("Toggle Sidebar") and the program keeps no visibility.
+    @State private var sidebarHidden = false
 
     public var body: some View {
-        _VariadicView.Tree(NavigationColumnReader { sidebarWidth in
+        // read here: the closures below run outside this body, where a read does not ask for an update
+        let hidden = sidebarHidden
+        return _VariadicView.Tree(NavigationColumnReader { sidebarWidth in
             _VariadicView.Tree(NavigationColumnReader { contentWidth in
-                PlatformSplitView(columns: columns(sidebarWidth, contentWidth))
+                PlatformSplitView(columns: columns(sidebarWidth, contentWidth, hidden), toggleSidebar: {
+                    if let visibility {
+                        let hidden = visibility.wrappedValue.kind == .detailOnly
+                        visibility.wrappedValue = hidden ? .all : .detailOnly
+                    } else {
+                        sidebarHidden.toggle()
+                    }
+                })
             }) { content }
         }) { sidebar }
     }
 
     private func columns(
         _ sidebarColumn: NavigationColumn,
-        _ contentColumn: NavigationColumn
+        _ contentColumn: NavigationColumn,
+        _ sidebarHidden: Bool
     ) -> [PlatformSplitView.Column] {
-        let kind = visibility?.wrappedValue.kind ?? .automatic
+        let kind = visibility?.wrappedValue.kind ?? (sidebarHidden ? .detailOnly : .automatic)
         let threeColumns = Content.self != EmptyView.self
         var columns: [PlatformSplitView.Column] = []
         // A fixed sidebar stays whatever the column visibility says.
         if isSidebarFixed || sidebarColumn.isFixed || (kind != .detailOnly && !(kind == .doubleColumn && threeColumns)) {
-            columns.append(.init(id: 0, view: sidebarColumn.view, width: sidebarColumn.width, isDetail: false))
+            // lists of the sidebar column take the sidebar style; a list's own style still wins
+            columns.append(.init(id: 0, view: AnyView(sidebarColumn.view.listStyle(.sidebar)), width: sidebarColumn.width, isDetail: false))
         }
         if threeColumns, kind != .detailOnly {
             columns.append(.init(id: 1, view: contentColumn.view, width: contentColumn.width, isDetail: false))
@@ -171,6 +184,7 @@ struct PlatformSplitView: NSViewRepresentable {
     }
 
     var columns: [Column]
+    var toggleSidebar: () -> Void
 
     /// Sizes measured on macOS 26.7: the sidebar is inset by 8 points, 140 wide
     /// inside, the content column 200; the detail column takes what is left.
@@ -182,6 +196,8 @@ struct PlatformSplitView: NSViewRepresentable {
         var columns: [Column] = []
         var hosts: [Int: NSHostingView<AnyView>] = [:]
         var shown: [Int] = []
+        /// The narrowest each column's content can be (its own minimum width frames), padding included.
+        var minimums: [Int: CGFloat] = [:]
 
         func splitView(_ splitView: NSSplitView, resizeSubviewsWithOldSize oldSize: NSSize) {
             place(in: splitView)
@@ -196,6 +212,8 @@ struct PlatformSplitView: NSViewRepresentable {
                 if !column.isDetail {
                     width = column.width?.ideal ?? (isSidebar ? PlatformSplitView.sidebarWidth : PlatformSplitView.contentWidth)
                     if isSidebar { width += PlatformSplitView.sidebarInset }
+                    // content narrower than its minimum would be centred and cut on both sides
+                    width = max(width, min(minimums[column.id] ?? 0, size.width / 2))
                 }
                 view.frame = NSRect(x: x, y: 0, width: max(0, width), height: size.height)
                 // No divider after the sidebar, one point after the content column.
@@ -207,7 +225,7 @@ struct PlatformSplitView: NSViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeNSView(context: Context) -> NSSplitView {
-        let view = NSSplitView()
+        let view = SidebarSplitView()
         view.isVertical = true
         view.dividerStyle = .thin
         view.delegate = context.coordinator
@@ -226,10 +244,12 @@ struct PlatformSplitView: NSViewRepresentable {
                     .padding(EdgeInsets(top: inset, leading: inset, bottom: inset, trailing: 0))
                     .environment(\.self, environment)
             )
-            if let host = coordinator.hosts[column.id] {
-                host.rootView = root
-            } else {
-                coordinator.hosts[column.id] = NSHostingView(rootView: root)
+            let host = coordinator.hosts[column.id] ?? NSHostingView(rootView: root)
+            host.rootView = root
+            coordinator.hosts[column.id] = host
+            if !column.isDetail {
+                let measure = NSHostingController(rootView: root)
+                coordinator.minimums[column.id] = measure.sizeThatFits(in: CGSize(width: 0, height: view.bounds.height)).width
             }
         }
         let ids = columns.map(\.id)
@@ -243,6 +263,61 @@ struct PlatformSplitView: NSViewRepresentable {
             }
         }
         coordinator.place(in: view)
+        if let view = view as? SidebarSplitView {
+            view.toggle = toggleSidebar
+            view.isSidebarShown = ids.contains(0)
+            DispatchQueue.main.async { SidebarToggle.retitle() }
+        }
+    }
+}
+
+// MARK: - The sidebar command
+
+/// The split view of a NavigationSplitView: `toggleSidebar:` of the responder chain, and what "Toggle Sidebar" finds.
+final class SidebarSplitView: NSSplitView {
+    var toggle: (() -> Void)?
+    var isSidebarShown = true
+
+    @objc func toggleSidebar(_ sender: Any?) {
+        toggle?()
+    }
+}
+
+@MainActor
+enum SidebarToggle {
+    static let title = "Show Sidebar"
+
+    static func find(in view: NSView) -> SidebarSplitView? {
+        if let split = view as? SidebarSplitView { return split }
+        for child in view.subviews {
+            if let split = find(in: child) { return split }
+        }
+        return nil
+    }
+
+    private static var current: SidebarSplitView? {
+        [NSApp.keyWindow, NSApp.mainWindow].compactMap { $0?.contentView }.lazy.compactMap { find(in: $0) }.first
+            ?? NSApp.windows.lazy.filter(\.isVisible).compactMap { $0.contentView.flatMap(find) }.first
+    }
+
+    static func perform() {
+        // our split view first: a window answers toggleSidebar: and does nothing with it
+        if let split = current {
+            split.toggle?()
+        } else {
+            NSApp.sendAction(NSSelectorFromString("toggleSidebar:"), to: nil, from: nil)
+        }
+    }
+
+    /// The menu item says what it will do, as AppKit titles it.
+    static func retitle() {
+        guard let split = current else { return }
+        let title = split.isSidebarShown ? "Hide Sidebar" : "Show Sidebar"
+        for menu in (NSApp.mainMenu?.items ?? []).compactMap(\.submenu) {
+            for item in menu.items where item.keyEquivalent == "s" && item.title.hasSuffix(" Sidebar") {
+                item.title = title
+            }
+        }
     }
 }
 #endif

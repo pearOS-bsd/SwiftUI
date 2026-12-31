@@ -172,6 +172,14 @@ public struct PPTTestCase {
         self.parameters = parameters
     }
 
+    public enum ScrollMode {
+        case oscillate
+    }
+
+    public func performScrollTest(_ proxy: ScrollViewProxy, scrollMode: ScrollMode) {
+        performScrollTest(proxy)
+    }
+
     public func startTest() {
         NSLog("PPT test %@ started", name.rawValue)
     }

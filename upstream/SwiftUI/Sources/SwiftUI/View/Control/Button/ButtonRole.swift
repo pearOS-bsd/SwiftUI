@@ -52,5 +52,5 @@ public struct ButtonRole: Equatable, Sendable {
         a.rawValue == b.rawValue
     }
 
-    private var rawValue: UInt8
+    var rawValue: UInt8
 }

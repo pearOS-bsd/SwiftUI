@@ -28,7 +28,7 @@ public struct TextProxy {
     /// - Returns: the size that the text view requires for the
     ///   given proposal.
     public func sizeThatFits(_ proposal: ProposedViewSize) -> CGSize {
-        _swiftUIUnimplementedFailure()
+        text.sizeThatFits(_ProposedSize(width: proposal.width, height: proposal.height))
     }
 }
 
@@ -196,6 +196,11 @@ extension Text {
 
         public var endIndex: Int { lines.endIndex }
 
+        package init(text: ResolvedStyledText, size: CGSize) {
+            (lines, isTruncated) = Self.typeset(text, size: size)
+            numberOfLines = lines.count
+        }
+
         public subscript(index: Int) -> Text.Layout.Line { lines[index] }
 
         // MARK: - Text.Layout.CharacterIndex
@@ -284,6 +289,19 @@ extension Text {
 
             private var _line: Text.Layout.Line.Line
 
+            private var runs: [Text.Layout.Run] = []
+
+            #if canImport(CoreText)
+            fileprivate init(line: CTLine, origin: CGPoint) {
+                _line = .ctLine(line, nil)
+                self.origin = origin
+                drawingOptions = .init()
+                runs = (CTLineGetGlyphRuns(line) as? [CTRun] ?? []).map {
+                    Text.Layout.Run(run: $0, lineOrigin: origin)
+                }
+            }
+            #endif
+
             @inline(__always)
             var attributedString: NSAttributedString? {
                 guard case let .nsLine(nSTextLineFragment) = _line else {
@@ -303,22 +321,39 @@ extension Text {
             }
 
             public var endIndex: Int {
-                _swiftUIUnimplementedFailure()
+                runs.count
             }
 
             public subscript(index: Int) -> Text.Layout.Run {
-                _swiftUIUnimplementedFailure()
+                runs[index]
             }
 
             /// The typographic bounds of the line.
             public var typographicBounds: Text.Layout.TypographicBounds {
-                _swiftUIUnimplementedFailure()
+                var bounds = Text.Layout.TypographicBounds()
+                bounds.origin = origin
+                #if canImport(CoreText)
+                if case let .ctLine(line, _) = _line {
+                    var ascent: CGFloat = 0, descent: CGFloat = 0, leading: CGFloat = 0
+                    bounds.width = CGFloat(CTLineGetTypographicBounds(line, &ascent, &descent, &leading))
+                    // as TextKit's line fragments have them (seen on macOS 26.7: 12.57/2.74 are 13/3, 19.34/4.22 are 19/5)
+                    (bounds.ascent, bounds.descent, bounds.leading) = (ascent.rounded(), descent.rounded(.up), leading)
+                }
+                #endif
+                return bounds
             }
 
             @_spi(Private)
             @available(SwiftUI_v6_0, *)
             public var characterRange: Range<Text.Layout.CharacterIndex> {
-                _swiftUIUnimplementedFailure()
+                var range = Range(uncheckedBounds: (Text.Layout.CharacterIndex(value: 0), Text.Layout.CharacterIndex(value: 0)))
+                #if canImport(CoreText)
+                if case let .ctLine(line, _) = _line {
+                    let characters = CTLineGetStringRange(line)
+                    range = .init(value: characters.location) ..< .init(value: characters.location + characters.length)
+                }
+                #endif
+                return range
             }
 
 //            package func characterRanges(runIndices: Range<Int>) -> _RangeSet<Text.Layout.CharacterIndex> {
@@ -332,7 +367,7 @@ extension Text {
             @_spi(Private)
             @available(SwiftUI_v6_0, *)
             public var paragraphLayoutDirection: LayoutDirection {
-                _swiftUIUnimplementedFailure()
+                runs.first?.layoutDirection ?? .leftToRight
             }
 
             public static func == (lhs: Text.Layout.Line, rhs: Text.Layout.Line) -> Bool {
@@ -355,6 +390,42 @@ extension Text {
             @available(SwiftUI_v6_0, *)
             public var lineOrigin: CGPoint
 
+            #if canImport(CoreText)
+            fileprivate var run: CTRun
+
+            fileprivate init(run: CTRun, lineOrigin: CGPoint) {
+                self.run = run
+                self.lineOrigin = lineOrigin
+            }
+
+            fileprivate var attributes: [NSAttributedString.Key: Any] {
+                CTRunGetAttributes(run) as? [NSAttributedString.Key: Any] ?? [:]
+            }
+
+            public static func == (lhs: Text.Layout.Run, rhs: Text.Layout.Run) -> Bool {
+                lhs.run === rhs.run && lhs.lineOrigin == rhs.lineOrigin
+            }
+            #endif
+
+            /// The bounds of some of the run's glyphs.
+            fileprivate func bounds(of indices: Range<Int>) -> Text.Layout.TypographicBounds {
+                var bounds = Text.Layout.TypographicBounds()
+                bounds.origin = lineOrigin
+                #if canImport(CoreText)
+                // a range of length zero means the whole run to CoreText
+                guard !indices.isEmpty else { return bounds }
+                let range = CFRange(location: indices.lowerBound, length: indices.count)
+                var ascent: CGFloat = 0, descent: CGFloat = 0, leading: CGFloat = 0
+                bounds.width = CGFloat(CTRunGetTypographicBounds(run, range, &ascent, &descent, &leading))
+                (bounds.ascent, bounds.descent, bounds.leading) = (ascent, descent, leading)
+                var position = CGPoint.zero
+                CTRunGetPositions(run, CFRange(location: indices.lowerBound, length: 1), &position)
+                bounds.origin.x += position.x
+                bounds.origin.y -= position.y
+                #endif
+                return bounds
+            }
+
             @_spi(_)
             @available(*, deprecated, renamed: "lineOrigin")
             public var origin: CGPoint {
@@ -367,7 +438,11 @@ extension Text {
             }
 
             public var endIndex: Int {
-                _swiftUIUnimplementedFailure()
+                #if canImport(CoreText)
+                CTRunGetGlyphCount(run)
+                #else
+                0
+                #endif
             }
 
             @_alwaysEmitIntoClient
@@ -384,29 +459,53 @@ extension Text {
             /// run of glyphs, or nil. If no run contains the custom
             /// attribute we also check its attachment's runs.
             public subscript<T>(key: T.Type) -> T? where T: TextAttribute {
-                _swiftUIUnimplementedFailure()
+                #if canImport(CoreText)
+                (attributes[.customAttributes] as? Text.CustomAttributes)?[T.self]
+                #else
+                nil
+                #endif
             }
 
             /// The layout direction of the text run.
             public var layoutDirection: LayoutDirection {
-                _swiftUIUnimplementedFailure()
+                #if canImport(CoreText)
+                CTRunGetStatus(run).contains(.rightToLeft) ? .rightToLeft : .leftToRight
+                #else
+                .leftToRight
+                #endif
             }
 
             /// The typographic bounds of the run of glyphs.
             public var typographicBounds: Text.Layout.TypographicBounds {
-                _swiftUIUnimplementedFailure()
+                bounds(of: 0 ..< endIndex)
             }
 
             /// The array of character indices corresponding to the
             /// glyphs in `self`.
             public var characterIndices: [Text.Layout.CharacterIndex] {
-                _swiftUIUnimplementedFailure()
+                characterIndices(of: 0 ..< endIndex)
             }
 
             @_spi(Private)
             @available(SwiftUI_v6_0, *)
             public var characterRange: Range<Text.Layout.CharacterIndex> {
-                _swiftUIUnimplementedFailure()
+                #if canImport(CoreText)
+                let range = CTRunGetStringRange(run)
+                return .init(value: range.location) ..< .init(value: range.location + range.length)
+                #else
+                return .init(value: 0) ..< .init(value: 0)
+                #endif
+            }
+
+            fileprivate func characterIndices(of indices: Range<Int>) -> [Text.Layout.CharacterIndex] {
+                #if canImport(CoreText)
+                guard !indices.isEmpty else { return [] }
+                var values = [CFIndex](repeating: 0, count: indices.count)
+                CTRunGetStringIndices(run, CFRange(location: indices.lowerBound, length: indices.count), &values)
+                return values.map { .init(value: $0) }
+                #else
+                return []
+                #endif
             }
         }
 
@@ -439,7 +538,7 @@ extension Text {
             }
 
             public subscript(bounds: Range<Int>) -> Text.Layout.RunSlice {
-                _swiftUIUnimplementedFailure()
+                RunSlice(run: run, indices: bounds)
             }
 
             /// The custom attribute of type `T` associated with the
@@ -451,13 +550,13 @@ extension Text {
 
             /// The typographic bounds of the partial run of glyphs.
             public var typographicBounds: Text.Layout.TypographicBounds {
-                _swiftUIUnimplementedFailure()
+                run.bounds(of: indices)
             }
 
             /// The array of character indices corresponding to the
             /// glyphs in `self`.
             public var characterIndices: [Text.Layout.CharacterIndex] {
-                _swiftUIUnimplementedFailure()
+                run.characterIndices(of: indices)
             }
         }
     }
@@ -555,22 +654,178 @@ extension Text.Layout {
 extension GraphicsContext {
     /// Draws `line` into the graphics context.
     public func draw(_ line: Text.Layout.Line, options: Text.Layout.DrawingOptions = .init()) {
-        _swiftUIUnimplementedFailure()
+        for run in line {
+            draw(run, options: options)
+        }
     }
 
     /// Draws `run` into the graphics context.
     public func draw(_ run: Text.Layout.Run, options: Text.Layout.DrawingOptions = .init()) {
-        _swiftUIUnimplementedFailure()
+        draw(run[0 ..< run.endIndex], options: options)
     }
 
     /// Draws `slice` into the graphics context.
     public func draw(_ slice: Text.Layout.RunSlice, options: Text.Layout.DrawingOptions = .init()) {
-        _swiftUIUnimplementedFailure()
+        #if canImport(CoreText)
+        guard !slice.indices.isEmpty else { return }
+        let attributes = slice.run.attributes
+        withCGContext { context in
+            // the context's y axis points down
+            context.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
+            context.textPosition = slice.run.lineOrigin
+            // an NSColor or UIColor, which this module does not name
+            if let color = attributes[.kitForegroundColor] as? NSObject,
+               let value = color.perform(NSSelectorFromString("CGColor")) {
+                context.setFillColor(Unmanaged<CGColor>.fromOpaque(value.toOpaque()).takeUnretainedValue())
+            }
+            if options.contains(.disablesSubpixelQuantization) {
+                context.setShouldSubpixelQuantizeFonts(false)
+            }
+            CTRunDraw(slice.run.run, context, CFRange(location: slice.startIndex, length: slice.indices.count))
+        }
+        #endif
     }
 }
 
 // TODO: Text.Layout + foregroundColor
 
+
+// MARK: - Typesetting
+
+extension Text.Layout {
+    /// The lines of a resolved text in a view of the given size.  The first baseline is the one the text view has.
+    fileprivate static func typeset(_ text: ResolvedStyledText, size: CGSize) -> ([Text.Layout.Line], Bool) {
+        #if canImport(CoreText)
+        guard let storage = text.storage, storage.length > 0 else { return ([], false) }
+        let string = NSMutableAttributedString(attributedString: storage)
+        // the colour of a run is set in the context when it is drawn
+        string.addAttribute(
+            NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String),
+            value: true,
+            range: NSRange(location: 0, length: string.length)
+        )
+        // NSTextAlignment's values differ: AppKit on arm64 has UIKit's
+        #if arch(arm64) || !os(macOS)
+        let (centered, rightAligned) = (1, 2)
+        #else
+        let (centered, rightAligned) = (2, 1)
+        #endif
+        let style = storage.attribute(.kitParagraphStyle, at: 0, effectiveRange: nil) as? NSObject
+        let alignment = style?.value(forKey: "alignment") as? Int
+        let flush: CGFloat = alignment == centered ? 0.5 : alignment == rightAligned ? 1 : 0
+        let limit = text.layoutProperties.lineLimit ?? .max
+        let typesetter = CTTypesetterCreateWithAttributedString(string)
+        let width = Double(size.width) + 0.5
+        var lines: [Text.Layout.Line] = []
+        var start = 0
+        var baseline = text.firstBaseline(in: size)
+        var below: CGFloat = 0
+        var truncated = false
+        while start < string.length, lines.count < limit {
+            var count = Swift.max(1, CTTypesetterSuggestLineBreak(typesetter, start, width))
+            var line = CTTypesetterCreateLine(typesetter, CFRange(location: start, length: count))
+            if lines.count == limit - 1, start + count < string.length {
+                let rest = string.attributedSubstring(from: NSRange(location: start, length: string.length - start))
+                let token = NSAttributedString(
+                    string: "\u{2026}",
+                    attributes: string.attributes(at: start + count - 1, effectiveRange: nil)
+                )
+                if let shortened = CTLineCreateTruncatedLine(
+                    CTLineCreateWithAttributedString(rest), width, .end, CTLineCreateWithAttributedString(token)
+                ) {
+                    line = shortened
+                    count = string.length - start
+                    truncated = true
+                }
+            }
+            var ascent: CGFloat = 0, descent: CGFloat = 0, leading: CGFloat = 0
+            _ = CTLineGetTypographicBounds(line, &ascent, &descent, &leading)
+            if !lines.isEmpty {
+                baseline += (below + ascent).rounded()
+            }
+            below = descent + leading
+            let x = CGFloat(CTLineGetPenOffsetForFlush(line, flush, Double(size.width)))
+            lines.append(Text.Layout.Line(line: line, origin: CGPoint(x: x, y: baseline)))
+            start += count
+        }
+        return (lines, truncated)
+        #else
+        return ([], false)
+        #endif
+    }
+}
+
+// MARK: - TextRendererBox
+
+/// The program's renderer, with its type forgotten.
+final class TextRendererBox<Renderer>: TextRendererBoxBase where Renderer: TextRenderer {
+    let renderer: Renderer
+
+    init(renderer: Renderer, environment: EnvironmentValues) {
+        self.renderer = renderer
+        super.init(environment: environment)
+    }
+
+    override func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+        renderer.draw(layout: layout, in: &context)
+    }
+
+    override func sizeThatFits(proposal: ProposedViewSize, text: TextProxy) -> CGSize {
+        renderer.sizeThatFits(proposal: proposal, text: text)
+    }
+
+    override var displayPadding: EdgeInsets {
+        renderer.displayPadding
+    }
+}
+
+// MARK: - TextRendererLayout
+
+/// The text view, which is not seen, and the canvas of the renderer: as large as the renderer says, the canvas larger
+/// by the display padding.
+struct TextRendererLayout: Layout {
+    var box: TextRendererBoxBase
+    var text: ResolvedStyledText
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        box.sizeThatFits(proposal: proposal, text: TextProxy(text: text))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let padding = box.displayPadding
+        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+        subviews[1].place(
+            at: CGPoint(x: bounds.minX - padding.leading, y: bounds.minY - padding.top),
+            proposal: ProposedViewSize(
+                width: bounds.width + padding.leading + padding.trailing,
+                height: bounds.height + padding.top + padding.bottom
+            )
+        )
+    }
+
+    func explicitAlignment(
+        of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) -> CGFloat? {
+        text.explicitAlignment(guide.key, at: bounds.size).map { bounds.minY + $0 }
+    }
+}
+
+struct TextRendererCanvas: View {
+    var box: TextRendererBoxBase
+    var text: ResolvedStyledText
+
+    var body: some View {
+        let padding = box.displayPadding
+        Canvas { context, size in
+            context.translateBy(x: padding.leading, y: padding.top)
+            let layout = Text.Layout(text: text, size: CGSize(
+                width: size.width - padding.leading - padding.trailing,
+                height: size.height - padding.top - padding.bottom
+            ))
+            box.draw(layout: layout, in: &context)
+        }
+    }
+}
 
 // MARK: - TextRendererInput
 

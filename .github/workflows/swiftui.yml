@@ -3,7 +3,7 @@ name: swiftui
 # program against both (tests/probe).  No Apple private frameworks are used or downloaded.
 on:
   push:
-    paths: ['upstream/**', 'tests/probe/**', 'tests/window/**', 'tools/**', '.github/workflows/swiftui.yml', 'tests/probe-lists/**', 'tests/grid/**', 'tests/containers/**', 'tests/presentation/**', 'tests/system/**', 'tests/names/**', 'tests/symbols/**', 'tests/settings/**', 'tests/rest/**', 'tests/table/**', 'tests/imagerenderer/**', 'tests/behaviour/**']
+    paths: ['upstream/**', 'tests/probe/**', 'tests/window/**', 'tools/**', '.github/workflows/swiftui.yml', 'tests/probe-lists/**', 'tests/grid/**', 'tests/containers/**', 'tests/presentation/**', 'tests/system/**', 'tests/names/**', 'tests/symbols/**', 'tests/settings/**', 'tests/rest/**', 'tests/table/**', 'tests/toolbar/**', 'tests/keyframes/**', 'tests/imagerenderer/**', 'tests/behaviour/**']
   workflow_dispatch:
 
 # GitHub drops a macOS job when no runner takes it in time ("The job was not acquired by Runner of type hosted"):
@@ -187,6 +187,10 @@ jobs:
         run: sh tests/rest/run.sh out
       - name: A sortable, customizable table as Apple's
         run: sh tests/table/run.sh out
+      - name: Keyframe timelines as Apple's
+        run: sh tests/keyframes/run.sh out
+      - name: Toolbar items in the window's toolbar, as Apple's
+        run: sh tests/toolbar/run.sh out
       - name: ImageRenderer as Apple's
         run: sh tests/imagerenderer/run.sh out
       - name: Views and controls, Apple's and ours (no case may crash)

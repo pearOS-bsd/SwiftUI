@@ -19,12 +19,12 @@
 /// Use this when you need conditional views based on input parameters like
 /// environment values, interface idioms, or view context properties.
 @available(SwiftUI_v1_0, *)
-public struct StaticIf<Predicate, TrueBody, FalseBody> where Predicate: ViewInputPredicate {
+public struct StaticIf<Predicate, TrueBody, FalseBody> {
     package var trueBody: TrueBody
     package var falseBody: FalseBody
 }
 
-extension StaticIf: PrimitiveView, View where TrueBody: View, FalseBody: View {
+extension StaticIf: PrimitiveView, View where Predicate: ViewInputPredicate, TrueBody: View, FalseBody: View {
     /// Creates a new instance that statically selects between two views based on a predicate type.
     ///
     /// - Parameters:
@@ -42,7 +42,7 @@ extension StaticIf: PrimitiveView, View where TrueBody: View, FalseBody: View {
     ///   - predicate: The predicate instance used to evaluate against view inputs.
     ///   - then: A closure that returns the view to display when the predicate evaluates to `true`.
     ///   - else: A closure that returns the view to display when the predicate evaluates to `false`.
-    package init(_ predicate: Predicate, then: () -> TrueBody, else: () -> FalseBody) {
+    public init(_ predicate: Predicate, then: () -> TrueBody, else: () -> FalseBody) {
         trueBody = then()
         falseBody = `else`()
     }
@@ -94,7 +94,7 @@ extension StaticIf: PrimitiveView, View where TrueBody: View, FalseBody: View {
     }
 }
 
-extension StaticIf: PrimitiveViewModifier, ViewModifier where TrueBody: ViewModifier, FalseBody: ViewModifier {
+extension StaticIf: PrimitiveViewModifier, ViewModifier where Predicate: ViewInputPredicate, TrueBody: ViewModifier, FalseBody: ViewModifier {
     /// Creates a new modifier that statically applies one of two modifiers based on a predicate type.
     ///
     /// - Parameters:
@@ -166,7 +166,7 @@ extension StaticIf: PrimitiveViewModifier, ViewModifier where TrueBody: ViewModi
 
 // MARK: - StaticIf + Gesture
 
-extension StaticIf: PrimitiveGesture, Gesture where TrueBody: Gesture, FalseBody: Gesture, TrueBody.Value == FalseBody.Value {
+extension StaticIf: PrimitiveGesture, Gesture where Predicate: ViewInputPredicate, TrueBody: Gesture, FalseBody: Gesture, TrueBody.Value == FalseBody.Value {
     package init(_ predicate: Predicate.Type, then: () -> TrueBody, else: () -> FalseBody) {
         trueBody = then()
         falseBody = `else`()

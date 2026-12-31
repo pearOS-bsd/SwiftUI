@@ -99,12 +99,12 @@ private struct TabViewRoot<SelectionValue>: _VariadicView.UnaryViewRoot where Se
 // MARK: - PlatformTabView
 
 private struct PlatformTabView: NSViewRepresentable {
-    struct Tab {
+    struct Page {
         var title: Text?
         var view: AnyView
     }
 
-    var tabs: [Tab]
+    var tabs: [Page]
     var selected: Int
     var onSelect: (Int) -> Void
 

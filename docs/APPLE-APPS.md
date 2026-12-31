@@ -45,6 +45,40 @@ program's type conforms to ours.  It is the same limit as App Store's and needs 
 
 Screenshots are kept on the test machine only (they show Apple's programs).
 
+## Second pass (2026-12-31)
+
+| program | state with ours |
+|---|---|
+| Font Book | `.toolbar` items are in the window's toolbar; the yellow sign behind the tiles is still there |
+| Screen Sharing | sidebar as a sidebar list, icons whole; its own toolbar buttons still do not show (only the search field) |
+| Magnifier | no name missing any more; still dies, demangling `MAGApp.Body` (likely the two SwiftUICores below) |
+| Contacts | dies with Apple's SwiftUI too.  The store's data model and the strings were missing (`macdeps` brings them now); next, `+[ABPerson builtInLabels]` gets nil, after Core Data fails to reach its XPC store |
+| Mail | dies with Apple's SwiftUI too.  The library's SQL schema was missing (`macdeps` brings it now); next, a `MailUI` colour is nil (`MUIBucket.swift:20`) |
+| Games | dies with Apple's SwiftUI too (SIGILL); not examined further |
+
+`tools/cache-symbols.sh` lists what a framework of the shared cache takes from SwiftUI and ours lacks (`dyld_info` shows
+nothing for cache images).  Exporting the names is not enough by itself: a cache framework passes views of Apple's
+SwiftUICore to our generic types.
+
+## Third pass: the names (2026-12-31)
+
+On the second pass's build, checked again on pearOS: Screen Sharing shows its own toolbar buttons (sidebar, view, menu,
+add, search) and Font Book shows no yellow sign behind its tiles.  The table above is older than that build.
+
+`GameStoreKit`, `_JetEngine_SwiftUI`, `AccountsUISettings`, `ContactsUICore`, `ContactsUI`, `CalendarUIKit`,
+`MagnifierSupport`, Freeform, iPhone Mirroring, Shortcuts, Font Book, Screen Sharing and Magnifier now miss no SwiftUI
+name (checked with `tools/cache-symbols.sh` and `dyld_info -imports` against macOS 26.7.2).  That a name is there does not
+say it does what Apple's does.
+
+| names | what they do on ours |
+|---|---|
+| `KeyframeTimeline`, keyframe tracks | the same values as Apple's (`tests/keyframes`) |
+| `keyframeAnimator`, `phaseAnimator`, scroll target behaviours, `ScrollPosition`, table rows, `Tab`/`TabSection`, shapes, `SequenceGesture` | work, not compared with Apple's |
+| table headers and row modifiers; tab badges, roles and section headers | not drawn |
+| `SequenceGesture` | both gestures see the events from the start |
+| `_DelayedPreferenceView`, `_PreferenceReadingView`, `_OverlayPreferenceModifier` | partial: the closure gets the key's default value |
+| widgets and controls, presentation sizing, navigation transitions, private materials (drawn as the regular one), symbol effects, several window, toolbar and accessibility modifiers | link only: nothing happens |
+
 ## Catalyst
 
 Catalyst programs use the SwiftUI of `/System/iOSSupport`, built on UIKit.  The framework search path gives them ours, which

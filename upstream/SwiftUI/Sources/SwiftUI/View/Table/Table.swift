@@ -409,24 +409,6 @@ extension View {
     }
 }
 
-// MARK: - Row content
-
-@available(SwiftUI_v3_0, *)
-public protocol TableRowContent<TableRowValue> {
-    associatedtype TableRowValue: Identifiable
-    var _rows: [TableRowValue] { get }
-}
-
-@available(SwiftUI_v3_0, *)
-public struct TableForEachContent<Data>: TableRowContent
-    where Data: RandomAccessCollection, Data.Element: Identifiable {
-    public typealias TableRowValue = Data.Element
-
-    var data: Data
-
-    public var _rows: [Data.Element] { Array(data) }
-}
-
 // MARK: - Table
 
 /// A container that presents rows of data in one or more columns.
@@ -483,6 +465,30 @@ public struct Table<Value, Rows, Columns>: View
         selected = { selection.wrappedValue }
         select = { selection.wrappedValue = $0 }
         allowsMultipleSelection = true
+        follow(sortOrder)
+    }
+
+    @available(SwiftUI_v5_0, *)
+    public init<Data, Sort>(
+        _ data: Data,
+        selection: Binding<Set<Value.ID>>,
+        sortOrder: Binding<[Sort]>,
+        columnCustomization: Binding<TableColumnCustomization<Value>>,
+        @TableColumnBuilder<Value, Sort> columns: () -> Columns
+    ) where Rows == TableForEachContent<Data>, Data: RandomAccessCollection, Sort: SortComparator,
+        Columns.TableRowValue == Data.Element, Data.Element == Sort.Compared {
+        self.init(data, selection: selection, sortOrder: sortOrder, columns: columns)
+        customization = columnCustomization
+    }
+
+    init(tableRows: Rows, tableColumns: Columns) {
+        rows = tableRows
+        columns = tableColumns
+    }
+
+    /// Header clicks change `sortOrder`, and it shows as the sorted columns.
+    mutating func follow<Sort>(_ sortOrder: Binding<[Sort]>)
+    where Sort: SortComparator, Columns.TableRowValue == Sort.Compared {
         sorted = { columns in
             sortOrder.wrappedValue.compactMap { comparator in
                 for (index, column) in columns.enumerated() {
@@ -501,19 +507,6 @@ public struct Table<Value, Rows, Columns>: View
                 return comparator
             }
         }
-    }
-
-    @available(SwiftUI_v5_0, *)
-    public init<Data, Sort>(
-        _ data: Data,
-        selection: Binding<Set<Value.ID>>,
-        sortOrder: Binding<[Sort]>,
-        columnCustomization: Binding<TableColumnCustomization<Value>>,
-        @TableColumnBuilder<Value, Sort> columns: () -> Columns
-    ) where Rows == TableForEachContent<Data>, Data: RandomAccessCollection, Sort: SortComparator,
-        Columns.TableRowValue == Data.Element, Data.Element == Sort.Compared {
-        self.init(data, selection: selection, sortOrder: sortOrder, columns: columns)
-        customization = columnCustomization
     }
 
     public var body: some View {

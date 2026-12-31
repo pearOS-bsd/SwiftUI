@@ -129,6 +129,8 @@ final class ScrollMetrics {
     /// What was proposed to the scroll view: the container of `containerRelativeFrame`.
     var container: CGSize = .zero
     var content: CGSize = .zero
+    /// Where the viewport is in the window.
+    var origin: CGPoint = .zero
 
     var maximumOffset: CGSize {
         CGSize(
@@ -180,6 +182,8 @@ private struct ScrollViewBody<Content>: View where Content: View {
     @Environment(\.scrollViewParent) private var parent
     @Environment(\.scrollGeometryObservers) private var geometryObservers
     @State private var handle = ScrollViewHandle()
+    @Environment(\.scrollOptions) private var options
+    @State private var wheel = WheelState()
 
     /// Offset that shows `frame`, given in the coordinates of the content.
     private func offset(showing frame: CGRect, anchor: UnitPoint?) -> CGPoint {
@@ -231,6 +235,7 @@ private struct ScrollViewBody<Content>: View where Content: View {
         }
         .modifier(ScrollClip(disabled: isClipDisabled))
         .background(originReader)
+        .onAppear { anchorStart() }
         .background(
             ScrollWheelReader { delta in
                 guard !isDisabled else { return false }
@@ -238,19 +243,73 @@ private struct ScrollViewBody<Content>: View where Content: View {
                 let new = metrics.clamped(CGPoint(x: old.x - delta.width, y: old.y - delta.height), axes: axes)
                 guard new != old else { return false }
                 offset = new
+                scrolled()
                 return true
             }
         )
     }
 
-    /// Tells a reader where this scroll view is.
-    @ViewBuilder
+    /// Tells a reader, and the views that watch their visibility, where this scroll view is.
     private var originReader: some View {
-        if registry != nil {
-            GeometryReader { geometry in
-                let _ = (handle.origin = geometry.frame(in: .global).origin)
-                Color.clear
+        GeometryReader { geometry in
+            let _ = (handle.origin = geometry.frame(in: .global).origin)
+            let _ = (metrics.origin = handle.origin)
+            Color.clear
+        }
+    }
+
+    private var geometry: ScrollGeometry {
+        ScrollGeometry(
+            contentOffset: metrics.clamped(offset, axes: axes),
+            contentSize: metrics.content,
+            contentInsets: EdgeInsets(),
+            containerSize: metrics.viewport
+        )
+    }
+
+    private func move(to phase: ScrollPhase) {
+        guard wheel.phase != phase else { return }
+        let old = wheel.phase
+        wheel.phase = phase
+        for observer in options.phaseObservers {
+            observer.changed(old, phase, geometry)
+        }
+    }
+
+    /// The wheel moved the content: once it rests, the target behaviour chooses where it stays.
+    private func scrolled() {
+        guard options.behavior != nil || !options.phaseObservers.isEmpty else { return }
+        if wheel.phase == .idle { wheel.start = metrics.clamped(offset, axes: axes) }
+        move(to: .interacting)
+        wheel.rest?.cancel()
+        let rest = DispatchWorkItem {
+            if let behavior = options.behavior {
+                let current = metrics.clamped(offset, axes: axes)
+                var target = ScrollTarget(rect: CGRect(origin: current, size: metrics.viewport), anchor: nil)
+                let context = ScrollTargetBehaviorContext(
+                    originalTarget: ScrollTarget(rect: CGRect(origin: wheel.start, size: metrics.viewport), anchor: nil),
+                    velocity: .zero,
+                    contentSize: metrics.content,
+                    containerSize: metrics.viewport,
+                    axes: axes,
+                    targets: handle.items.map { $0.frame.offsetBy(dx: -handle.contentOrigin.x, dy: -handle.contentOrigin.y) }
+                )
+                behavior.updateTarget(&target, context: context)
+                offset = metrics.clamped(target.rect.origin, axes: axes)
             }
+            move(to: .idle)
+        }
+        wheel.rest = rest
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: rest)
+    }
+
+    /// The first offset asked by defaultScrollAnchor, once the sizes are known.
+    private func anchorStart() {
+        guard let anchor = options.initialAnchor, !wheel.anchored else { return }
+        wheel.anchored = true
+        DispatchQueue.main.async {
+            let limit = metrics.maximumOffset
+            offset = metrics.clamped(CGPoint(x: limit.width * anchor.x, y: limit.height * anchor.y), axes: axes)
         }
     }
 
@@ -265,8 +324,10 @@ private struct ScrollViewBody<Content>: View where Content: View {
 
     @ViewBuilder
     private var scrollContent: some View {
-        if registry != nil {
+        // the views with an id are the targets of view aligned scrolling
+        if registry != nil || options.behavior != nil {
             VStack { content }
+                .environment(\.scrollViewRegistry, registry ?? wheel.targets)
                 .environment(\.scrollViewParent, handle)
                 .background(GeometryReader { geometry in
                     let _ = (handle.contentOrigin = geometry.frame(in: .global).origin)
@@ -299,6 +360,14 @@ private struct ScrollViewBody<Content>: View where Content: View {
             }
         }
     }
+}
+
+private final class WheelState {
+    var phase = ScrollPhase.idle
+    var start = CGPoint.zero
+    var rest: DispatchWorkItem?
+    var anchored = false
+    let targets = ScrollViewRegistry()
 }
 
 // MARK: - ScrollLayout

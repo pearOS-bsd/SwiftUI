@@ -13,6 +13,11 @@ import SwiftUICore
 
 final class AppKitWindow: NSWindow {
     var barConfigurations: [ToolbarPlacement.Role: ToolbarAppearanceConfiguration] = [:]
+
+    /// NSWindow takes `toggleSidebar:` itself and looks for an NSSplitViewController: ours is a plain split view.
+    @objc func toggleSidebar(_ sender: Any?) {
+        contentView.flatMap(SidebarToggle.find)?.toggle?()
+    }
 }
 
 // FIXME

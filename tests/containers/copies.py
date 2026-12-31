@@ -46,6 +46,17 @@ struct XTagKey<V: Hashable>: _ViewTraitKey {
     static var defaultValue: Value { .untagged }
 }
 
+// TableRows.swift needs internals of ours: the copy of Table takes rows that are a collection.
+public protocol XTableRowContent<TableRowValue> {
+    associatedtype TableRowValue: Identifiable
+    var _rows: [TableRowValue] { get }
+}
+
+public struct XTableForEachContent<Data>: XTableRowContent where Data: RandomAccessCollection, Data.Element: Identifiable {
+    var data: Data
+    public var _rows: [Data.Element] { Array(data) }
+}
+
 struct FixedSidebarTraitKey: _ViewTraitKey {
     static var defaultValue: Bool { false }
 }

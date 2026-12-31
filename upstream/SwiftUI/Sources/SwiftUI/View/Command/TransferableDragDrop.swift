@@ -45,6 +45,10 @@ final class DragBox<Value>: @unchecked Sendable {
 final class DragSource: NSObject, NSDraggingSource {
     weak var view: NSView?
     var dragging = false
+    /// When the last session ended: events of its drag that were still queued must not start another.
+    private var ended: TimeInterval = 0
+    /// What `onDrag` gave: asked once, and again only after the view was updated, as Apple's.
+    var provider: NSItemProvider?
 
     func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
         .copy
@@ -52,19 +56,17 @@ final class DragSource: NSObject, NSDraggingSource {
 
     func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
         dragging = false
+        ended = ProcessInfo.processInfo.systemUptime
     }
 
+    /// `make` is asked once for a drag, and only when one can start: waiting for the data below runs the run loop,
+    /// so the gesture comes back here before the session exists.
     @MainActor
-    func begin<T: Transferable>(_ payload: T, image: NSImage?) {
-        let provider = NSItemProvider()
-        provider.register(payload)
-        begin(provider, image: image)
-    }
-
-    @MainActor
-    func begin(_ provider: NSItemProvider, image: NSImage?) {
+    func begin(_ make: () -> NSItemProvider, image: () -> NSImage?) {
         guard !dragging, let view, let event = NSApp.currentEvent,
-              event.type == .leftMouseDragged || event.type == .leftMouseDown else { return }
+              event.type == .leftMouseDragged || event.type == .leftMouseDown, event.timestamp > ended else { return }
+        dragging = true
+        let provider = make()
         let item = NSPasteboardItem()
         for type in provider.registeredTypeIdentifiers {
             let data = DragBox<Data>()
@@ -78,10 +80,12 @@ final class DragSource: NSObject, NSDraggingSource {
                 item.setData(value, forType: NSPasteboard.PasteboardType(type))
             }
         }
-        guard !item.types.isEmpty else { return }
-        dragging = true
+        guard !item.types.isEmpty else {
+            dragging = false
+            return
+        }
         let dragged = NSDraggingItem(pasteboardWriter: item)
-        dragged.setDraggingFrame(view.bounds, contents: image)
+        dragged.setDraggingFrame(view.bounds, contents: image())
         view.beginDraggingSession(with: [dragged], event: event, source: self)
     }
 }
@@ -106,7 +110,12 @@ private struct DraggableModifier<Payload: Transferable, Preview: View>: ViewModi
             .background(DragSourceView(source: source))
             .simultaneousGesture(DragGesture(minimumDistance: 4).onChanged { _ in
                 MainActor.assumeIsolated {
-                    source.begin(payload(), image: image())
+                    source.begin({
+                        let provider = NSItemProvider()
+                        let value = payload()
+                        provider.register(value)
+                        return provider
+                    }, image: image)
                 }
             })
     }

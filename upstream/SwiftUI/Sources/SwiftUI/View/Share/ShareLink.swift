@@ -50,6 +50,14 @@ extension SharePreview where Image == Never, Icon == Never {
     }
 }
 
+@available(SwiftUI_v4_0, *)
+extension SharePreview where Icon == Never {
+    public init<S>(_ title: S, image: Image) where S: StringProtocol {
+        self.title = Text(title)
+        self.image = image
+    }
+}
+
 // MARK: - DefaultShareLinkLabel
 
 @available(SwiftUI_v4_0, *)

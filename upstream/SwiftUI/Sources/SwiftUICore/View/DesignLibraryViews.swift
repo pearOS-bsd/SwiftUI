@@ -57,10 +57,6 @@ extension Shape {
         SizedShape(base: self, size: CGSize(width: width, height: height), anchor: .topLeading)
     }
 
-    nonisolated public func size(_ size: CGSize, anchor: UnitPoint) -> some Shape {
-        SizedShape(base: self, size: size, anchor: anchor)
-    }
-
     nonisolated public func size(width: CGFloat, height: CGFloat, anchor: UnitPoint) -> some Shape {
         SizedShape(base: self, size: CGSize(width: width, height: height), anchor: anchor)
     }
