@@ -432,7 +432,7 @@ public struct NSViewRepresentableContext<View> where View: NSViewRepresentable {
         }
     }
 
-    init<R>(_ context: PlatformViewRepresentableContext<R>) where R: PlatformViewRepresentable, R.Coordinator == View.Coordinator {
+    init<R>(_ context: PlatformRepresentableContext<R>) where R: PlatformViewRepresentable, R.Coordinator == View.Coordinator {
         values = context.values
         coordinator = context.coordinator
     }

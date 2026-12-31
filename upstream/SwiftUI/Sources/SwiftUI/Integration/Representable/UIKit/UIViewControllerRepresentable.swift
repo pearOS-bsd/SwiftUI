@@ -378,7 +378,7 @@ public struct UIViewControllerRepresentableContext<Representable> where Represen
 
     var preferenceBridge: PreferenceBridge?
 
-    init<R>(_ context: PlatformViewRepresentableContext<R>) where R: PlatformViewRepresentable, R.Coordinator == Representable.Coordinator {
+    init<R>(_ context: PlatformRepresentableContext<R>) where R: PlatformViewRepresentable, R.Coordinator == Representable.Coordinator {
         coordinator = context.coordinator
         transaction = context.values.transaction
         environment = context.environment

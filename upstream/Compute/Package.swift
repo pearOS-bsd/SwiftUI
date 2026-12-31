@@ -54,6 +54,9 @@ let package = Package(
                         "-enable-library-evolution",
                         // When -enable-library-evolution is specified verify-emitted-module-interface command fails
                         "-no-verify-emitted-module-interface",
+                        // Apple's name for these types: AppKit and the SwiftUI cache frameworks import
+                        // them as `AttributeGraph.Attribute` and friends.
+                        "-module-abi-name", "AttributeGraph",
                     ],
                     .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS])
                 ),

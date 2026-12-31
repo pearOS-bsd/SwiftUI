@@ -388,7 +388,7 @@ public struct NSViewControllerRepresentableContext<ViewController> where ViewCon
         }
     }
 
-    init<R>(_ context: PlatformViewRepresentableContext<R>) where R: PlatformViewRepresentable, R.Coordinator == ViewController.Coordinator {
+    init<R>(_ context: PlatformRepresentableContext<R>) where R: PlatformViewRepresentable, R.Coordinator == ViewController.Coordinator {
         values = context.values
         coordinator = context.coordinator
     }

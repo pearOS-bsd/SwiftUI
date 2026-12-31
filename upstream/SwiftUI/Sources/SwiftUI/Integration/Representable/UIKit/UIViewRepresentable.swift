@@ -390,7 +390,7 @@ public struct UIViewRepresentableContext<Representable> where Representable: UIV
         }
     }
 
-    init<R>(_ context: PlatformViewRepresentableContext<R>) where R: PlatformViewRepresentable, R.Coordinator == Representable.Coordinator {
+    init<R>(_ context: PlatformRepresentableContext<R>) where R: PlatformViewRepresentable, R.Coordinator == Representable.Coordinator {
         values = context.values
         coordinator = context.coordinator
     }
