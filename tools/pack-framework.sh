@@ -23,10 +23,13 @@ mkdir -p "$F/Versions/A"
 xargs nm -gUj < "$out/objects" | grep '^_' | sort -u > "$out/defined"
 sed -n 's/^\(_\$s7SwiftUI[0-9][0-9]*[A-Za-z0-9_]*[VOC]\)AAE\(.*\)$/\1AAE\2 \1\2/p' "$out/defined" |
     awk 'NR==FNR { have[$1]=1; next } !($2 in have) && !seen[$2]++' "$out/defined" - > "$out/aliases"
-# And the other way round: Apple declares Color.ResolvedHDR in an extension, so its mangled names carry the extension
-# mark where ours do not.
-sed -n 's/^\(_\$s7SwiftUI23PlatformColorDefinitionC.*AA0D0V\)\(11ResolvedHDRV.*\)$/\1\2 \1AAE\2/p' "$out/defined" >> "$out/aliases"
-sed -n 's/^\(_\$s7SwiftUI17EnvironmentValuesV\)\(18_systemAccentValue.*\)$/\1\2 \1AAE\2/p' "$out/defined" >> "$out/aliases"
+# And the other way round: Apple declares these in extensions, so their mangled names carry the extension mark where
+# ours do not.
+env='18_systemAccentValue|19_defaultAccentColor|21isLowPowerModeEnabled|24windowBackgroundIsOpaque|20backgroundGroupLevel'
+env="$env|31accessibilityPrefersOnOffLabels|16glassColorScheme|10glassFrost|14glassDiffusion|11isIdentical|8override"
+sed -nE -e 's/^(_\$s7SwiftUI23PlatformColorDefinitionC.*AA0D0V)(11ResolvedHDRV.*)$/\1\2 \1AAE\2/p' \
+    -e "s/^(_\\\$s7SwiftUI17EnvironmentValuesV)(($env).*)\$/\1\2 \1AAE\2/p" \
+    -e 's/^(_\$s7SwiftUI5ColorV)(09_platformC0.*)$/\1\2 \1AAE\2/p' "$out/defined" >> "$out/aliases"
 # -not_for_dyld_shared_cache: the objects carry interposing tuples, which ld refuses for an install name in /System.
 swiftc -emit-library -o "$F/Versions/A/SwiftUI" -module-name SwiftUIPack @"$out/objects" -lc++ \
     -Xlinker -install_name -Xlinker "$name" -Xlinker -current_version -Xlinker 7.5.3 \
