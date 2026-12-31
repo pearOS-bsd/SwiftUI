@@ -20,6 +20,10 @@ public struct _ConditionalContent<TrueContent, FalseContent> {
     }
 
     public let storage: Storage
+
+    package init(rowStorage: Storage) {
+        storage = rowStorage
+    }
 }
 
 @available(*, unavailable)
