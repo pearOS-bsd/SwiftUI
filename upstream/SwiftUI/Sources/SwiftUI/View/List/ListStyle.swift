@@ -127,7 +127,9 @@ struct GroupedFormTextFieldStyle: TextFieldStyle {
 #endif
 
 struct ToolbarLabeledContentStyle: LabeledContentStyle {
+    // a toolbar shows icons: the content alone, with the label read by accessibility
     func makeBody(configuration: Configuration) -> some View {
-        _swiftUIUnimplementedFailure()
+        configuration.content
+            .accessibilityLabel(content: { _ in configuration.label })
     }
 }

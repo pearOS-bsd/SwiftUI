@@ -313,13 +313,13 @@ private struct SearchHost: NSViewRepresentable {
     var tokens: SearchTokens?
 
     @MainActor
-    final class Coordinator: NSObject, NSToolbarDelegate, NSSearchFieldDelegate {
+    final class Coordinator: NSObject, NSSearchFieldDelegate {
         static let identifier = NSToolbarItem.Identifier("com.apple.SwiftUI.search")
 
         var text: Binding<String>?
         var submit: TriggerSubmitAction?
         let item = NSSearchToolbarItem(itemIdentifier: Coordinator.identifier)
-        var toolbar: NSToolbar?
+        private weak var installed: NSWindow?
         var focus: SearchFocusLink?
         var isPresented: Binding<Bool>?
         private var appliedPresented = false
@@ -449,22 +449,6 @@ private struct SearchHost: NSViewRepresentable {
             item.searchField.delegate = self
         }
 
-        func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-            [.flexibleSpace, Coordinator.identifier]
-        }
-
-        func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-            [.flexibleSpace, Coordinator.identifier]
-        }
-
-        func toolbar(
-            _ toolbar: NSToolbar,
-            itemForItemIdentifier identifier: NSToolbarItem.Identifier,
-            willBeInsertedIntoToolbar flag: Bool
-        ) -> NSToolbarItem? {
-            identifier == Coordinator.identifier ? item : nil
-        }
-
         func controlTextDidChange(_ notification: Notification) {
             guard let tokens else {
                 text?.wrappedValue = item.searchField.stringValue
@@ -526,12 +510,10 @@ private struct SearchHost: NSViewRepresentable {
         }
 
         func install(in window: NSWindow) {
-            guard window.toolbar == nil else { return }
-            let toolbar = NSToolbar(identifier: "com.apple.SwiftUI.searchToolbar")
-            toolbar.delegate = self
-            toolbar.displayMode = .iconOnly
-            window.toolbar = toolbar
-            self.toolbar = toolbar
+            guard installed !== window else { return }
+            installed = window
+            // the window's one toolbar, which also has the items of `.toolbar`
+            AppKitToolbarBridge.bridge(for: window).setSearch(item)
             // a field that loses the keyboard before anything was typed ends no editing: watch the window
             responderObservation = window.observe(\.firstResponder) { [weak self] window, _ in
                 // on the next turn: the field hands the keyboard to its editor through the window
@@ -554,10 +536,10 @@ private struct SearchHost: NSViewRepresentable {
         func remove(from window: NSWindow?) {
             closeSuggestions()
             responderObservation = nil
-            if let window, let toolbar, window.toolbar === toolbar {
-                window.toolbar = nil
+            if let installed {
+                AppKitToolbarBridge.bridge(for: installed).setSearch(nil)
             }
-            toolbar = nil
+            installed = nil
         }
     }
 
