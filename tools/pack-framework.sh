@@ -32,7 +32,11 @@ sed -nE -e 's/^(_\$s7SwiftUI23PlatformColorDefinitionC.*AA0D0V)(11ResolvedHDRV.*
     -e 's/^(_\$s7SwiftUI5ColorV)(09_platformC0.*)$/\1\2 \1AAE\2/p' \
     -e 's/^(_\$s7SwiftUI12_GraphInputsV)((04viewC9HostIdiom|33allowsSolariumInCompatibilityApps).*)$/\1\2 \1AAE\2/p' "$out/defined" >> "$out/aliases"
 # -not_for_dyld_shared_cache: the objects carry interposing tuples, which ld refuses for an install name in /System.
-swiftc -emit-library -o "$F/Versions/A/SwiftUI" -module-name SwiftUIPack @"$out/objects" -lc++ \
+# TARGET (for example x86_64-apple-macosx26.0) cross-builds: the links below must not take the host's architecture,
+# and libswiftDemangle of the Command Line Tools has only the host's, so the SDK's stub comes first.
+lib=
+[ -z "$TARGET" ] || lib="-L $(xcrun --show-sdk-path)/usr/lib/swift -runtime-compatibility-version none"
+swiftc ${TARGET:+-target "$TARGET"} $lib -emit-library -o "$F/Versions/A/SwiftUI" -module-name SwiftUIPack @"$out/objects" -lc++ \
     -Xlinker -install_name -Xlinker "$name" -Xlinker -current_version -Xlinker 7.5.3 \
     -Xlinker -compatibility_version -Xlinker 1.0 -Xlinker -not_for_dyld_shared_cache \
     -Xlinker -alias_list -Xlinker "$out/aliases" \
@@ -42,10 +46,10 @@ swiftc -emit-library -o "$F/Versions/A/SwiftUI" -module-name SwiftUIPack @"$out/
 # what Apple's SwiftUICore (loaded for AppKit) asks of SwiftUI.framework: a separate image, so that its references
 # bind to Apple's core and not to ours.  SwiftUICore lets the client named SwiftUI link it.
 root=$(cd "$(dirname "$0")/.." && pwd)
-swiftc -c -O -parse-as-library -module-name PearAppleGlue -I "$root/upstream/SwiftUI/AppleGlue" \
+swiftc ${TARGET:+-target "$TARGET"} -c -O -parse-as-library -module-name PearAppleGlue -I "$root/upstream/SwiftUI/AppleGlue" \
     -o "$out/glue.o" "$root/upstream/SwiftUI/AppleGlue/Glue.swift"
 # a bundle: ld takes -client_name only for bundles and programs
-clang -bundle -o "$F/Versions/A/libPearAppleGlue.dylib" "$out/glue.o" -isysroot "$(xcrun --show-sdk-path)" \
+clang ${TARGET:+-target "$TARGET"} -bundle -o "$F/Versions/A/libPearAppleGlue.dylib" "$out/glue.o" -isysroot "$(xcrun --show-sdk-path)" \
     -L "$(xcrun --show-sdk-path)/usr/lib/swift" -F "$(xcrun --show-sdk-path)/System/Library/Frameworks" \
     -Wl,-client_name,SwiftUI -framework SwiftUICore -framework Foundation
 codesign -f -s - "$F/Versions/A/libPearAppleGlue.dylib"
