@@ -26,6 +26,7 @@ sed -n 's/^\(_\$s7SwiftUI[0-9][0-9]*[A-Za-z0-9_]*[VOC]\)AAE\(.*\)$/\1AAE\2 \1\2/
 # And the other way round: Apple declares Color.ResolvedHDR in an extension, so its mangled names carry the extension
 # mark where ours do not.
 sed -n 's/^\(_\$s7SwiftUI23PlatformColorDefinitionC.*AA0D0V\)\(11ResolvedHDRV.*\)$/\1\2 \1AAE\2/p' "$out/defined" >> "$out/aliases"
+sed -n 's/^\(_\$s7SwiftUI17EnvironmentValuesV\)\(18_systemAccentValue.*\)$/\1\2 \1AAE\2/p' "$out/defined" >> "$out/aliases"
 # -not_for_dyld_shared_cache: the objects carry interposing tuples, which ld refuses for an install name in /System.
 swiftc -emit-library -o "$F/Versions/A/SwiftUI" -module-name SwiftUIPack @"$out/objects" -lc++ \
     -Xlinker -install_name -Xlinker "$name" -Xlinker -current_version -Xlinker 7.5.3 \

@@ -106,27 +106,27 @@ public class ViewGraphHost {
 
     // MARK: State
 
-    public weak var updateDelegate: (any ViewGraphRootValueUpdater)?
+    public final weak var updateDelegate: (any ViewGraphRootValueUpdater)?
 
-    public weak var renderDelegate: (any ViewGraphRenderDelegate)?
+    public final weak var renderDelegate: (any ViewGraphRenderDelegate)?
 
-    public weak var delegate: (any ViewGraphHostDelegate)?
+    public final weak var delegate: (any ViewGraphHostDelegate)?
 
-    package var idiom: Idiom?
+    package final var idiom: Idiom?
 
-    package var initialInheritedEnvironment: EnvironmentValues?
+    package final var initialInheritedEnvironment: EnvironmentValues?
 
-    package let viewGraph: ViewGraph
+    package final let viewGraph: ViewGraph
 
-    package let renderer: DisplayList.ViewRenderer
+    package final let renderer: DisplayList.ViewRenderer
 
-    package var currentTimestamp: Time = .zero
+    package final var currentTimestamp: Time = .zero
 
-    package var valuesNeedingUpdate: ViewGraphRootValues = .all
+    package final var valuesNeedingUpdate: ViewGraphRootValues = .all
 
-    package var renderingPhase: ViewRenderingPhase = .none
+    package final var renderingPhase: ViewRenderingPhase = .none
 
-    package var externalUpdateCount: Int = .zero
+    package final var externalUpdateCount: Int = .zero
 
     private let setRootViewValue: (Any) -> Void
 
@@ -168,12 +168,12 @@ public class ViewGraphHost {
 
     // MARK: Lifecycle
 
-    public func setUp() {
+    public final func setUp() {
         viewGraph.append(feature: GraphInputsFeature(host: self))
         updateDelegate?.initializeViewGraph()
     }
 
-    public func tearDown(delegate: any ViewGraphRootValueUpdater) {
+    public final func tearDown(delegate: any ViewGraphRootValueUpdater) {
         clearDisplayLink()
         clearUpdateTimer()
         if viewGraph.delegate === delegate {
@@ -183,21 +183,21 @@ public class ViewGraphHost {
 
     // MARK: Root values
 
-    public func setRootView<Root>(_ view: Root) where Root: View {
+    public final func setRootView<Root>(_ view: Root) where Root: View {
         setRootViewValue(view)
     }
 
-    public func updateRootView(transaction: Transaction) {
+    public final func updateRootView(transaction: Transaction) {
         viewGraph.asyncTransaction(transaction) { [weak self] in
             self?.updateDelegate?.updateRootView()
         }
     }
 
-    public var environment: EnvironmentValues {
+    public final var environment: EnvironmentValues {
         viewGraph.environment
     }
 
-    public func setEnvironment(_ environment: EnvironmentValues, wrapper: ViewGraphHostEnvironmentWrapper) {
+    public final func setEnvironment(_ environment: EnvironmentValues, wrapper: ViewGraphHostEnvironmentWrapper) {
         viewGraph.setEnvironment(environment)
         viewGraph.setPhase(wrapper.phase.base)
         viewGraph.updatePreferenceBridge(environment: environment) { [weak self] in
@@ -205,25 +205,25 @@ public class ViewGraphHost {
         }
     }
 
-    public func setProposedSize(_ size: CGSize) {
+    public final func setProposedSize(_ size: CGSize) {
         viewGraph.setProposedSize(size)
     }
 
-    public func setContainerSize(_ size: CGSize) {
+    public final func setContainerSize(_ size: CGSize) {
         viewGraph.setContainerSize(ViewSize.fixed(size))
     }
 
     @discardableResult
-    public func setSafeAreaInsets(_ insets: EdgeInsets?, keyboardHeight: CGFloat?) -> Bool {
+    public final func setSafeAreaInsets(_ insets: EdgeInsets?, keyboardHeight: CGFloat?) -> Bool {
         viewGraph.setSafeAreaInsets(insets ?? .zero)
     }
 
     @discardableResult
-    public func invalidateTransform() -> Bool {
+    public final func invalidateTransform() -> Bool {
         viewGraph.invalidateTransform()
     }
 
-    public func updateRemovedState(isUnattached: Bool, isHiddenForReuse: Bool) {
+    public final func updateRemovedState(isUnattached: Bool, isHiddenForReuse: Bool) {
         var removedState: GraphHost.RemovedState = []
         if isUnattached {
             removedState.insert(.unattached)
@@ -241,19 +241,19 @@ public class ViewGraphHost {
 
     // MARK: Update scheduling
 
-    public var mayDeferUpdate: Bool {
+    public final var mayDeferUpdate: Bool {
         viewGraph.mayDeferUpdate
     }
 
-    public var updateRequiredMainThread: Bool {
+    public final var updateRequiredMainThread: Bool {
         viewGraph.updateRequiredMainThread
     }
 
-    public func nextRenderInterval(interval: () -> Double) -> Double {
+    public final func nextRenderInterval(interval: () -> Double) -> Double {
         displayLink == nil ? interval() : 0
     }
 
-    public func startUpdateTimer(delay: Double) {
+    public final func startUpdateTimer(delay: Double) {
         clearUpdateTimer()
         updateTimer = withDelay(max(delay, 0.1)) { [weak self] in
             guard let self else {
@@ -264,12 +264,12 @@ public class ViewGraphHost {
         }
     }
 
-    package func clearUpdateTimer() {
+    package final func clearUpdateTimer() {
         updateTimer?.invalidate()
         updateTimer = nil
     }
 
-    public func startDisplayLink(delay: Double, makeCADisplayLink: (Any, Selector) -> CADisplayLink?) {
+    public final func startDisplayLink(delay: Double, makeCADisplayLink: (Any, Selector) -> CADisplayLink?) {
         clearDisplayLink()
         let target = DisplayLinkTarget(host: self)
         guard let link = makeCADisplayLink(target, #selector(DisplayLinkTarget.tick(_:))) else {
@@ -281,29 +281,29 @@ public class ViewGraphHost {
         link.add(to: .main, forMode: .common)
     }
 
-    public func clearDisplayLink() {
+    public final func clearDisplayLink() {
         displayLink?.invalidate()
         displayLink = nil
         displayLinkTarget = nil
     }
 
-    public func cancelAsyncRendering() {
+    public final func cancelAsyncRendering() {
         clearDisplayLink()
     }
 
     // MARK: Queries
 
-    public func preferenceValue<K>(_ key: K.Type) -> K.Value where K: HostPreferenceKey {
+    public final func preferenceValue<K>(_ key: K.Type) -> K.Value where K: HostPreferenceKey {
         Update.perform {
             viewGraph.preferenceValue(key)
         }
     }
 
-    public func convertAnchor<Value>(_ anchor: Anchor<Value>) -> Value {
+    public final func convertAnchor<Value>(_ anchor: Anchor<Value>) -> Value {
         anchor.convert(to: viewGraph.transform)
     }
 
-    public func rootContentPath(kind: ContentShapeKinds) -> Path {
+    public final func rootContentPath(kind: ContentShapeKinds) -> Path {
         var path = Path()
         Update.perform {
             guard let responder = viewGraph.rootResponders?.first else {
@@ -314,7 +314,7 @@ public class ViewGraphHost {
         return path
     }
 
-    public func observeSizeThatFitsChanges(proposal: ProposedViewSize, handler: @escaping (CGSize) -> Void) {
+    public final func observeSizeThatFitsChanges(proposal: ProposedViewSize, handler: @escaping (CGSize) -> Void) {
         viewGraph.sizeThatFitsObservers.addObserver(
             for: _ProposedSize(width: proposal.width, height: proposal.height),
             exclusive: false
@@ -323,7 +323,7 @@ public class ViewGraphHost {
         }
     }
 
-    public func `as`<T>(_ type: T.Type) -> T? {
+    public final func `as`<T>(_ type: T.Type) -> T? {
         if T.self == (any ViewGraphOwner).self {
             return (self as any ViewGraphOwner) as? T
         } else if T.self == DisplayList.ViewRenderer.self {

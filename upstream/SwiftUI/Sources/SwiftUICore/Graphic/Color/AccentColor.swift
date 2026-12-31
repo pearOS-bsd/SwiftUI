@@ -231,3 +231,43 @@ extension Color {
         self
     }
 }
+
+// MARK: - _SystemAccentValue
+
+/// The accent colour chosen in System Settings, as AppKit names it.
+@available(SwiftUI_v1_0, *)
+public struct _SystemAccentValue: Equatable, Sendable {
+    public var rawValue: Int
+
+    public init(rawValue: Int) {
+        self.rawValue = rawValue
+    }
+
+    public static var red: _SystemAccentValue { .init(rawValue: 0) }
+
+    public static var orange: _SystemAccentValue { .init(rawValue: 1) }
+
+    public static var yellow: _SystemAccentValue { .init(rawValue: 2) }
+
+    public static var green: _SystemAccentValue { .init(rawValue: 3) }
+
+    public static var blue: _SystemAccentValue { .init(rawValue: 4) }
+
+    public static var purple: _SystemAccentValue { .init(rawValue: 5) }
+
+    public static var pink: _SystemAccentValue { .init(rawValue: 6) }
+
+    public static var graphite: _SystemAccentValue { .init(rawValue: 7) }
+
+    public static var multicolor: _SystemAccentValue { .init(rawValue: 8) }
+
+    public static var hardware: _SystemAccentValue { .init(rawValue: 9) }
+}
+
+@available(SwiftUI_v1_0, *)
+extension EnvironmentValues {
+    public var _systemAccentValue: _SystemAccentValue {
+        get { _SystemAccentValue(rawValue: systemAccentValue.rawValue) }
+        set { systemAccentValue = SystemAccentValue(rawValue: newValue.rawValue) ?? .multicolor }
+    }
+}
