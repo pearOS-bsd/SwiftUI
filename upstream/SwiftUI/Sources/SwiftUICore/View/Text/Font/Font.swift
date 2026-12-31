@@ -234,7 +234,7 @@ extension Font {
     public func platformFont(
         in context: Font.Context
     ) -> CTFont {
-        Self.fontCache[Resolved(
+        Self.fontCache[ResolvedKey(
             font: self,
             modifiers: [],
             context: context
@@ -245,7 +245,7 @@ extension Font {
         in context: Font.Context,
         modifiers: [AnyFontModifier]
     ) -> CTFont {
-        Self.fontCache[Resolved(
+        Self.fontCache[ResolvedKey(
             font: self,
             modifiers: modifiers,
             context: context
@@ -256,7 +256,7 @@ extension Font {
         in environment: EnvironmentValues,
         modifiers: [AnyFontModifier]
     ) -> CTFont {
-        Self.fontCache[Resolved(
+        Self.fontCache[ResolvedKey(
             font: self,
             modifiers: modifiers,
             context: environment.fontResolutionContext
@@ -266,7 +266,7 @@ extension Font {
     package func platformFont(
         in environment: EnvironmentValues
     ) -> CTFont {
-        Self.fontCache[Resolved(
+        Self.fontCache[ResolvedKey(
             font: self,
             modifiers: environment.fontModifiers,
             context: environment.fontResolutionContext
@@ -357,7 +357,7 @@ extension EnvironmentValues {
 }
 
 extension Font {
-    private struct Resolved: Hashable {
+    private struct ResolvedKey: Hashable {
         var font: Font
         var modifiers: [AnyFontModifier]
         var context: Font.Context
@@ -368,8 +368,8 @@ extension Font {
         var category: DynamicTypeSize
     }
 
-    private static var fontCache: ObjectCache<Resolved, CTFont> = {
-        let cache: ObjectCache<Resolved, CTFont> = ObjectCache { resolved in
+    private static var fontCache: ObjectCache<ResolvedKey, CTFont> = {
+        let cache: ObjectCache<ResolvedKey, CTFont> = ObjectCache { resolved in
             #if canImport(CoreText)
             let context = resolved.context
             var descriptor = resolved.font.resolve(in: context)
@@ -390,3 +390,27 @@ extension Font {
 
     private static var ratioCache: [RatioKey: CGFloat] = [:]
 }
+
+// MARK: - Font.Resolved
+
+#if canImport(CoreText)
+@_spi(ForSwiftUIOnly)
+@available(SwiftUI_v6_0, *)
+extension Font {
+    /// The font an environment gives for a `Font`.
+    public struct Resolved {
+        public var ctFont: CTFont
+
+        package init(ctFont: CTFont) {
+            self.ctFont = ctFont
+        }
+    }
+
+    /// The font of text that asks for none.
+    public static var `default`: Font { .body }
+
+    public func resolve(in environment: EnvironmentValues) -> Font.Resolved {
+        Resolved(ctFont: platformFont(in: environment))
+    }
+}
+#endif
