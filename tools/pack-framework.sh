@@ -31,6 +31,7 @@ env="$env|31accessibilityPrefersOnOffLabels|16glassColorScheme|10glassFrost|14gl
 sed -nE -e 's/^(_\$s7SwiftUI23PlatformColorDefinitionC.*AA0D0V)(11ResolvedHDRV.*)$/\1\2 \1AAE\2/p' \
     -e "s/^(_\\\$s7SwiftUI17EnvironmentValuesV)(($env).*)\$/\1\2 \1AAE\2/p" \
     -e 's/^(_\$s7SwiftUI5ColorV)((09_platformC0|15_settingOpacity|9_adaptive).*)$/\1\2 \1AAE\2/p' \
+    -e 's/^(_\$s7SwiftUI13ImageRendererC)((13_proposedSize|7_render|03_cgC0|6_scale).*)$/\1\2 \1AAE\2/p' \
     -e 's/^(_\$s7SwiftUI12_GraphInputsV)((04viewC9HostIdiom|33allowsSolariumInCompatibilityApps).*)$/\1\2 \1AAE\2/p' "$out/defined" >> "$out/aliases"
 # Apple declares these types and members in extensions: every name that mentions one carries the extension mark.
 # (Color.ResolvedHDR also appears with Color written as a substitution.)  And Apple's name for OpenRenderBox's
@@ -44,7 +45,7 @@ awk 'pass == 1 { taken[$1] = 1; next }
         gsub(/4FontV7default/, "4FontVAAE7default", n)
         gsub(/4FontV7resolve2inAC8ResolvedV/, "4FontVAAE7resolve2inAcAE8ResolvedV", n)
         gsub(/5ColorV10resolveHDR2inAC08ResolvedE0V/, "5ColorV10resolveHDR2inAcAE08ResolvedE0V", n)
-        if (n ~ /16PlatformDrawable(P14drawForTesting|ContentV4draw)/) gsub(/14ORBDisplayListC/, "13RBDisplayListC", n)
+        if (n ~ /(16PlatformDrawableP14drawForTesting|23PlatformDrawableContentV4draw)/) gsub(/14ORBDisplayListC/, "13RBDisplayListC", n)
         if (n != $1 && !(n in taken)) { taken[n] = 1; print $1, n }
     }' pass=1 "$out/defined" pass=2 "$out/aliases" pass=3 "$out/defined" > "$out/aliases.ext"
 cat "$out/aliases.ext" >> "$out/aliases"
