@@ -243,23 +243,6 @@ extension NavigationSplitViewStyle where Self == AutomaticNavigationSplitViewSty
 }
 
 @available(SwiftUI_v4_0, *)
-public struct BalancedNavigationSplitViewStyle: NavigationSplitViewStyle {
-    public init() {}
-
-    public func makeBody(configuration: Configuration) -> some View {
-        EmptyView()
-    }
-}
-
-@available(SwiftUI_v4_0, *)
-extension NavigationSplitViewStyle where Self == BalancedNavigationSplitViewStyle {
-    @MainActor @preconcurrency
-    public static var balanced: BalancedNavigationSplitViewStyle {
-        BalancedNavigationSplitViewStyle()
-    }
-}
-
-@available(SwiftUI_v4_0, *)
 public struct ProminentDetailNavigationSplitViewStyle: NavigationSplitViewStyle {
     public init() {}
 
