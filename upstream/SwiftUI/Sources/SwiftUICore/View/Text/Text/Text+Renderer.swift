@@ -438,7 +438,11 @@ extension Text {
             }
 
             public var endIndex: Int {
+                #if canImport(CoreText)
                 CTRunGetGlyphCount(run)
+                #else
+                0
+                #endif
             }
 
             @_alwaysEmitIntoClient
@@ -455,12 +459,20 @@ extension Text {
             /// run of glyphs, or nil. If no run contains the custom
             /// attribute we also check its attachment's runs.
             public subscript<T>(key: T.Type) -> T? where T: TextAttribute {
+                #if canImport(CoreText)
                 (attributes[.customAttributes] as? Text.CustomAttributes)?[T.self]
+                #else
+                nil
+                #endif
             }
 
             /// The layout direction of the text run.
             public var layoutDirection: LayoutDirection {
+                #if canImport(CoreText)
                 CTRunGetStatus(run).contains(.rightToLeft) ? .rightToLeft : .leftToRight
+                #else
+                .leftToRight
+                #endif
             }
 
             /// The typographic bounds of the run of glyphs.
@@ -477,15 +489,23 @@ extension Text {
             @_spi(Private)
             @available(SwiftUI_v6_0, *)
             public var characterRange: Range<Text.Layout.CharacterIndex> {
+                #if canImport(CoreText)
                 let range = CTRunGetStringRange(run)
                 return .init(value: range.location) ..< .init(value: range.location + range.length)
+                #else
+                return .init(value: 0) ..< .init(value: 0)
+                #endif
             }
 
             fileprivate func characterIndices(of indices: Range<Int>) -> [Text.Layout.CharacterIndex] {
+                #if canImport(CoreText)
                 guard !indices.isEmpty else { return [] }
                 var values = [CFIndex](repeating: 0, count: indices.count)
                 CTRunGetStringIndices(run, CFRange(location: indices.lowerBound, length: indices.count), &values)
                 return values.map { .init(value: $0) }
+                #else
+                return []
+                #endif
             }
         }
 
